@@ -4643,6 +4643,25 @@
       { id: "silverFoil", name: "銀箔卡", group: "金屬", bg: "#EEF0F3", text: "#191919", grad: ["#DCE0E6", "#FFFFFF", "#CDD3DA", "#F7F8FA"] },
       { id: "holoCard", name: "鐳射卡", group: "金屬", bg: "#EFE6FB", text: "#191919", grad: ["#D9F6FF", "#F1E2FF", "#FFE0EF", "#FFF7D6", "#DFFFF0"] }
     ];
+    // 對比檢查：品牌橘放在某些色票上（螢光橘、桃紅、牛皮、金屬色）會融進背景，看不清楚
+    function hexToRgb(h) { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || "").trim()); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+    function relLuminance(rgb) { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); }
+    function contrastRatio(a, b) { const la = relLuminance(a), lb = relLuminance(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); }
+    // 色票底色（金屬色票每一段漸層都算）和前景色之間，最差的那一個對比
+    function swatchMinContrast(sw, fg) {
+      const f = hexToRgb(fg); if (!f) return 21;
+      return Math.min(...[sw.bg, ...(sw.grad || [])].map(h => { const b = hexToRgb(h); return b ? contrastRatio(f, b) : 21; }));
+    }
+    // 品牌橘梯度（創辦人 2026-11-27 選定方案 B）：
+    // 對比 ≥ 2.5 就維持原色；不夠就依序換成「深一點的同色」「更深」「淺色」，每一階要對比 ≥ 3；都不行用這個色票的文字色。
+    function readableOn(sw, color, fallback) {
+      if (!sw) return color;
+      const rgb = hexToRgb(color); if (!rgb) return color;
+      const mix = (to, k) => "#" + rgb.map((c, i) => Math.round(c + (to - c) * k).toString(16).padStart(2, "0")).join("");
+      const cands = [color, mix(0, 0.25), mix(0, 0.5), mix(255, 0.6)];
+      for (let i = 0; i < cands.length; i++) if (swatchMinContrast(sw, cands[i]) >= (i === 0 ? 2.5 : 3)) return cands[i];
+      return fallback || sw.text || "#191919";
+    }
     const SWATCH_BY_BG = {};
     [...OUTER_SWATCHES, ...INNER_SWATCHES].forEach(sw => { if (sw.grad) SWATCH_BY_BG[sw.bg] = sw; });
     // 金屬感：斜向多段漸層，再加一道柔和的反光
@@ -6077,7 +6096,7 @@
       const nm = (n, reg) => escapeHtml(window.TG_LANG === "en" ? railEnText(n, "st", reg) : n);
       const sg = (L, no) => L ? railSign(L, no || "", 24) : "";
       const mins = connDurationMin(item);
-      const isThrough = i => { const a = Ls[i - 1], b = Ls[i]; return !!(a && b && a.g === "台鐵" && b.g === "台鐵"); };
+      const isThrough = i => { const a = Ls[i - 1], b = Ls[i]; return !!(a && b && railTraTrunk(a) && railTraTrunk(b)); };
       const xfers = legs.filter((l, i) => i > 0 && !isThrough(i)).length;
       const isCancel = item.status === "cancelled";
       const en = window.TG_LANG === "en";
@@ -7811,8 +7830,9 @@
           try { do { again = false; await orig.apply(this, args); } while (again); }
           finally {
             running = null;
-            // 點到圖上的貼圖時，自動切到「貼圖」分頁，顯示最前／最後／刪除
-            if (typeof edRender === "function" && activeStickerId !== edLastSticker) { if (activeStickerId) edTab = "sticker"; edRender(); }
+            // 點到圖上的貼圖時，面板不會自己展開、也不會自己換分頁（會擋住畫面、影響編輯）。
+            // 只有使用者已經打開「貼圖」分頁時，才更新「已選取貼圖」那一列。
+            if (typeof edRender === "function" && activeStickerId !== edLastSticker) { if (edTab === "sticker") edRender(); else edLastSticker = activeStickerId; }
           }
         })();
         return running;
@@ -8817,7 +8837,11 @@
     // ===== 路線圖卡（官方線形）=====
     // 線形依各營運單位路線圖整理（見 logo-test/schematic.js）；沒有整理的線用「真實地理簡化成 8 個方向」
     // 參數（使用者 2026-11-18 定案）：轉角 18、長度壓縮 0.50、線寬 13（以 1080 寬的卡片為基準 ×1.6）
-    const ROUTE_CARD = { R: 18, C: 0.5, W: 13 };
+    // geo："auto"＝整條路線不全是官方線形時改用地理排版；"off"＝一律用舊排版（出問題時改這裡就能回復）
+    // gap：地理排版時站與站至少隔幾 px（以 1080 寬為準）
+    // capMin／capK：比其他段中位數長 capK 倍、而且超過 capMin 公里的段，才省略（畫斷口＋「約 N 公里」）；只限台鐵、高鐵、新幹線這類城際鐵路
+    // labelMiss：上一次畫卡片時，有幾個站名找不到完全不壓線、不壓字的位置（回歸測試用）
+    const ROUTE_CARD = { R: 18, C: 0.5, W: 13, geo: "auto", gap: 130, capMin: 15, capK: 3, labelMiss: 0 };
     // 官方路線圖的線形（依各營運單位路線圖的走向整理，非地理比例）
     // 每條線依站號順序寫：[站號, 從上一站過來的方向]
     // 方向：N 北、S 南、E 東、W 西、NE、NW、SE、SW；「S>E」＝這一段先往南、在兩站中間轉彎往東
@@ -8959,6 +8983,222 @@
       merged.forEach(p => { p.len = Math.max(0.55, Math.pow(p.len, ROUTE_CARD.C)); });
       return merged;
     }
+    // ===== 路線卡的地理排版（2026-11-27 創辦人定案：方位優先；真實沒重疊就不可以疊）=====
+    // 整條路線每一段都有官方線形（台北捷運、東京地鐵／都營／山手線）時，維持官方線形；其他一律用這個。
+    // 作法：每段用真實座標，簡化成幾個轉折點，兩點之間改成 8 方向折線（站的相對位置不動）；
+    // 站點離太近時，沿著兩站之間的連線推開（有彈簧拉回原位，方位不會被推歪）。
+    // 路線卡：連續幾段台鐵幹線（例如縱貫線北段→山線→縱貫線南段）是同一班車，合成一段「台鐵」畫；支線不合併
+    function routeMergeTraTrunk(L) {
+      const out = [];
+      L.forEach(l => {
+        const p = out[out.length - 1];
+        if (p && railTraTrunk({ g: p.sg.g, n: p.trunkN }) && railTraTrunk({ g: l.sg.g, n: l.sg.n }) && railNorm(p.leg.to) === railNorm(l.leg.from)) {
+          const dup = railNorm(l.st[0].n) === railNorm(p.st[p.st.length - 1].n);
+          p.leg = { ...p.leg, to: l.leg.to }; p.st = [...p.st, ...l.st.slice(dup ? 1 : 0)]; p.merged = true; p.trunkN = l.sg.n;
+        } else out.push({ ...l, trunkN: l.sg.n });
+      });
+      return out.map(l => {
+        const { trunkN, merged, ...rest } = l;
+        return merged ? { ...rest, leg: { ...rest.leg, line: window.TG_LANG === "en" ? "TRA" : "台鐵" }, sg: { ...rest.sg, n: "台鐵" } } : rest;
+      });
+    }
+    function routeLegOfficial(region, st, sg) {
+      if ((sg && sg.sg === "shin") || st.length < 2) return false;
+      const hops = SCHEM_HOPS[region]; if (!hops) return false;
+      for (let i = 1; i < st.length; i++) if (!(st[i - 1].no && st[i].no && hops[`${st[i - 1].no}>${st[i].no}`])) return false;
+      return true;
+    }
+    const routeGeoLayout = (() => {
+      const DIRS = Array.from({ length: 8 }, (_, k) => ({ x: Math.cos(k * Math.PI / 4), y: Math.sin(k * Math.PI / 4) }));
+      const cross = (u, v) => u.x * v.y - u.y * v.x;
+      const same = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
+      // A→B 改成 8 方向折線（order 0／1：兩截，先斜後直或先直後斜；2／3：Z 字形三截），終點仍然精確落在 B
+      function octi(A, B, order) {
+        const dx = B.x - A.x, dy = B.y - A.y; if (Math.hypot(dx, dy) < 1e-9) return [A, B];
+        let th = Math.atan2(dy, dx); if (th < 0) th += 2 * Math.PI;
+        const k = Math.floor(th / (Math.PI / 4) + 1e-9) % 8, lo = DIRS[k], hi = DIRS[(k + 1) % 8], den = cross(lo, hi), v = { x: dx, y: dy };
+        const a = cross(v, hi) / den, b = cross(lo, v) / den;
+        if (a < 1e-6 || b < 1e-6) return [A, B];
+        if (order === 2) { const p1 = { x: A.x + lo.x * a / 2, y: A.y + lo.y * a / 2 }; return [A, p1, { x: p1.x + hi.x * b, y: p1.y + hi.y * b }, B]; }   // Z 字形
+        if (order === 3) { const p1 = { x: A.x + hi.x * b / 2, y: A.y + hi.y * b / 2 }; return [A, p1, { x: p1.x + lo.x * a, y: p1.y + lo.y * a }, B]; }
+        return [A, order ? { x: A.x + hi.x * b, y: A.y + hi.y * b } : { x: A.x + lo.x * a, y: A.y + lo.y * a }, B];
+      }
+      function segCross(p1, p2, p3, p4) {
+        if (same(p1, p3) || same(p1, p4) || same(p2, p3) || same(p2, p4)) return false;
+        const d = (p2.x - p1.x) * (p4.y - p3.y) - (p2.y - p1.y) * (p4.x - p3.x); if (Math.abs(d) < 1e-12) return false;
+        const t = ((p3.x - p1.x) * (p4.y - p3.y) - (p3.y - p1.y) * (p4.x - p3.x)) / d, u = ((p3.x - p1.x) * (p2.y - p1.y) - (p3.y - p1.y) * (p2.x - p1.x)) / d;
+        return t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6;
+      }
+      // 平行、貼在一起（距離 ≤ tol）、重疊超過 minLen
+      function segOv(p1, p2, p3, p4, tol, minLen) {
+        const v = { x: p2.x - p1.x, y: p2.y - p1.y }, w = { x: p4.x - p3.x, y: p4.y - p3.y }, lv = Math.hypot(v.x, v.y), lw = Math.hypot(w.x, w.y);
+        if (lv < 1e-9 || lw < 1e-9 || Math.abs(cross(v, w)) / (lv * lw) > 0.02) return false;
+        if (Math.abs((p3.x - p1.x) * v.y - (p3.y - p1.y) * v.x) / lv > tol) return false;
+        const proj = q => ((q.x - p1.x) * v.x + (q.y - p1.y) * v.y) / lv, a = Math.min(proj(p3), proj(p4)), b = Math.max(proj(p3), proj(p4));
+        return Math.min(lv, b) - Math.max(0, a) > minLen;
+      }
+      const extent = pts => ({ w: Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)), h: Math.max(...pts.map(p => p.y)) - Math.min(...pts.map(p => p.y)) });
+      // stLegs：每一段的車站（要有 lat／lng）；boxW、boxH：卡片可用範圍；k：卡片寬度／1080。回傳像素座標。
+      // 設計（2026-11-27 創辦人回饋「很醜、長路線可以省略、方向對比較重要」）：
+      //  - 每一段只畫一筆（站與站之間不畫中間的彎曲），站的位置依真實方位；
+      //  - 太長的段（例如新幹線）省略：保留方向，長度壓短，後面的站整體平移，線上畫斷口並標「約 N 公里」；
+      //  - 站點離太近就沿著連線推開；真實沒走同一條走廊的兩段不會貼在一起。
+      // canBreak：哪幾段可以省略（只有台鐵、高鐵、新幹線這類城際鐵路；同一城市的交通系統不省略，創辦人 2026-11-27）
+      return function (stLegs, boxW, boxH, k, canBreak) {
+        const lat0 = stLegs[0][0].lat, lng0 = stLegs[0][0].lng, c0 = Math.cos(lat0 * Math.PI / 180);
+        const P = stLegs.map(st => st.map(q => ({ x: (q.lng - lng0) * c0 * 111, y: -(q.lat - lat0) * 111 })));   // 公里，北在上
+        const trueNodes = [P[0][0], ...P.map(poly => poly[poly.length - 1])];
+        const D = P.map((_, i) => Math.hypot(trueNodes[i + 1].x - trueNodes[i].x, trueNodes[i + 1].y - trueNodes[i].y));
+        // 1) 長距離省略：比其他段（不含最長那段）的中位數長很多的段，長度壓到 cap，方向不變
+        const others = D.map((d, i) => [d, i]).sort((x, y) => y[0] - x[0]).slice(1).map(x => x[0]).sort((x, y) => x - y);
+        const base = others.length ? others[others.length >> 1] : Infinity, cap = Math.max(ROUTE_CARD.capMin, ROUTE_CARD.capK * base);
+        const lwPx = ROUTE_CARD.W * 1.6 * k, dmin = ROUTE_CARD.gap * k, broken = D.map((d, i) => (!canBreak || canBreak[i]) && d > cap ? d : 0), disp = D.map((d, i) => broken[i] ? cap : d);
+        let nodeKm, s;
+        const build = () => {
+          nodeKm = [{ x: trueNodes[0].x, y: trueNodes[0].y }];
+          for (let i = 0; i < D.length; i++) { const f = D[i] > 1e-9 ? disp[i] / D[i] : 1; nodeKm.push({ x: nodeKm[i].x + (trueNodes[i + 1].x - trueNodes[i].x) * f, y: nodeKm[i].y + (trueNodes[i + 1].y - trueNodes[i].y) * f }); }
+          const e = extent(nodeKm); s = Math.min(boxW / Math.max(e.w, 0.01), boxH / Math.max(e.h, 0.01), 230 * k);   // 像素／公里
+        };
+        build();
+        // 省略的線至少要有 240 px 長：折成兩截時較長那截也放得下斷口，而且離轉彎夠遠
+        for (let it = 0; it < 3; it++) {
+          let changed = false;
+          D.forEach((d, i) => { if (broken[i]) { const need = Math.min(d, 240 * k / s); if (disp[i] < need - 1e-9) { disp[i] = need; changed = true; } } });
+          if (!changed) break; build();
+        }
+        // 省略不可以讓方位顛倒：省略段兩側的站，南北、東西關係要和真實一樣；會顛倒就把省略段拉長（最多回到真實長度）
+        const flipsAcross = () => {
+          const bad = new Set(), tol = 30 / s;
+          for (let a = 0; a < nodeKm.length; a++) for (let c = a + 1; c < nodeKm.length; c++) {
+            const rn = trueNodes[c].y - trueNodes[a].y, re = trueNodes[c].x - trueNodes[a].x, dn = nodeKm[c].y - nodeKm[a].y, de = nodeKm[c].x - nodeKm[a].x;
+            const flip = (Math.abs(rn) >= 2 && Math.abs(dn) >= tol && Math.sign(dn) !== Math.sign(rn)) || (Math.abs(re) >= 2 && Math.abs(de) >= tol && Math.sign(de) !== Math.sign(re));
+            if (flip) for (let i = a; i < c; i++) if (broken[i] && disp[i] < D[i]) bad.add(i);
+          }
+          return bad;
+        };
+        for (let it = 0; it < 12; it++) { const bad = flipsAcross(); if (!bad.size) break; bad.forEach(i => { disp[i] = Math.min(D[i], disp[i] * 1.5); }); build(); }
+        D.forEach((d, i) => { if (broken[i] && disp[i] >= d - 1e-6) broken[i] = 0; });   // 拉回原長的段就不算省略，不畫斷口
+        // 2) 站點太近就沿著連線推開，再用彈簧拉回原位
+        const pos = nodeKm.map(p => ({ x: p.x * s, y: p.y * s })), o0 = pos.map(p => ({ ...p }));
+        const relax = iters => {
+          for (let it = 0; it < iters; it++) {
+            for (let i = 0; i < pos.length; i++) for (let j = i + 1; j < pos.length; j++) {
+              let dx = pos[j].x - pos[i].x, dy = pos[j].y - pos[i].y, d = Math.hypot(dx, dy);
+              if (d >= dmin) continue;
+              if (d < 1e-6) { dx = o0[j].x - o0[i].x || 1; dy = o0[j].y - o0[i].y || 0; d = Math.hypot(dx, dy) || 1; }
+              const push = (dmin - Math.min(d, dmin)) * 0.3, ux = dx / d, uy = dy / d;
+              pos[i].x -= ux * push; pos[i].y -= uy * push; pos[j].x += ux * push; pos[j].y += uy * push;
+            }
+            pos.forEach((p, i) => { p.x += (o0[i].x - p.x) * 0.01; p.y += (o0[i].y - p.y) * 0.01; });
+          }
+        };
+        relax(120);
+        const b = extent(pos), f = Math.min(1, boxW / Math.max(b.w, 1), boxH / Math.max(b.h, 1));
+        if (f < 1) { pos.forEach(p => { p.x *= f; p.y *= f; }); o0.forEach(p => { p.x *= f; p.y *= f; }); s *= f; relax(120); }   // 擴張後超出卡片：整體縮小再推一次
+        // 推開不可以造成方位顛倒：會顛倒就把推開的量打折（二分搜尋，保留最多的推開量）
+        const flipN = Q => { let c = 0; for (let a = 0; a < Q.length; a++) for (let b2 = a + 1; b2 < Q.length; b2++) { const rn = trueNodes[b2].y - trueNodes[a].y, re = trueNodes[b2].x - trueNodes[a].x, dn = Q[b2].y - Q[a].y, de = Q[b2].x - Q[a].x; if (Math.abs(rn) >= 2 && Math.abs(dn) >= 30 * k && Math.sign(dn) !== Math.sign(rn)) c++; if (Math.abs(re) >= 2 && Math.abs(de) >= 30 * k && Math.sign(de) !== Math.sign(re)) c++; } return c; };
+        const base0 = flipN(o0);
+        if (flipN(pos) > base0) {
+          const mix = t => pos.map((p, i) => ({ x: o0[i].x + (p.x - o0[i].x) * t, y: o0[i].y + (p.y - o0[i].y) * t }));
+          let lo = 0, hi = 1; for (let it = 0; it < 10; it++) { const mid = (lo + hi) / 2; if (flipN(mix(mid)) > base0) hi = mid; else lo = mid; }
+          mix(lo).forEach((q, i) => { pos[i].x = q.x; pos[i].y = q.y; });
+        }
+        // 3) 真實世界裡，兩段是否走同一條走廊（150 公尺內、累計 ≥ 400 公尺）、是否交叉
+        const dseg = (q, a, b) => { const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1e-12; const t = Math.max(0, Math.min(1, ((q.x - a.x) * vx + (q.y - a.y) * vy) / l2)); return Math.hypot(q.x - (a.x + vx * t), q.y - (a.y + vy * t)); };
+        const realShared = {};   // 真實世界裡兩段是否走同一條走廊（150 公尺內、累計 ≥ 400 公尺）
+        const shared = (a, b) => {
+          const key = a + "," + b; if (key in realShared) return realShared[key];
+          let near = 0; const A = P[a], B = P[b];
+          for (let i = 1; i < A.length; i++) { const u = A[i - 1], v = A[i], n = Math.max(1, Math.ceil(Math.hypot(v.x - u.x, v.y - u.y) / 0.1)); for (let t = 0; t <= n; t++) { const q = { x: u.x + (v.x - u.x) * t / n, y: u.y + (v.y - u.y) * t / n }; let md = Infinity; for (let j = 1; j < B.length; j++) md = Math.min(md, dseg(q, B[j - 1], B[j])); if (md <= 0.15) near++; } }
+          return (realShared[key] = near * 0.1 >= 0.4);
+        };
+        const realCross = {};
+        const crossesReal = (a, b) => {
+          const key = a + "," + b; if (key in realCross) return realCross[key];
+          let x = false; for (let i = 1; i < P[a].length && !x; i++) for (let j = 1; j < P[b].length && !x; j++) if (segCross(P[a][i - 1], P[a][i], P[b][j - 1], P[b][j])) x = true;
+          // 兩段經過同一個車站（200 公尺內）：真實世界在那裡交會，卡上交叉是對的
+          if (!x) x = P[a].some(q => P[b].some(w => Math.hypot(q.x - w.x, q.y - w.y) < 0.2));
+          return (realCross[key] = x);
+        };
+        // 4) 每一段只畫一筆：兩站之間改成 8 方向折線。每段有兩種折法，所有段一起挑「真實沒重疊卻疊、真實沒交叉卻交叉」最少的組合
+        const drawn = pos.map(p => ({ x: p.x / s, y: p.y / s })), lwKm = lwPx / s;
+        const opts = D.map((_, li) => [0, 1, 2, 3].map(o => octi(drawn[li], drawn[li + 1], o)));
+        const cost = pick => {
+          let c = 0;
+          for (let a = 0; a < pick.length; a++) for (let b = a + 1; b < pick.length; b++) {
+            const A = opts[a][pick[a]], B = opts[b][pick[b]], sh = shared(a, b), cr = sh || crossesReal(a, b);
+            for (let i = 1; i < A.length; i++) for (let j = 1; j < B.length; j++) {
+              if (segCross(A[i - 1], A[i], B[j - 1], B[j])) { if (!cr) c += 2; }
+              else if (segOv(A[i - 1], A[i], B[j - 1], B[j], lwKm, lwKm)) c += sh ? 0.1 : 5;
+            }
+          }
+          return c + pick.reduce((t, o) => t + (o >= 2 ? 0.01 : 0), 0);   // Z 字形只在真的能少交叉時才用
+        };
+        let bestPick = D.map(() => 0), bestCost = cost(bestPick);
+        const radix = Math.pow(4, D.length) <= 65536 ? 4 : D.length <= 10 ? 2 : 1;   // 段數多時只試兩截的折法
+        for (let m = 1; m < Math.pow(radix, D.length) && bestCost >= 0.5; m++) {
+          let x = m; const pick = D.map(() => { const o = x % radix; x = Math.floor(x / radix); return o; });
+          const c = cost(pick); if (c < bestCost) { bestCost = c; bestPick = pick; }
+        }
+        let runs = D.map((_, li) => opts[li][bestPick[li]].map(p => ({ x: p.x, y: p.y })));
+        // 一筆直線會造成「真實沒交叉卻交叉／真實沒重疊卻疊」時，那一段改畫簡化後的真實線形（只限沒有省略的段）
+        const pairCost = (A, B, a, b) => {
+          const sh = shared(a, b), cr = sh || crossesReal(a, b); let c = 0;
+          for (let i = 1; i < A.length; i++) for (let j = 1; j < B.length; j++) {
+            if (segCross(A[i - 1], A[i], B[j - 1], B[j])) { if (!cr) c += 2; }
+            else if (segOv(A[i - 1], A[i], B[j - 1], B[j], lwKm, lwKm)) c += sh ? 0.1 : 5;
+          }
+          return c;
+        };
+        const totalCost = rs => { let c = 0; for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) c += pairCost(rs[a], rs[b], a, b); return c; };
+        if (bestCost >= 1) {
+          const ext = extent(P.flat()), tolD = Math.max(0.15, (ext.w + ext.h) * 0.035);
+          const detailed = (li, rs) => {
+            if (broken[li]) return null;
+            const keep = routeDpKeep(P[li], tolD); if (keep.length <= 2) return null;
+            const V = keep.map(i => P[li][i]), n = V.length, t0 = V[0], t1 = V[n - 1], s0 = drawn[li], s1 = drawn[li + 1];
+            const pts0 = V.map((q, i) => { const t = i / (n - 1); return { x: q.x + (s0.x - t0.x) * (1 - t) + (s1.x - t1.x) * t, y: q.y + (s0.y - t0.y) * (1 - t) + (s1.y - t1.y) * t }; });
+            const out = [pts0[0]];
+            for (let i = 1; i < n; i++) {
+              const cand = [0, 1].map(o => octi(out[out.length - 1], pts0[i], o)); let best = cand[0], bc = Infinity;
+              cand.forEach(path => { let c = 0; rs.forEach((r, j) => { if (j !== li) c += li < j ? pairCost(path, r, li, j) : pairCost(r, path, j, li); }); if (c < bc) { bc = c; best = path; } });
+              for (let q = 1; q < best.length; q++) out.push(best[q]);
+            }
+            return out;
+          };
+          for (let pass = 0; pass < 2; pass++) {
+            let improved = false;
+            for (let li = 0; li < runs.length; li++) {
+              const alt = detailed(li, runs); if (!alt) continue;
+              const trial = runs.slice(); trial[li] = alt;
+              if (totalCost(trial) < totalCost(runs) - 0.5) { runs = trial; improved = true; }
+            }
+            if (!improved) break;
+          }
+        }
+        // 5) 真實沒有走同一條走廊、卡上卻貼在一起（平行、距離 ≤ 線寬）的兩段：把後面那段橫向錯開一小段（45° 轉折，仍是 8 方向）
+        for (let pass = 0; pass < 4; pass++) {
+          let changed = false;
+          for (let a = 0; a < runs.length && !changed; a++) for (let c = a + 1; c < runs.length && !changed; c++) {
+            if (broken[a] || broken[c] || shared(a, c)) continue;
+            const ra = runs[a], rb = runs[c];
+            for (let i = 1; i < ra.length && !changed; i++) for (let j = 1; j < rb.length && !changed; j++) {
+              const p1 = ra[i - 1], p2 = ra[i], p3 = rb[j - 1], p4 = rb[j];
+              if (!segOv(p1, p2, p3, p4, lwKm, lwKm)) continue;
+              const lv = Math.hypot(p4.x - p3.x, p4.y - p3.y), d = { x: (p4.x - p3.x) / lv, y: (p4.y - p3.y) / lv };
+              let nrm = { x: -d.y, y: d.x }; const side = (p1.x - p3.x) * nrm.x + (p1.y - p3.y) * nrm.y; if (side > 0) nrm = { x: -nrm.x, y: -nrm.y };
+              const amt = Math.max(lwKm * 1.25 - Math.abs(side), lwKm * 0.5);
+              if (lv < 2 * amt + lwKm * 0.5) continue;
+              rb.splice(j, 0, { x: p3.x + (d.x + nrm.x) * amt, y: p3.y + (d.y + nrm.y) * amt }, { x: p4.x + (-d.x + nrm.x) * amt, y: p4.y + (-d.y + nrm.y) * amt });
+              changed = true;
+            }
+          }
+          if (!changed) break;
+        }
+        const px = p => ({ x: p.x * s, y: p.y * s });
+        return { runs: runs.map(r => r.map(px)), nodes: drawn.map(px), broken };
+      };
+    })();
     function routeSignW(sg, S) { return (sg.sg === "fillr" || !sg.no || sg.sg === "shin") ? S * 1.32 : S; }
     function drawRouteSign(ctx, sg, x, y, S) {
       const c = sg.c, w = routeSignW(sg, S);
@@ -9034,12 +9274,13 @@
       const showNames = opts.names !== false && labelMode !== "none", showSigns = opts.signs !== false;
       const fs = (labelMode === "none" ? 30 : Number(labelMode)) * 1.25 * k;
       // 每一段的線條資料
-      const L = legs.map((leg, i) => {
+      // 連續的台鐵幹線合成一段（同一班車）
+      const L = routeMergeTraTrunk(legs.map((leg, i) => {
         const meta = geo.meta[i] || {};
         const line = meta.L || {};
         const color = getLineBrandColor(leg.line, i, leg.customColor || line.c, lineColorHint(item, legs));
         return { leg, st: geo.legs[i], region: meta.region, color, sg: { c: color, sg: line.sg, g: line.g, code: line.code, n: line.n || leg.line } };
-      });
+      }));
       // 圖例
       let legendY = cardY + 54 * k;
       ctx.save();
@@ -9093,6 +9334,13 @@
         else { const last = nodes[nodes.length - 1]; last.signs.push({ ...l.sg, no: a.no }); last.transfer = true; last.walk = !!l.leg.isOutTransfer; last.outColor = l.color; }
         nodes.push({ p: pts[pts.length - 1], name: l.leg.to, region: l.leg.railRegion, signs: [{ ...l.sg, no: b.no }], color: l.color });
       });
+      // 整條路線不全是官方線形：改用地理排版（方位優先）。官方線形的路線維持原樣。
+      if (ROUTE_CARD.geo !== "off" && !L.every(l => routeLegOfficial(l.region, l.st, l.sg))) {
+        const pad0 = 150 * k, top0 = legendY + 40 * k;
+        const G = routeGeoLayout(L.map(l => l.st), cardW - pad0 * 2, cardY + cardH - pad0 * 0.7 - top0, k, L.map(l => l.sg.g === "台鐵" || l.sg.g === "台灣高鐵" || l.sg.sg === "shin"));
+        runs.forEach((r, i) => { r.pts = G.runs[i]; r.broken = G.broken[i]; });
+        nodes.forEach((n, i) => { n.p = G.nodes[i]; });
+      }
       // 放進卡片
       const all = runs.flatMap(r => r.pts);
       const x0 = Math.min(...all.map(p => p.x)), x1 = Math.max(...all.map(p => p.x)), y0 = Math.min(...all.map(p => p.y)), y1 = Math.max(...all.map(p => p.y));
@@ -9105,7 +9353,7 @@
       ctx.save();
       ctx.beginPath(); ctx.roundRect(cardX + 16, legendY + 14 * k, cardW - 32, cardY + cardH - legendY - 30 * k, 20); ctx.clip();
       ctx.lineCap = "round"; ctx.lineJoin = "round";
-      const segs = [];
+      const segs = [], kmBoxes = [];
       runs.forEach(r => {
         const pts = r.pts.map(T);
         for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i]]);
@@ -9116,6 +9364,25 @@
         }
         ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
         ctx.strokeStyle = r.color; ctx.lineWidth = lw; ctx.stroke();
+        if (r.broken) {   // 長距離省略：線的中間畫斷口，旁邊標「約 N 公里」
+          // 斷口放在這段最長的那一截直線的正中間（不壓在轉彎處）
+          let bi = 1, bl = -1;
+          for (let i = 1; i < pts.length; i++) { const sl = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); if (sl > bl) { bl = sl; bi = i; } }
+          const a0 = pts[bi - 1], a1 = pts[bi], mx = (a0.x + a1.x) / 2, my = (a0.y + a1.y) / 2, ux = (a1.x - a0.x) / (bl || 1), uy = (a1.y - a0.y) / (bl || 1);
+          const nx = -uy, ny = ux, gp = lw * 0.9;
+          ctx.save(); ctx.lineCap = "butt";
+          ctx.strokeStyle = innerSwatch.bg; ctx.lineWidth = lw * 1.6; ctx.beginPath(); ctx.moveTo(mx - ux * gp, my - uy * gp); ctx.lineTo(mx + ux * gp, my + uy * gp); ctx.stroke();
+          ctx.strokeStyle = r.color; ctx.lineWidth = lw * 0.3;
+          [-1, 1].forEach(sg => { const cx0 = mx + ux * gp * sg, cy0 = my + uy * gp * sg, tx = ux * sg * lw * 0.35, ty = uy * sg * lw * 0.35; ctx.beginPath(); ctx.moveTo(cx0 - nx * lw * 0.95 - tx, cy0 - ny * lw * 0.95 - ty); ctx.lineTo(cx0 + nx * lw * 0.95 + tx, cy0 + ny * lw * 0.95 + ty); ctx.stroke(); });
+          const km = Math.round(r.broken), txt = window.TG_LANG === "en" ? `~${km.toLocaleString("en-US")} km` : `約 ${km.toLocaleString("en-US")} 公里`;
+          ctx.font = `700 ${Math.round(fs * 0.62)}px 'Noto Sans TC', sans-serif`; ctx.fillStyle = innerSwatch.text; ctx.globalAlpha = 0.75; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          // 文字放在離各站比較遠的那一側
+          const tw = ctx.measureText(txt).width, th = fs * 0.62, off = lw * 0.5 + 10 * k + Math.abs(nx) * tw / 2 + Math.abs(ny) * th / 2;   // 文字整塊離開線，不壓到線
+          const farD = sg => { const qx = mx + nx * off * sg, qy = my + ny * off * sg; return Math.min(...nodes.map(n => { const q = T(n.p); return Math.hypot(q.x - qx, q.y - qy); })); };
+          const side = farD(1) >= farD(-1) ? 1 : -1, lx = mx + nx * off * side, ly = my + ny * off * side;
+          ctx.fillText(txt, lx, ly); ctx.restore();
+          kmBoxes.push({ x0: lx - tw / 2 - 4 * k, y0: ly - th / 2 - 4 * k, x1: lx + tw / 2 + 4 * k, y1: ly + th / 2 + 4 * k });   // 站名避讓時會避開這行字
+        }
       });
       const xs = all.map(p => T(p).x), ys = all.map(p => T(p).y);
       transitMapHitBox = { x0: Math.min(...xs) - 70, y0: Math.min(...ys) - 70, x1: Math.max(...xs) + 70, y1: Math.max(...ys) + 70 };
@@ -9130,15 +9397,16 @@
         }
       });
       // 站名＋站牌：試 8 個位置，避開線條和別的字
+      ROUTE_CARD.labelMiss = 0; ROUTE_CARD.labelMissAt = []; ROUTE_CARD.nodesAt = nodes.map(n => T(n.p));
       if (showNames || showSigns) {
-        const boxes = [];
+        const boxes = [...kmBoxes];
         // 字和線之間至少留一點空隙（只算線寬的一半，字會貼著線）；線段取樣密一點，短線段也測得到
         const gap = lw / 2 + 10 * k;
         // 回傳壓到線的取樣點數（0＝完全沒碰到）
         const hitCount = bx => { let c = 0; segs.forEach(([a, b]) => { const n = Math.max(20, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (6 * k))); for (let t = 0; t <= n; t++) { const x = a.x + (b.x - a.x) * t / n, y = a.y + (b.y - a.y) * t / n; if (x > bx.x0 - gap && x < bx.x1 + gap && y > bx.y0 - gap && y < bx.y1 + gap) c++; } }); return c; };
         const SG = fs * 1.2;
         // 長站名：先試一行；放不下（會壓到線或別的字、超出卡片）就換成兩行，再不行縮小字
-        const LABEL_LAYOUTS = [[1, 1], [1, 2], [0.85, 2], [0.72, 2], [0.72, 3]];
+        const LABEL_LAYOUTS = [[1, 1], [1, 2], [0.85, 2], [0.72, 2], [0.72, 3], [0.62, 2], [0.62, 3]];
         const inCard = bx => !(bx.x0 < cardX + 20 || bx.x1 > cardX + cardW - 20 || bx.y0 < legendY + 16 * k || bx.y1 > cardY + cardH - 16);
         const freeOfLabels = bx => !boxes.some(o => !(bx.x1 < o.x0 || bx.x0 > o.x1 || bx.y1 < o.y0 || bx.y0 > o.y1));
         nodes.forEach(n => {
@@ -9153,7 +9421,7 @@
             const koFont = `700 ${Math.round(f * 0.78)}px ${stationFontStack(HANGUL_RE.test(ko) ? "ko" : RAIL_LANG[n.region] === "ja" ? "ja" : "")}`;
             ctx.font = nFont;
             const lines = showNames ? splitLabelLines(ctx, n.name, nl) : [];
-            if (nl > 1 && lines.length < 2) continue;              // 切不開（字太短）就不用試多行
+            if (nl > 1 && (lines.length < 2 || /^[\x21-\x7E]+$/.test(String(n.name).trim()))) continue;   // 切不開（字太短），或是單一個英文字（不要切成「Mil／pitas」）就不用試多行
             const nameW = lines.length ? Math.max(...lines.map(x => ctx.measureText(x).width)) : 0;
             ctx.font = koFont; const kw = ko ? ctx.measureText(ko).width : 0;
             const lh = f * 1.18;
@@ -9181,6 +9449,20 @@
               if (!fallback || c < fallback.c) fallback = { bx, lay, c };   // 實在找不到：選壓到線最少的
             }
           }
+          // 近的位置都放不下：試遠一點的位置，用細線把站名接回站點（細線不穿過別的字）
+          let leader = null;
+          if (!pick) {
+            const farOffsets = lay => { const out = []; [4.2, 6, 8.5].forEach(m => { const G = g * m, D = G * 0.72; out.push([G, -lay.th / 2], [-G - lay.tw, -lay.th / 2], [-lay.tw / 2, -G - lay.th], [-lay.tw / 2, G], [D, -D - lay.th], [-D - lay.tw, -D - lay.th], [D, D], [-D - lay.tw, D]); }); return out; };
+            const anchor = bx => ({ x: Math.max(bx.x0, Math.min(q.x, bx.x1)), y: Math.max(bx.y0, Math.min(q.y, bx.y1)) });
+            const leaderClear = (a, b) => { for (let t = 0.15; t <= 0.95; t += 0.1) { const x = q.x + (b.x - q.x) * t, y = q.y + (b.y - q.y) * t; if (boxes.some(o => x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1)) return false; } return true; };
+            farSearch: for (const lay of layouts) for (const [dx, dy] of farOffsets(lay)) {
+              const bx = { x0: q.x + dx, y0: q.y + dy, x1: q.x + dx + lay.tw, y1: q.y + dy + lay.th };
+              if (!inCard(bx) || !freeOfLabels(bx) || hitCount(bx)) continue;
+              const b = anchor(bx); if (!leaderClear(q, b)) continue;
+              pick = { bx, lay }; leader = b; break farSearch;
+            }
+          }
+          if (!pick) { ROUTE_CARD.labelMiss++; ROUTE_CARD.labelMissAt.push({ x: q.x, y: q.y, name: n.name }); }   // 統計：站名找不到完全不壓線、不壓字的位置（回歸測試用）
           pick = pick || fallback;
           if (!pick) {
             // 卡片邊緣、旁邊都是字：用最小的版本，推回卡片裡面畫（以前會直接不畫，站名就不見了）
@@ -9192,6 +9474,11 @@
           }
           const { bx, lay } = pick;
           boxes.push(bx);
+          if (leader) {   // 引線：從站點邊緣連到站名
+            const L2 = Math.hypot(leader.x - q.x, leader.y - q.y) || 1, sx0 = q.x + (leader.x - q.x) / L2 * lw, sy0 = q.y + (leader.y - q.y) / L2 * lw;
+            ctx.save(); ctx.strokeStyle = innerSwatch.text; ctx.globalAlpha = 0.45; ctx.lineWidth = 2.5 * k; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(leader.x, leader.y); ctx.stroke(); ctx.restore();
+            segs.push([{ x: sx0, y: sy0 }, { x: leader.x, y: leader.y }]);
+          }
           let x = bx.x0;
           if (showSigns) n.signs.forEach(sg => { drawRouteSign(ctx, sg, x, bx.y0 + (lay.th - SG) / 2, SG); x += routeSignW(sg, SG) + 6 * k; });
           if (showNames) {
@@ -14484,7 +14771,7 @@ function initSupabaseClient() {
       // 標籤
       ctx.textAlign = "center";
       ctx.font = "700 40px 'JetBrains Mono', monospace";
-      ctx.fillStyle = accent;
+      ctx.fillStyle = readableOn(outer, accent, outer.text);
       ctx.fillText(view.share.during ? "ON THE ROAD" : "COUNTDOWN", W / 2, 500);
 
       // 大數字（太長時自動縮小）
@@ -14542,7 +14829,7 @@ function initSupabaseClient() {
       // 進度條
       const barY = cardY + cardH - 48;
       drawRoundedRect(ctx, cardX + 56, barY, cardW - 112, 16, 8, "rgba(0,0,0,0.08)");
-      drawRoundedRect(ctx, cardX + 56, barY, Math.max(16, (cardW - 112) * view.pct), 16, 8, accent);
+      drawRoundedRect(ctx, cardX + 56, barY, Math.max(16, (cardW - 112) * view.pct), 16, 8, readableOn(inner, accent, inner.text));
 
       return canvas;
     }
@@ -15270,7 +15557,7 @@ function initSupabaseClient() {
       ctx.globalAlpha = 1;
       ctx.textAlign = "center";
       ctx.font = "800 40px 'JetBrains Mono', monospace";
-      ctx.fillStyle = accent;
+      ctx.fillStyle = readableOn(outer, accent, outer.text);
       ctx.fillText("TRIP COMPLETED", W / 2, 430);
 
       // 標題（上方）
@@ -15305,7 +15592,7 @@ function initSupabaseClient() {
       const sy = zoneY + stampSize / 2 + p.ry * (zoneH - stampSize);
       const hex = outer.bg.replace("#", "");
       const lum = (parseInt(hex.slice(0, 2), 16) * 299 + parseInt(hex.slice(2, 4), 16) * 587 + parseInt(hex.slice(4, 6), 16) * 114) / 1000;
-      await drawStampOnCanvas(ctx, trip, sx, sy, stampSize, lum < 110 ? "#F08A6C" : accent);
+      await drawStampOnCanvas(ctx, trip, sx, sy, stampSize, readableOn(outer, lum < 110 ? "#F08A6C" : accent, outer.text));
 
       // 照片：拍立得堆疊（下方，不放任何文字在上面）
       const photos = getMemoryPhotos(trip);
@@ -18074,10 +18361,14 @@ function initSupabaseClient() {
         return m1 || m2;
       });
     }
+    // 台鐵：幹線（縱貫線、山線、海線、屏東線、南迴線、臺東線、北迴線、宜蘭線）只是路段名稱，同一班車一路開過去，不算換車；
+    // 支線（內灣、六家、平溪、沙崙、深澳、集集）要換車（2026-11-27 創辦人回饋）
+    const RAIL_TRA_BRANCH = new Set(["內灣線", "六家線", "平溪線", "沙崙線", "深澳線", "集集線"]);
+    function railTraTrunk(L) { return !!L && L.g === "台鐵" && !RAIL_TRA_BRANCH.has(L.n); }
     function railXfer(La, sa, Lb, sb) {
       if (railPairHit(RAIL_THROUGH, La, sa, Lb, sb)) return { k: "through", t: "直通運轉（同一班車可能不用下車）" };
       // 台鐵的「線」只是路段名稱（縱貫線、宜蘭線、北迴線…），同一班車會一路開過去
-      if (La.g === "台鐵" && Lb.g === "台鐵" && railNorm(sa.n) === railNorm(sb.n)) return { k: "through", t: "同一班車，不用換車" };
+      if (railTraTrunk(La) && railTraTrunk(Lb) && railNorm(sa.n) === railNorm(sb.n)) return { k: "through", t: "同一班車，不用換車" };
       if (railPairHit(RAIL_SHARED, La, sa, Lb, sb)) return { k: "same", t: "同站轉乘（共用車站）" };
       const d = railMeters(sa, sb), same = railNorm(sa.n) === railNorm(sb.n);
       // 同一家公司、同一個站名：就算月台很遠（例如東京站的京葉線），也是在站內換車，不用出閘門
@@ -18759,7 +19050,8 @@ function initSupabaseClient() {
       const tzChanged = rtz ? autoSetItemTz(rtz, rtz) : false;
       saveAppState();
       closeModalBackdrop("railPickerModal");
-      showToast(`已填好 ${legs.length} 段${legs.length > 1 ? `，轉乘 ${legs.length - 1} 次` : ""}${tzChanged ? `；時區改成${tzDisplayName(rtz)}${tzParen(tzOffsetLabel(rtz))}` : ""}`);
+      const xfN = legs.filter((g, i) => i > 0 && railXfer(legs[i - 1].L, legs[i - 1].to, g.L, g.from).k !== "through").length;
+      showToast(`已填好 ${legs.length} 段${xfN ? `，轉乘 ${xfN} 次` : legs.length > 1 ? "，不用換車" : ""}${tzChanged ? `；時區改成${tzDisplayName(rtz)}${tzParen(tzOffsetLabel(rtz))}` : ""}`);
     }
 
     /*************************************************************************

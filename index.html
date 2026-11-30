@@ -17905,7 +17905,6 @@ function initSupabaseClient() {
             <div><b>${R.kmTxt}</b><span>移動公里</span></div>
             <div class="dr-spend"><b>${escapeHtml(R.spendTxt)}</b><span>花費</span></div>
           </div>
-          ${dayRecapMapHTML(idx, R.pts)}
           ${moods ? `<div class="dr-moods" aria-label="今天的心情">${moods}</div>` : ""}
           ${photos.length ? `<div class="dr-photos">${photos.map(p => `<img src="${p.src}" alt="" loading="lazy" onclick="openShareModal('${p.id}', ${p.pIdx})">`).join("")}</div>` : ""}
           ${!R.checkins && !moods && !photos.length ? `<p class="dr-tip">明天到每個地方時按「我到了」、蓋個心情章，回顧會更豐富。</p>` : ""}
@@ -17913,6 +17912,7 @@ function initSupabaseClient() {
         </section>`;
     }
     // 當日回顧的小地圖：當天已到達的景點依序連線（示意圖，不載入地圖元件）；點一下打開當日分享卡的地圖版型
+    // 2026-12-01 創辦人覺得效果不好，先從當日回顧拿掉（之後再研究）；函式保留，要恢復就在 dayRecapHTML 裡加回 ${dayRecapMapHTML(idx, R.pts)}
     function dayRecapMapHTML(idx, pts) {
       if (pts.length < 2) return "";
       const W = 320, H = 150;

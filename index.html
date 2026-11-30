@@ -1347,7 +1347,7 @@
 
     .extra-exp-row {
       display: grid;
-      grid-template-columns: 1.4fr 1fr auto;
+      grid-template-columns: 1.4fr auto 1fr auto;   /* 品項、幣別、金額、刪除 */
       gap: 6px;
       margin-bottom: 6px;
       align-items: center;
@@ -6233,9 +6233,9 @@
       const ca = Number(a.cost) || 0, cb = Number(b.cost) || 0;
       if (cb) {
         if (!ca || (a.currency || "NT$") === (b.currency || "NT$")) { a.cost = ca + cb; a.currency = a.currency || b.currency; }
-        else a.extraExpenses = [...(a.extraExpenses || []), { name: b.costLabel || "車資", amount: cb }];
+        else a.extraExpenses = [...(a.extraExpenses || []), { name: b.costLabel || "車資", amount: cb, currency: b.currency || "NT$" }];
       }
-      a.extraExpenses = [...(a.extraExpenses || []), ...(b.extraExpenses || [])];
+      a.extraExpenses = [...(a.extraExpenses || []), ...(b.extraExpenses || []).map(ex => ({ ...ex, currency: expCur(b, ex) }))];
       a.photos = [...(a.photos || []), ...(b.photos || [])];
       a.note = [a.note, b.note].filter(x => x && x.trim()).join("\n");
       a.title = `${a.transitLegs[0].from} → ${a.transitLegs[a.transitLegs.length - 1].to}`;
@@ -6427,14 +6427,14 @@
           const extraLines = extras.map(ex => `
             <div class="finance-line extra-item">
               <span>＋ ${escapeHtml(ex.name || "額外消費")}</span>
-              <span>${cur} ${Number(ex.amount || 0).toLocaleString()}</span>
+              <span>${escapeHtml(expCur(item, ex))} ${Number(ex.amount || 0).toLocaleString()}</span>
             </div>`).join("");
 
           financeHtml = `
             <div class="card-finance-box">
               ${baseCost > 0 ? `<div class="finance-line"><strong>${escapeHtml(item.costLabel || "預定費用")}</strong><strong>${cur} ${baseCost.toLocaleString()}</strong></div>` : ""}
               ${extraLines}
-              ${extras.length > 0 ? `<div class="finance-line" style="border-top:1px solid var(--border); margin-top:4px; padding-top:4px;"><strong>合計支出</strong><strong style="color:var(--ink);">${cur} ${(baseCost + extraSum).toLocaleString()}</strong></div>` : ""}
+              ${extras.length > 0 ? `<div class="finance-line" style="border-top:1px solid var(--border); margin-top:4px; padding-top:4px;"><strong>合計支出</strong><strong style="color:var(--ink);">${escapeHtml(moneyText(itemMoneyByCur(item)))}</strong></div>` : ""}
             </div>`;
         }
 
@@ -6512,7 +6512,8 @@
 
             <div class="quick-expense-drawer" id="expDrawer_${item.id}">
               <input type="text" class="form-input" id="expName_${item.id}" placeholder="消費品項" style="flex:1.3; min-width:110px; padding:7px 10px; font-size:13px;" />
-              <input type="number" class="form-input" id="expAmt_${item.id}" placeholder="金額 (${cur})" style="flex:0.8; min-width:80px; padding:7px 10px; font-size:13px;" />
+              <select class="form-select" id="expCur_${item.id}" aria-label="幣別" style="flex:none; width:auto; min-width:64px; padding:7px 8px; font-size:13px;">${EXP_CURRENCIES.map(c => `<option value="${c}"${c === defaultExpCur(item) ? " selected" : ""}>${c}</option>`).join("")}</select>
+              <input type="number" class="form-input" id="expAmt_${item.id}" placeholder="金額" inputmode="decimal" style="flex:0.8; min-width:80px; padding:7px 10px; font-size:13px;" />
               <button type="button" class="mini-btn" style="background:var(--ink); color:#fff;" onclick="saveInlineExtraExpense('${item.id}')">入帳</button>
             </div>
 
@@ -6713,6 +6714,23 @@
       renderTimelineCards();
     }
 
+    // 2026-12：每筆額外消費可以有自己的幣別（例如在台灣排的行程、到日本現場用日幣付）。舊資料沒有 currency 就跟著行程幣別
+    const EXP_CURRENCIES = ["NT$", "¥", "US$", "€", "₩", "HK$"];
+    function expCur(item, ex) { return (ex && ex.currency) || item.currency || "NT$"; }
+    function itemMoneyByCur(item) {
+      const out = {};
+      const add = (c, k, v) => { if (!(v > 0)) return; out[c] = out[c] || { base: 0, extra: 0, total: 0 }; out[c][k] += v; out[c].total += v; };
+      add(item.currency || "NT$", "base", Number(item.cost) || 0);
+      (Array.isArray(item.extraExpenses) ? item.extraExpenses : []).forEach(ex => add(expCur(item, ex), "extra", Number(ex.amount) || 0));
+      return out;
+    }
+    function moneyText(byCur, sep = " ＋ ") { return Object.entries(byCur).map(([c, o]) => `${c} ${(o.total !== undefined ? o.total : o).toLocaleString()}`).join(sep); }
+    // 現場消費預設幣別：上次在這趟旅程記帳用的幣別 → 行程所在時區的當地幣別 → 行程幣別
+    function defaultExpCur(item) {
+      const trip = getActiveTrip();
+      const last = trip && appState.lastExpCur && appState.lastExpCur[trip.id];
+      return last || CSV_TZ_DEFAULT_CURRENCY[item.startTz] || item.currency || "NT$";
+    }
     function toggleQuickExpenseDrawer(itemId) {
       const el = document.getElementById(`expDrawer_${itemId}`);
       if (!el) return;
@@ -6729,13 +6747,17 @@
       if (!item) return;
       const nameInp = document.getElementById(`expName_${itemId}`);
       const amtInp = document.getElementById(`expAmt_${itemId}`);
+      const curSel = document.getElementById(`expCur_${itemId}`);
       const name = (nameInp.value || "").trim() || "現場消費";
       const amount = Number(amtInp.value) || 0;
       if (amount <= 0 && !nameInp.value.trim()) return;
+      const currency = (curSel && curSel.value) || defaultExpCur(item);
 
       item.extraExpenses = Array.isArray(item.extraExpenses) ? item.extraExpenses : [];
-      item.extraExpenses.push({ name, amount });
-      saveAppState();
+      item.extraExpenses.push({ name, amount, currency });
+      const trip = getActiveTrip();
+      if (trip) { appState.lastExpCur = appState.lastExpCur || {}; appState.lastExpCur[trip.id] = currency; }
+      saveAppState(); debouncedSyncToCloud();
       renderAll();
     }
 
@@ -7160,8 +7182,10 @@
       const container = document.getElementById("modalExtraExpensesList");
       const row = document.createElement("div");
       row.className = "extra-exp-row";
+      const c = exp.currency || (document.getElementById("fCurrency") || {}).value || "NT$";
       row.innerHTML = `
         <input type="text" class="form-input modal-exp-name" placeholder="消費品項" value="${escapeHtml(exp.name || "")}" />
+        <select class="form-select modal-exp-cur" aria-label="幣別" style="width:auto; min-width:64px; flex:none;">${EXP_CURRENCIES.map(x => `<option value="${x}"${x === c ? " selected" : ""}>${x}</option>`).join("")}</select>
         <input type="number" class="form-input modal-exp-amt" placeholder="金額" value="${exp.amount !== undefined ? exp.amount : ""}" />
         <button type="button" class="mini-btn delete-btn" onclick="this.closest('.extra-exp-row').remove()">刪除</button>
       `;
@@ -7545,8 +7569,9 @@
       document.querySelectorAll("#modalExtraExpensesList .extra-exp-row").forEach(row => {
         const name = row.querySelector(".modal-exp-name").value.trim();
         const amount = Number(row.querySelector(".modal-exp-amt").value) || 0;
+        const cs = row.querySelector(".modal-exp-cur");
         if (name || amount > 0) {
-          extraExpenses.push({ name: name || "現場消費", amount });
+          extraExpenses.push({ name: name || "現場消費", amount, ...(cs ? { currency: cs.value } : {}) });
         }
       });
 
@@ -11086,11 +11111,12 @@
       trip.days.forEach((d, dIdx) => {
         d.items.forEach(item => {
           if (item.status === "cancelled") return;
-          const cur = item.currency || "NT$";
-          const base = Number(item.cost) || 0;
-          const extras = Array.isArray(item.extraExpenses) ? item.extraExpenses : [];
-          const extraTotal = extras.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-          const sum = base + extraTotal;
+          // 一個行程可能有兩種幣別（預定費用台幣、現場消費日幣）：每種幣別各算一列
+          Object.entries(itemMoneyByCur(item)).forEach(([cur, m]) => {
+          const base = m.base;
+          const extras = (Array.isArray(item.extraExpenses) ? item.extraExpenses : []).filter(ex => expCur(item, ex) === cur && Number(ex.amount) > 0);
+          const extraTotal = m.extra;
+          const sum = m.total;
 
           if (sum > 0) {
             if (!totalsByCur[cur]) totalsByCur[cur] = { base: 0, extra: 0, total: 0 };
@@ -11109,6 +11135,7 @@
               sum
             });
           }
+          });
         });
       });
 
@@ -13509,13 +13536,11 @@ function initSupabaseClient() {
               lines.push(`   - 轉乘段 ${lIdx + 1}：${leg.line || "路線"} ${leg.trainNo || ""}｜${leg.from} ➔ ${leg.to} ${outTag}`);
             });
           }
-          const base = Number(item.cost) || 0;
-          const extras = Array.isArray(item.extraExpenses) ? item.extraExpenses : [];
-          const extraSum = extras.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-          const cur = item.currency || "NT$";
-          if (base + extraSum > 0 && item.status !== "cancelled") {
-            totals[cur] = (totals[cur] || 0) + base + extraSum;
-            lines.push(`   - 預算／支出：${cur} ${(base + extraSum).toLocaleString()}${item.costLabel ? `（${item.costLabel}）` : ""}${extraSum > 0 ? `（含額外消費 ${cur} ${extraSum.toLocaleString()}）` : ""}`);
+          const money = itemMoneyByCur(item);
+          if (Object.keys(money).length && item.status !== "cancelled") {
+            Object.entries(money).forEach(([c, m]) => { totals[c] = (totals[c] || 0) + m.total; });
+            const ex = Object.entries(money).filter(([, m]) => m.extra > 0).map(([c, m]) => `${c} ${m.extra.toLocaleString()}`).join(" ＋ ");
+            lines.push(`   - 預算／支出：${moneyText(money)}${item.costLabel ? `（${item.costLabel}）` : ""}${ex ? `（含額外消費 ${ex}）` : ""}`);
           }
           if (item.note && item.note.trim()) {
             lines.push(`   - 備註：${item.note.trim().replace(/\n/g, " / ")}`);
@@ -17817,10 +17842,7 @@ function initSupabaseClient() {
       let km = 0;
       for (let i = 1; i < fp.length; i++) km += haversineKm(fp[i - 1], fp[i]);
       const spend = {};
-      items.forEach(i => {
-        const sum = (Number(i.cost) || 0) + (Array.isArray(i.extraExpenses) ? i.extraExpenses.reduce((a, e) => a + (Number(e.amount) || 0), 0) : 0);
-        if (sum > 0) { const c = i.currency || "NT$"; spend[c] = (spend[c] || 0) + sum; }
-      });
+      items.forEach(i => Object.entries(itemMoneyByCur(i)).forEach(([c, m]) => { spend[c] = (spend[c] || 0) + m.total; }));
       const spendTxt = Object.entries(spend).map(([c, v]) => `${c}${v.toLocaleString()}`).join(" ＋ ") || "—";
       const kmTxt = km <= 0 ? "—" : (km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString());
       const moods = items.filter(i => i.mood).map(i => ({ mood: i.mood, title: i.title || "" }));

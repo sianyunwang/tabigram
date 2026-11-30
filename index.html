@@ -1621,6 +1621,10 @@
     .ed-art:active { transform: scale(.94); }
     .ed-back { flex: none; width: 34px; height: 58px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 900 26px var(--sans); cursor: pointer; }
     .ed-stktools { flex: none; align-items: center; }
+    .ed-stklbl { flex: none; font-size: 11.5px; font-weight: 800; color: var(--sub); margin-left: 4px; }
+    .ed-pthumb { flex: none; width: 38px; height: 38px; padding: 0; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.25); overflow: hidden; cursor: pointer; background: var(--card2, #EBE9E4); }
+    .ed-pthumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    .ed-pthumb:active { transform: scale(.94); }
     .ed-stkpv { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(10,10,12,.45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; pointer-events: none; transition: opacity .18s ease; }
     .ed-stkpv.open { opacity: 1; pointer-events: auto; }
     .ed-stkpv-img { border: 0; background: none; padding: 0; cursor: pointer; transform: scale(.85); transition: transform .2s cubic-bezier(.3,1.4,.5,1); }
@@ -2330,6 +2334,13 @@
     .dr-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
     .dr-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; cursor: pointer; display: block; }
     .dr-tip { margin: 12px 0 0; font-size: 12.5px; color: var(--sub); line-height: 1.6; }
+    /* 當日回顧的小地圖：當天打卡點依時間連線的示意圖（不載入地圖元件，離線也看得到） */
+    .dr-map { display: block; width: 100%; margin-top: 12px; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); cursor: pointer; text-align: left; color: inherit; font: inherit; overflow: hidden; }
+    .dr-map svg { display: block; width: 100%; height: auto; }
+    .dr-map ol { list-style: none; margin: 0; padding: 8px 12px 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--ink); line-height: 1.45; }
+    .dr-map ol li { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+    .dr-map ol li i { font-style: normal; font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: #fff; border-radius: 50%; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+    .dr-map small { display: block; padding: 0 12px 10px; font-size: 11.5px; color: var(--sub); }
 
     /* ---------- 拍立得：直接在照片上調整 ---------- */
     .polaroid-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card2, #EDEBE6); font-size: 12.5px; color: var(--sub); line-height: 1.5; }
@@ -3081,7 +3092,7 @@
       <p id="checkinSheetText">會在足跡地圖上標出你真正到過的地方。<br>位置只存在你的私人手札，旅伴看不到。</p>
       <button type="button" class="sheet-main" onclick="confirmCheckin(true)">記下位置</button>
       <label class="sheet-check"><input type="checkbox" id="checkinAutoCheck" /> 之後按「我到了」都自動記錄</label>
-      <button type="button" class="sheet-sub" onclick="confirmCheckin(false)">這次不用，只標成完成</button>
+      <button type="button" class="sheet-sub" onclick="confirmCheckin(false)">這次不用，只標成已到達</button>
     </div>
   </div>
 
@@ -6464,8 +6475,7 @@
             </div>
 
             <div class="status-btns">
-              ${tripStartedNow || isDone || isCancel ? `<button class="status-btn ${isDone ? "active-done" : ""}" onclick="toggleItemStatus('${item.id}', 'done')">完成</button>
-              <button class="status-btn ${isCancel ? "active-cancel" : ""}" onclick="toggleItemStatus('${item.id}', 'cancelled')">取消</button>` : ""}
+              ${(tripStartedNow || isCancel) && !isDone ? `<button class="status-btn ${isCancel ? "active-cancel" : ""}" onclick="toggleItemStatus('${item.id}', 'cancelled')">取消</button>` : ""}
               ${isDone ? `<span class="ink-seal-badge ${shouldAnimateStamp ? 'animate-thud' : ''}" data-notr>COMPLETED ✓</span>` : ""}
               ${isCancel ? `<span class="ink-seal-badge cancelled ${shouldAnimateStamp ? 'animate-thud' : ''}" data-notr>CANCELLED</span>` : ""}
             </div>
@@ -8200,7 +8210,9 @@
           row = `<div class="ed-row ed-stkrow">${collectedPacks().map(p => `<button type="button" class="ed-pack-cover" onclick="edStickerPack='${p.id}';edRender()"><span><img crossorigin="anonymous" src="${artStickerSrc(p, p.cover || p.items[0][0])}" alt="" decoding="async"></span><small>${escapeHtml(en ? p.nameEn : p.name)}</small></button>`).join("")}
             <span class="ed-stkdiv" aria-hidden="true"></span>${emojis.map(e => `<button type="button" class="ed-emoji" onclick="addEmojiStickerToStory('${escapeHtml(e)}');edRender()">${escapeHtml(e)}</button>`).join("")}</div>`;
         }
-        const tools = `<div class="ed-row ed-stktools"><button type="button" class="ed-chip" onclick="promptCustomStoryEmojiSticker()">自訂表情</button><button type="button" class="ed-chip" onclick="triggerAddStickerPolaroidUpload()">＋ 拍立得照片</button>${(currentShareItem.photos || []).length ? `<button type="button" class="ed-chip" onclick="addExistingPhotoAsPolaroidSticker(${selectedSharePhotoIndex})">＋ 用這個行程的照片</button>` : ""}</div>`;
+        // 拍立得：這個行程的照片直接排出來，點一下就加；相簿新選的照片只放在分享卡上，不會再加進行程的照片列（2026-12）
+        const itemPhotos = (currentShareItem.photos || []).map((p, i) => p && p.dataUrl ? `<button type="button" class="ed-pthumb" onclick="addExistingPhotoAsPolaroidSticker(${i})" aria-label="用這張照片做拍立得"><img src="${p.dataUrl}" alt="" decoding="async"></button>` : "").join("");
+        const tools = `<div class="ed-row ed-stktools"><button type="button" class="ed-chip" onclick="promptCustomStoryEmojiSticker()">自訂表情</button>${itemPhotos ? `<span class="ed-stklbl">拍立得</span>${itemPhotos}` : ""}<button type="button" class="ed-chip" onclick="triggerAddStickerPolaroidUpload()">${itemPhotos ? "＋ 從相簿" : "＋ 拍立得照片"}</button></div>`;
         h = `<div class="ed-stk">${top}${row}${tools}</div>`;
       }
       panel.innerHTML = `<button type="button" class="ed-grab" onclick="edSetTab(null)" aria-label="收起"></button>` + h;
@@ -8312,9 +8324,7 @@
     function triggerAddStickerPolaroidUpload() {
       pickImageFiles(async files => {
         if (!currentShareItem) return;
-        currentShareItem.photos = currentShareItem.photos || [];
         for (const compressed of await compressImageFilesSafe(files)) {
-          currentShareItem.photos.push(compressed);
           const imgEl = await loadImageElement(compressed.dataUrl);
           const id = "stk_" + Date.now() + "_" + Math.floor(Math.random() * 100);
           storyStickerLayers.push({
@@ -8330,9 +8340,7 @@
           });
           activeStickerId = id;
         }
-        saveAppState();
-        debouncedSyncToCloud();
-        onShareTemplateChange();
+        renderStoryCanvas();
         if (typeof edRender === "function") edRender();
       });
     }
@@ -16365,6 +16373,9 @@ function initSupabaseClient() {
         A: { airport: first.dep, itemId: first.item.id },
         B: chains.length > 1 ? { airport: lastChain[0].dep, itemId: lastChain[0].item.id } : null,
         lastItemId: last.item.id,
+        // A 面什麼時候能聽（2026-12 調整）：最後一段航班要「回到出發機場」，或是在旅程最後一天落地。
+        // 避免還沒排回程航班時，去程落地就被當成「最後一段」
+        aOpens: last.arr === first.dep || Math.floor(last.e / 1440) >= (trip.days || []).length - 1,
       };
     }
     function tapeInvites() { try { return JSON.parse(localStorage.getItem("TG_TAPE_INVITE") || "{}"); } catch (e) { return {}; } }
@@ -16815,7 +16826,7 @@ function initSupabaseClient() {
           ${currentCloudUser ? `<div class="ti-acts"><button type="button" class="pill-btn primary" onclick="closeModalBackdrop('stampViewerModal'); openTapeWriter('${side}')">開始錄</button><button type="button" class="ti-skip" onclick="this.closest('.tape-invite').remove()">之後再說</button></div><small>24 小時內都可以從「旅程回憶 → ${TAPE_NAME}」再錄</small>`
             : `<button type="button" class="pill-btn primary" onclick="closeModalBackdrop('stampViewerModal'); openCloudModal()">登入後才能錄</button><small>登入才不會因為清掉瀏覽器資料而不見</small>`}</div></div>`);
       });
-      if (rows && kind === "arr" && roles.lastItemId === item.id) {
+      if (rows && kind === "arr" && roles.lastItemId === item.id && roles.aOpens) {
         const a = has("A");
         if (a && !a.opened_at) parts.push(`<div class="tape-invite soft">${tapeChipHtml("A", a.label || trip.title)}<div><b>A 面可以播放了</b><p>你在 ${escapeHtml(a.airport)} 錄給這趟旅程的聲音。</p><button type="button" class="pill-btn primary" onclick="closeModalBackdrop('stampViewerModal'); playTape('${a.id}', '${code}')">播放</button></div></div>`);
       }
@@ -16832,7 +16843,7 @@ function initSupabaseClient() {
         ["出發", airport && side === "A" ? `在 ${ap} 蓋「出境章」` : "在機場蓋「出境章」"],
         ["錄 A 面", "蓋完章會邀請你錄 30 秒的聲音"],
         ["封存", "選一張封面照片、取個標題，封起來"],
-        ["落地", "這趟最後一段航班落地、蓋入境章時，A 面才會播放"],
+        ["落地", "回到出發的機場（或旅程最後一天落地）蓋入境章時，A 面才會播放"],
       ];
       const B = [
         ["回程", airport && side === "B" ? `在 ${ap} 蓋章，可以錄 B 面` : "在機場蓋章，可以錄 B 面"],
@@ -16874,7 +16885,8 @@ function initSupabaseClient() {
     async function startTapeRecording() {
       if (!navigator.mediaDevices || !window.MediaRecorder) return showToast("這個瀏覽器不能錄音，請換 Safari 或 Chrome");
       let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      // 不開降噪／回音消除／自動增益：機場很吵，降噪會把人聲一段一段切掉，聽起來斷斷續續（2026-12 實測回報）
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
       catch (e) { return showToast("沒有取得麥克風權限。到瀏覽器的網站設定打開麥克風再試一次。"); }
       const type = ["audio/mp4", "audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || "";
       const chunks = [], rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
@@ -16891,7 +16903,7 @@ function initSupabaseClient() {
         tapeDraft.audioType = tapeDraft.audio.type; tapeDraft.audioMs = ms; tapeRec = null;
         renderTapeRecorder();
       };
-      rec.start(250);
+      rec.start();   // 不切片：iPhone Safari 切片錄 mp4 會在接縫處斷音
       renderTapeRecorder();
       const tick = () => {
         if (!tapeRec || tapeRec !== rec || rec.state !== "recording") return;
@@ -17735,10 +17747,12 @@ function initSupabaseClient() {
     const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s6.8-5.9 6.8-11.6a6.8 6.8 0 1 0-13.6 0c0 5.7 6.8 11.6 6.8 11.6z"/><circle cx="12" cy="9.9" r="2.5"/></svg>';
     function cardChipsHtml(item, isNow, isCancel, popoverHtml) {
       let checkin = "";
-      if (item.checkin) {
-        const t = new Date(item.checkin.t || 0);
-        const hm = isNaN(t) || !item.checkin.t ? "" : ` ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
-        checkin = `<button type="button" class="card-chip checkin-chip done" onclick="checkInItem('${item.id}')" title="已記下位置，會畫在足跡地圖上；點一下可以移除">${PIN_SVG}<span>已到達${hm}</span></button>`;
+      // 「已到達」＝完成（2026-12 起沒有獨立的「完成」鈕）；有沒有記位置都算
+      if (item.checkin || item.status === "done") {
+        const ts = (item.checkin && item.checkin.t) || item.doneAt || 0;
+        const t = new Date(ts);
+        const hm = isNaN(t) || !ts ? "" : ` ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+        checkin = `<button type="button" class="card-chip checkin-chip done" onclick="checkInItem('${item.id}')" title="${item.checkin ? "已記下位置，會畫在足跡地圖上；點一下可以取消" : "點一下可以取消「已到達」"}">${PIN_SVG}<span>已到達${hm}</span></button>`;
       } else if (!isCancel && isActiveDayToday()) {
         checkin = `<button type="button" class="card-chip checkin-chip${isNow ? " now" : ""}" onclick="checkInItem('${item.id}')" title="記下現在的位置，旅程結束後畫成足跡地圖">${PIN_SVG}<span>我到了</span>${isNow ? `<small>記下足跡</small>` : ""}</button>`;
       }
@@ -17756,11 +17770,12 @@ function initSupabaseClient() {
     function isDayWrapped(trip, idx) {
       const day = trip && trip.days && trip.days[idx];
       const items = ((day && day.items) || []).filter(i => i && i.status !== "cancelled");
+      const spots = items.filter(i => !isConnectorItem(i));   // 交通細條沒有「已到達」，不拿來判斷是否全部完成
       if (!items.length) return false;
       const ds = tripDayDateStr(trip, idx), today = cdLocalDateStr();
       if (!ds || ds > today) return false;
       if (ds < today) return true;
-      if (items.every(i => i.status === "done")) return true;
+      if (spots.length && spots.every(i => i.status === "done")) return true;
       if (items.some(i => (i.endDayOffset || 0) > 0)) return false;
       let last = items[0], lastEnd = -1;
       items.forEach(i => {
@@ -17776,7 +17791,9 @@ function initSupabaseClient() {
       if (!isDayWrapped(trip, idx)) return "";
       const day = trip.days[idx];
       const items = day.items.filter(i => i && i.status !== "cancelled");
-      const done = items.filter(i => i.status === "done").length;
+      // 完成行程只算景點、航班、船班；鐵路／地鐵／巴士這種交通細條沒有「已到達」，不算進去（2026-12 實測回報）
+      const spots = items.filter(i => !isConnectorItem(i));
+      const done = spots.filter(i => i.status === "done").length;
       const checkins = items.filter(i => i.checkin).length;
       // 只算已完成（或已打卡）的行程，還沒去的不算進今天的移動距離
       const pts = tripFootprintPoints(trip).filter(p => p.dayIdx === idx && p.item && (p.item.status === "done" || p.checked));
@@ -17802,15 +17819,47 @@ function initSupabaseClient() {
             <span class="dr-date">${dateTxt}</span>
           </div>
           <div class="dr-stats">
-            <div><b>${done}<small>/${items.length}</small></b><span>完成行程</span></div>
+            <div><b>${done}<small>/${spots.length}</small></b><span>完成行程</span></div>
             <div><b>${checkins}</b><span>打卡地點</span></div>
             <div><b>${kmTxt}</b><span>移動公里</span></div>
             <div class="dr-spend"><b>${escapeHtml(spendTxt)}</b><span>花費</span></div>
           </div>
+          ${dayRecapMapHTML(trip, idx, items)}
           ${moods ? `<div class="dr-moods" aria-label="今天的心情">${moods}</div>` : ""}
           ${photos.length ? `<div class="dr-photos">${photos.map(p => `<img src="${p.src}" alt="" loading="lazy" onclick="openShareModal('${p.id}', ${p.pIdx})">`).join("")}</div>` : ""}
           ${!checkins && !moods && !photos.length ? `<p class="dr-tip">明天到每個地方時按「我到了」、蓋個心情章，回顧會更豐富。</p>` : ""}
         </section>`;
+    }
+
+    // 當日回顧的小地圖：當天有記位置的打卡點，照打卡時間連線；點一下打開整趟旅程的足跡地圖
+    function dayRecapMapHTML(trip, idx, items) {
+      const pts = items.filter(i => i.checkin && isFinite(i.checkin.lat) && isFinite(i.checkin.lng))
+        .map(i => ({ lat: +i.checkin.lat, lng: +i.checkin.lng, t: i.checkin.t || 0, title: i.title || "" }))
+        .sort((a, b) => a.t - b.t);
+      if (pts.length < 2) return "";
+      const W = 320, H = 150, P = 22;
+      const c0 = Math.cos(pts[0].lat * Math.PI / 180);
+      const xy = pts.map(p => ({ x: p.lng * c0, y: -p.lat }));
+      const minX = Math.min(...xy.map(p => p.x)), maxX = Math.max(...xy.map(p => p.x));
+      const minY = Math.min(...xy.map(p => p.y)), maxY = Math.max(...xy.map(p => p.y));
+      const sc = Math.min((W - P * 2) / Math.max(maxX - minX, 1e-6), (H - P * 2) / Math.max(maxY - minY, 1e-6));
+      const ox = (W - (maxX - minX) * sc) / 2, oy = (H - (maxY - minY) * sc) / 2;
+      // 同一個地方打卡好幾次：點稍微錯開，數字才看得到
+      const sp = xy.map(p => ({ x: ox + (p.x - minX) * sc, y: oy + (p.y - minY) * sc }));
+      for (let it = 0; it < 40; it++) for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) {
+        let dx = sp[j].x - sp[i].x, dy = sp[j].y - sp[i].y, d = Math.hypot(dx, dy);
+        if (d >= 20) continue;
+        if (d < 0.01) { dx = Math.cos(j * 2.4); dy = Math.sin(j * 2.4); d = 1; }
+        const k = (20 - d) / 2 / d; sp[i].x -= dx * k; sp[i].y -= dy * k; sp[j].x += dx * k; sp[j].y += dy * k;
+      }
+      sp.forEach(p => { p.x = Math.max(11, Math.min(W - 11, p.x)); p.y = Math.max(11, Math.min(H - 11, p.y)); });
+      const col = FP_DAY_COLORS[idx % FP_DAY_COLORS.length];
+      const line = sp.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const dots = sp.map((p, i) => `<g><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9.5" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${p.x.toFixed(1)}" y="${(p.y + 3.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff" font-family="ui-monospace, Menlo, monospace">${i + 1}</text></g>`).join("");
+      const names = pts.map((p, i) => `<li><i style="background:${col}">${i + 1}</i>${escapeHtml(p.title)}</li>`).join("");
+      return `<button type="button" class="dr-map" onclick="openMemoryDetail('${trip.id}')" aria-label="今天的足跡：${pts.length} 個打卡點，點一下看完整足跡地圖">
+          <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 6" opacity=".9"/>${dots}</svg>
+          <ol>${names}</ol><small>點一下看完整足跡地圖</small></button>`;
     }
 
     function findActiveDayItem(itemId) {
@@ -17820,9 +17869,10 @@ function initSupabaseClient() {
     function checkInItem(itemId) {
       const item = findActiveDayItem(itemId);
       if (!item) return;
-      if (item.checkin) {
-        if (!confirm(`要移除「${item.title || "這個行程"}」的打卡位置嗎？`)) return;
-        delete item.checkin;
+      if (item.checkin || item.status === "done") {
+        if (!confirm(`要取消「${item.title || "這個行程"}」的「已到達」嗎？${item.checkin ? "打卡位置也會一起移除。" : ""}`)) return;
+        delete item.checkin; delete item.doneAt;
+        if (item.status === "done") item.status = "normal";
         saveAppState(); debouncedSyncToCloud(); renderAll();
         return;
       }
@@ -17840,26 +17890,33 @@ function initSupabaseClient() {
       if (withLocation) recordCheckin(id);
       else {
         track("checkin", "noloc");
-        const item = findActiveDayItem(id);
-        if (item && item.status !== "done") toggleItemStatus(id, "done");
+        markArrived(id);
       }
+    }
+    // 按「我到了」＝這個行程完成（不管有沒有記到位置）
+    function markArrived(itemId) {
+      const item = findActiveDayItem(itemId);
+      if (!item) return;
+      if (item.status !== "done") { item.status = "done"; item.doneAt = Date.now(); lastStampedCardId = itemId; }
+      saveAppState(); debouncedSyncToCloud(); renderAll();
     }
     function recordCheckin(itemId) {
       track("checkin", "loc");
-      if (!("geolocation" in navigator)) return alert("這個瀏覽器不支援定位。");
+      if (!("geolocation" in navigator)) { markArrived(itemId); return alert("這個瀏覽器不支援定位，已記為到達，但沒有記位置。"); }
       showLogoLoader("定位中…");
       navigator.geolocation.getCurrentPosition(pos => {
         hideLogoLoader();
         const item = findActiveDayItem(itemId);
         if (!item) return;
         item.checkin = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6), acc: Math.round(pos.coords.accuracy || 0), t: Date.now() };
-        saveAppState(); debouncedSyncToCloud(); renderAll();
+        markArrived(itemId);
       }, err => {
         hideLogoLoader();
+        markArrived(itemId);   // 沒拿到位置也算到了，只是不記位置
         if (err && err.code === 1) {
           alert("沒有取得定位權限。\n\niPhone：設定 → 隱私權與安全性 → 定位服務 → Safari 網站 → 選「使用 App 期間」\nAndroid：點網址列左邊的圖示 → 權限 → 位置 → 允許");
         } else {
-          alert("暫時抓不到位置，到空曠一點的地方再試一次。");
+          alert("暫時抓不到位置。已記為到達，但沒有記位置；想補記位置可以先取消再按一次。");
         }
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     }
@@ -18210,7 +18267,7 @@ function initSupabaseClient() {
       return 6371000 * Math.hypot(x, y);
     }
     // 路線資料改過（例如 tools/rail/tidy_names.py 整理站名）就換這個版本號，手機才不會用到舊的
-    const RAIL_DATA_VER = "20261119";
+    const RAIL_DATA_VER = "20261201";
     async function fetchRailRaw(id) {
       const res = await fetch(`rail/${id}.json?v=${RAIL_DATA_VER}`, { cache: "default" });
       if (!res.ok) throw new Error("no data");

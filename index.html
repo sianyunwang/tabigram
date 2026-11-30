@@ -2341,6 +2341,7 @@
     .dr-map ol li { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
     .dr-map ol li i { font-style: normal; font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: #fff; border-radius: 50%; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
     .dr-map small { display: block; padding: 0 12px 10px; font-size: 11.5px; color: var(--sub); }
+    .dr-share { margin-top: 12px; width: 100%; justify-content: center; }
 
     /* ---------- 拍立得：直接在照片上調整 ---------- */
     .polaroid-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card2, #EDEBE6); font-size: 12.5px; color: var(--sub); line-height: 1.5; }
@@ -4209,6 +4210,22 @@
       </div>
       <label class="sheet-check" style="margin:12px 0 4px; font-size:12.5px;"><input type="checkbox" id="dayListShowTime" checked onchange="refreshDayListShare()" /> 顯示時間</label>
       <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:11px; margin-top:8px;" onclick="shareDayListCard()">儲存／分享</button>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="dayRecapShareModal">
+    <div class="modal-sheet" style="max-width: 420px;">
+      <div class="modal-header">
+        <div class="modal-title">分享今天</div>
+        <button class="pill-btn" onclick="closeModalBackdrop('dayRecapShareModal')" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="ed-seg" id="dayRecapTplSeg" style="display:flex; justify-content:center; margin:0 auto 12px; width:max-content;">
+        <button type="button" data-tpl="summary" onclick="setDayRecapTpl('summary')">當日總結</button>
+        <button type="button" data-tpl="map" onclick="setDayRecapTpl('map')">足跡地圖</button>
+      </div>
+      <div style="text-align:center;">
+        <img id="dayRecapSharePreview" alt="當日分享卡預覽" style="width:100%; max-width:min(280px, calc((100dvh - 320px) * 0.5625)); min-width:180px; aspect-ratio:9/16; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.18);" />
+      </div>
+      <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:11px; margin-top:14px;" onclick="shareDayRecapCard()">儲存／分享</button>
     </div>
   </div>
   <div class="modal-backdrop" id="countdownShareModal">
@@ -17787,8 +17804,8 @@ function initSupabaseClient() {
       const now = hhmmToMinutes(getCurrentTimeHHMMInTz(last.startTz || trip.homeTz || "Asia/Taipei"));
       return now > lastEnd;
     }
-    function dayRecapHTML(trip, idx) {
-      if (!isDayWrapped(trip, idx)) return "";
+    // ---------- 當日回顧（2026-12：旅途中看的是「當天」，點地圖改成打開當日分享卡，不跳到旅程回憶） ----------
+    function dayRecapData(trip, idx) {
       const day = trip.days[idx];
       const items = day.items.filter(i => i && i.status !== "cancelled");
       // 完成行程只算景點、航班、船班；鐵路／地鐵／巴士這種交通細條沒有「已到達」，不算進去（2026-12 實測回報）
@@ -17796,9 +17813,9 @@ function initSupabaseClient() {
       const done = spots.filter(i => i.status === "done").length;
       const checkins = items.filter(i => i.checkin).length;
       // 只算已完成（或已打卡）的行程，還沒去的不算進今天的移動距離
-      const pts = tripFootprintPoints(trip).filter(p => p.dayIdx === idx && p.item && (p.item.status === "done" || p.checked));
+      const fp = tripFootprintPoints(trip).filter(p => p.dayIdx === idx && p.item && (p.item.status === "done" || p.checked));
       let km = 0;
-      for (let i = 1; i < pts.length; i++) km += haversineKm(pts[i - 1], pts[i]);
+      for (let i = 1; i < fp.length; i++) km += haversineKm(fp[i - 1], fp[i]);
       const spend = {};
       items.forEach(i => {
         const sum = (Number(i.cost) || 0) + (Array.isArray(i.extraExpenses) ? i.extraExpenses.reduce((a, e) => a + (Number(e.amount) || 0), 0) : 0);
@@ -17806,12 +17823,54 @@ function initSupabaseClient() {
       });
       const spendTxt = Object.entries(spend).map(([c, v]) => `${c}${v.toLocaleString()}`).join(" ＋ ") || "—";
       const kmTxt = km <= 0 ? "—" : (km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString());
-      const moods = items.filter(i => i.mood).map(i => `<span title="${escapeHtml(i.title || "")}">${escapeHtml(i.mood)}</span>`).join("");
+      const moods = items.filter(i => i.mood).map(i => ({ mood: i.mood, title: i.title || "" }));
       const photos = [];
-      items.forEach(i => (i.photos || []).forEach((p, pIdx) => { if (p && p.dataUrl && photos.length < 4) photos.push({ src: p.dataUrl, id: i.id, pIdx }); }));
-      const ds = tripDayDateStr(trip, idx);
-      const dateTxt = ds ? `${Number(ds.slice(5, 7))}/${Number(ds.slice(8, 10))}` : "";
-      const isToday = ds === cdLocalDateStr();
+      items.forEach(i => (i.photos || []).forEach((p, pIdx) => { if (p && p.dataUrl) photos.push({ src: p.dataUrl, id: i.id, pIdx }); }));
+      const doneSpots = spots.filter(i => i.status === "done" && i.type !== "flight");
+      return { day, items, spots, done, checkins, km, kmTxt, spendTxt, moods, photos, doneSpots, ds: tripDayDateStr(trip, idx), pts: dayRecapMapPoints(items) };
+    }
+    // 地圖的點：當天「已到達」的景點（航班、交通不算），照時間軸順序；有打卡用打卡位置，沒有就用地點名稱查得到的座標
+    function dayRecapMapPoints(items) {
+      const pts = [];
+      items.forEach(i => {
+        if (i.status !== "done" || isConnectorItem(i) || i.type === "flight" || i.type === "roadtrip") return;
+        const c = i.checkin && isFinite(i.checkin.lat) && isFinite(i.checkin.lng) ? i.checkin : lookupStationCoordSync(i.title);
+        if (c && isFinite(c.lat) && isFinite(c.lng)) pts.push({ lat: +c.lat, lng: +c.lng, title: i.title || "", checked: !!i.checkin });
+      });
+      // 用名稱猜的座標偶爾會猜到很遠的同名地點：離其他點中位數超過 300 公里就不畫
+      if (pts.length > 2) {
+        const med = k => pts.map(p => p[k]).sort((a, b) => a - b)[Math.floor(pts.length / 2)];
+        const mid = { lat: med("lat"), lng: med("lng") };
+        return pts.filter(p => p.checked || haversineKm(p, mid) < 300);
+      }
+      return pts;
+    }
+    // 把經緯度放進 W×H 的框（等距投影），太近的點稍微錯開
+    function dayRecapProject(pts, W, H, P, gap) {
+      const c0 = Math.cos(pts[0].lat * Math.PI / 180);
+      const xy = pts.map(p => ({ x: p.lng * c0, y: -p.lat }));
+      const minX = Math.min(...xy.map(p => p.x)), maxX = Math.max(...xy.map(p => p.x));
+      const minY = Math.min(...xy.map(p => p.y)), maxY = Math.max(...xy.map(p => p.y));
+      const sc = Math.min((W - P * 2) / Math.max(maxX - minX, 1e-6), (H - P * 2) / Math.max(maxY - minY, 1e-6));
+      const ox = (W - (maxX - minX) * sc) / 2, oy = (H - (maxY - minY) * sc) / 2;
+      const sp = xy.map(p => ({ x: ox + (p.x - minX) * sc, y: oy + (p.y - minY) * sc }));
+      for (let it = 0; it < 60; it++) for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) {
+        let dx = sp[j].x - sp[i].x, dy = sp[j].y - sp[i].y, d = Math.hypot(dx, dy);
+        if (d >= gap) continue;
+        if (d < 0.01) { dx = Math.cos(j * 2.4); dy = Math.sin(j * 2.4); d = 1; }
+        const k = (gap - d) / 2 / d; sp[i].x -= dx * k; sp[i].y -= dy * k; sp[j].x += dx * k; sp[j].y += dy * k;
+      }
+      const m = gap / 2 + 1;
+      sp.forEach(p => { p.x = Math.max(m, Math.min(W - m, p.x)); p.y = Math.max(m, Math.min(H - m, p.y)); });
+      return sp;
+    }
+    function dayRecapHTML(trip, idx) {
+      if (!isDayWrapped(trip, idx)) return "";
+      const R = dayRecapData(trip, idx);
+      const moods = R.moods.map(m => `<span title="${escapeHtml(m.title)}">${escapeHtml(m.mood)}</span>`).join("");
+      const photos = R.photos.slice(0, 4);
+      const dateTxt = R.ds ? `${Number(R.ds.slice(5, 7))}/${Number(R.ds.slice(8, 10))}` : "";
+      const isToday = R.ds === cdLocalDateStr();
       return `
         <section class="day-recap" aria-label="當日回顧">
           <div class="dr-head">
@@ -17819,47 +17878,169 @@ function initSupabaseClient() {
             <span class="dr-date">${dateTxt}</span>
           </div>
           <div class="dr-stats">
-            <div><b>${done}<small>/${spots.length}</small></b><span>完成行程</span></div>
-            <div><b>${checkins}</b><span>打卡地點</span></div>
-            <div><b>${kmTxt}</b><span>移動公里</span></div>
-            <div class="dr-spend"><b>${escapeHtml(spendTxt)}</b><span>花費</span></div>
+            <div><b>${R.done}<small>/${R.spots.length}</small></b><span>完成行程</span></div>
+            <div><b>${R.checkins}</b><span>打卡地點</span></div>
+            <div><b>${R.kmTxt}</b><span>移動公里</span></div>
+            <div class="dr-spend"><b>${escapeHtml(R.spendTxt)}</b><span>花費</span></div>
           </div>
-          ${dayRecapMapHTML(trip, idx, items)}
+          ${dayRecapMapHTML(idx, R.pts)}
           ${moods ? `<div class="dr-moods" aria-label="今天的心情">${moods}</div>` : ""}
           ${photos.length ? `<div class="dr-photos">${photos.map(p => `<img src="${p.src}" alt="" loading="lazy" onclick="openShareModal('${p.id}', ${p.pIdx})">`).join("")}</div>` : ""}
-          ${!checkins && !moods && !photos.length ? `<p class="dr-tip">明天到每個地方時按「我到了」、蓋個心情章，回顧會更豐富。</p>` : ""}
+          ${!R.checkins && !moods && !photos.length ? `<p class="dr-tip">明天到每個地方時按「我到了」、蓋個心情章，回顧會更豐富。</p>` : ""}
+          <button type="button" class="pill-btn dr-share" onclick="openDayRecapShare(${idx}, 'summary')">${ic("upload")} 分享今天</button>
         </section>`;
     }
-
-    // 當日回顧的小地圖：當天有記位置的打卡點，照打卡時間連線；點一下打開整趟旅程的足跡地圖
-    function dayRecapMapHTML(trip, idx, items) {
-      const pts = items.filter(i => i.checkin && isFinite(i.checkin.lat) && isFinite(i.checkin.lng))
-        .map(i => ({ lat: +i.checkin.lat, lng: +i.checkin.lng, t: i.checkin.t || 0, title: i.title || "" }))
-        .sort((a, b) => a.t - b.t);
+    // 當日回顧的小地圖：當天已到達的景點依序連線（示意圖，不載入地圖元件）；點一下打開當日分享卡的地圖版型
+    function dayRecapMapHTML(idx, pts) {
       if (pts.length < 2) return "";
-      const W = 320, H = 150, P = 22;
-      const c0 = Math.cos(pts[0].lat * Math.PI / 180);
-      const xy = pts.map(p => ({ x: p.lng * c0, y: -p.lat }));
-      const minX = Math.min(...xy.map(p => p.x)), maxX = Math.max(...xy.map(p => p.x));
-      const minY = Math.min(...xy.map(p => p.y)), maxY = Math.max(...xy.map(p => p.y));
-      const sc = Math.min((W - P * 2) / Math.max(maxX - minX, 1e-6), (H - P * 2) / Math.max(maxY - minY, 1e-6));
-      const ox = (W - (maxX - minX) * sc) / 2, oy = (H - (maxY - minY) * sc) / 2;
-      // 同一個地方打卡好幾次：點稍微錯開，數字才看得到
-      const sp = xy.map(p => ({ x: ox + (p.x - minX) * sc, y: oy + (p.y - minY) * sc }));
-      for (let it = 0; it < 40; it++) for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) {
-        let dx = sp[j].x - sp[i].x, dy = sp[j].y - sp[i].y, d = Math.hypot(dx, dy);
-        if (d >= 20) continue;
-        if (d < 0.01) { dx = Math.cos(j * 2.4); dy = Math.sin(j * 2.4); d = 1; }
-        const k = (20 - d) / 2 / d; sp[i].x -= dx * k; sp[i].y -= dy * k; sp[j].x += dx * k; sp[j].y += dy * k;
-      }
-      sp.forEach(p => { p.x = Math.max(11, Math.min(W - 11, p.x)); p.y = Math.max(11, Math.min(H - 11, p.y)); });
+      const W = 320, H = 150;
+      const sp = dayRecapProject(pts, W, H, 22, 20);
       const col = FP_DAY_COLORS[idx % FP_DAY_COLORS.length];
       const line = sp.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
       const dots = sp.map((p, i) => `<g><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9.5" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${p.x.toFixed(1)}" y="${(p.y + 3.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff" font-family="ui-monospace, Menlo, monospace">${i + 1}</text></g>`).join("");
       const names = pts.map((p, i) => `<li><i style="background:${col}">${i + 1}</i>${escapeHtml(p.title)}</li>`).join("");
-      return `<button type="button" class="dr-map" onclick="openMemoryDetail('${trip.id}')" aria-label="今天的足跡：${pts.length} 個打卡點，點一下看完整足跡地圖">
+      return `<button type="button" class="dr-map" onclick="openDayRecapShare(${idx}, 'map')" aria-label="今天走過的 ${pts.length} 個地方，點一下做成分享卡">
           <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 6" opacity=".9"/>${dots}</svg>
-          <ol>${names}</ol><small>點一下看完整足跡地圖</small></button>`;
+          <ol>${names}</ol><small>點一下做成分享卡</small></button>`;
+    }
+
+    // ---------- 當日分享卡：「當日總結」或「足跡地圖」兩種版型 ----------
+    let dayRecapShareIdx = 0, dayRecapShareTpl = "summary", dayRecapCanvas = null;
+    async function drawDayRecapCard() {
+      const trip = getActiveTrip(), idx = dayRecapShareIdx, R = dayRecapData(trip, idx);
+      const en = window.TG_LANG === "en";
+      const W = 1080, H = 1920;
+      const c = dayRecapCanvas || (dayRecapCanvas = document.createElement("canvas"));
+      c.width = W; c.height = H;
+      const g = c.getContext("2d");
+      try { await Promise.all(["900 60px 'Noto Sans TC'", "700 40px 'Noto Sans TC'", "800 36px 'JetBrains Mono'"].map(f => document.fonts.load(f))); } catch (e) {}
+      const BG = "#E7E5E0", CARD = "#F6F3EC", INK = "#191919", SUB = "#6E6A63", ACC = "#FF4F00", LINE = "rgba(25,25,25,0.12)";
+      const SANS = "'Noto Sans TC', sans-serif", MONO = "'JetBrains Mono', monospace";
+      g.fillStyle = BG; g.fillRect(0, 0, W, H);
+      const X = 70, Y = 110, CW = W - 140, CH = H - 220, L = X + 64, IW = CW - 128;
+      drawCardPaperTexture(g, X, Y, CW, CH, 44, CARD, appState.paperTexture);
+      // 標題
+      const ds = R.ds;
+      const wd = ds ? (en ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["日", "一", "二", "三", "四", "五", "六"])[new Date(ds + "T00:00").getDay()] : "";
+      g.textAlign = "left"; g.textBaseline = "alphabetic";
+      g.fillStyle = ACC; g.font = `800 34px ${MONO}`;
+      g.fillText(`DAY ${idx + 1}${ds ? `  ·  ${ds.replace(/-/g, ".")} ${en ? wd : `(${wd})`}` : ""}`, L, Y + 110);
+      g.fillStyle = INK;
+      fitFillText(g, trip.title || "TabigrAm", L, Y + 190, IW, "900", 64, 40, SANS);
+      const city = R.day.locationPlace || R.day.location || "";
+      if (city) { g.fillStyle = SUB; fitFillText(g, city, L, Y + 250, IW, "700", 34, 26, SANS); }
+      let y = Y + 300;
+      // 數字：完成景點、打卡、公里、花費
+      const stats = [[`${R.done}/${R.spots.length}`, en ? "Done" : "完成行程"], [String(R.checkins), en ? "Check-ins" : "打卡地點"], [R.kmTxt, en ? "km moved" : "移動公里"], [R.spendTxt, en ? "Spent" : "花費"]];
+      const drawStats = (top, h) => {
+        g.strokeStyle = LINE; g.lineWidth = 3; g.beginPath(); g.moveTo(L, top); g.lineTo(L + IW, top); g.moveTo(L, top + h); g.lineTo(L + IW, top + h); g.stroke();
+        const cw = IW / 4;
+        stats.forEach(([v, k], i) => {
+          const x = L + cw * i + (i ? 22 : 0);
+          g.fillStyle = INK; fitFillText(g, v, x, top + h * 0.56, cw - 30, "800", i === 3 ? 40 : 58, 22, MONO);
+          g.fillStyle = SUB; g.font = `700 26px ${SANS}`; g.fillText(k, x, top + h * 0.84);
+        });
+      };
+      const roundImg = (img, x, yy, w, h, r) => {
+        g.save(); g.beginPath(); g.roundRect(x, yy, w, h, r); g.clip();
+        const s = Math.max(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s;
+        g.drawImage(img, x + (w - iw) / 2, yy + (h - ih) / 2, iw, ih); g.restore();
+      };
+      const footY = Y + CH - 170;
+      if (dayRecapShareTpl === "map") {
+        // 足跡地圖：當天已到達的景點依序連線（不放底圖：底圖要網路、也會有版權字樣）
+        const mapTop = y + 10, listH = Math.min(R.pts.length, 8) * 58 + 110, mapH = Math.max(560, footY - 150 - listH - mapTop);
+        g.save(); g.beginPath(); g.roundRect(L, mapTop, IW, mapH, 34); g.fillStyle = "#EFEBE3"; g.fill(); g.clip();
+        // 淡淡的方格，讓它看起來像一張地圖
+        g.strokeStyle = "rgba(25,25,25,0.06)"; g.lineWidth = 2;
+        for (let gx = L + 60; gx < L + IW; gx += 60) { g.beginPath(); g.moveTo(gx, mapTop); g.lineTo(gx, mapTop + mapH); g.stroke(); }
+        for (let gy = mapTop + 60; gy < mapTop + mapH; gy += 60) { g.beginPath(); g.moveTo(L, gy); g.lineTo(L + IW, gy); g.stroke(); }
+        if (R.pts.length) {
+          const sp = dayRecapProject(R.pts, IW, mapH, 90, 74).map(p => ({ x: L + p.x, y: mapTop + p.y }));
+          g.strokeStyle = ACC; g.lineWidth = 9; g.lineCap = "round"; g.lineJoin = "round"; g.setLineDash([2, 22]);
+          g.beginPath(); sp.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.setLineDash([]);
+          sp.forEach((p, i) => {
+            g.fillStyle = "#fff"; g.beginPath(); g.arc(p.x, p.y, 34, 0, Math.PI * 2); g.fill();
+            g.fillStyle = i === 0 || i === sp.length - 1 ? ACC : INK; g.beginPath(); g.arc(p.x, p.y, 28, 0, Math.PI * 2); g.fill();
+            g.fillStyle = "#fff"; g.textAlign = "center"; g.font = `800 30px ${MONO}`; g.fillText(String(i + 1), p.x, p.y + 11); g.textAlign = "left";
+          });
+        } else {
+          g.fillStyle = SUB; g.textAlign = "center"; g.font = `700 32px ${SANS}`;
+          g.fillText(en ? "No arrived places with a location yet" : "今天還沒有記到位置的地點", L + IW / 2, mapTop + mapH / 2); g.textAlign = "left";
+        }
+        g.restore();
+        // 地點清單
+        let ly = mapTop + mapH + 70;
+        R.pts.slice(0, 8).forEach((p, i) => {
+          g.fillStyle = i === 0 || i === R.pts.length - 1 ? ACC : INK; g.beginPath(); g.arc(L + 22, ly - 12, 22, 0, Math.PI * 2); g.fill();
+          g.fillStyle = "#fff"; g.textAlign = "center"; g.font = `800 24px ${MONO}`; g.fillText(String(i + 1), L + 22, ly - 3); g.textAlign = "left";
+          g.fillStyle = INK; fitFillText(g, p.title, L + 64, ly, IW - 64, "800", 36, 22, SANS);
+          ly += 58;
+        });
+        if (R.pts.length > 8) { g.fillStyle = SUB; g.font = `700 28px ${SANS}`; g.fillText(en ? `+${R.pts.length - 8} more` : `還有 ${R.pts.length - 8} 個地方`, L + 64, ly); }
+      } else {
+        // 當日總結：數字、心情章、照片、完成的景點
+        drawStats(y, 170); y += 230;
+        if (R.moods.length) {
+          g.font = `64px ${SANS}`; let mx = L;
+          R.moods.slice(0, 10).forEach(m => { g.fillText(m.mood, mx, y + 56); mx += 86; });
+          y += 110;
+        }
+        const ph = R.photos.slice(0, 4);
+        if (ph.length) {
+          const imgs = (await Promise.all(ph.map(p => Promise.resolve(loadImage(p.src)).catch(() => null)))).filter(Boolean);
+          const gap = 18, n = imgs.length, half = (IW - gap) / 2;
+          // 照片不要吃掉整張卡：下面還要放今天去了哪些地方
+          const h = n === 1 ? 470 : n === 2 ? 360 : 270;
+          if (n === 1) roundImg(imgs[0], L, y, IW, h, 28);
+          else if (n === 2) imgs.forEach((im, i) => roundImg(im, L + i * (half + gap), y, half, h, 28));
+          else if (n === 3) {
+            roundImg(imgs[0], L, y, IW, h, 28);
+            imgs.slice(1).forEach((im, i) => roundImg(im, L + i * (half + gap), y + h + gap, half, h, 28));
+            y += h + gap;
+          } else if (n >= 4) {
+            imgs.slice(0, 4).forEach((im, i) => roundImg(im, L + (i % 2) * (half + gap), y + Math.floor(i / 2) * (h + gap), half, h, 28));
+            y += h + gap;
+          }
+          if (n) y += h + 60;
+        }
+        // 完成的景點清單（放得下多少放多少）
+        const list = R.doneSpots;
+        if (list.length) {
+          g.fillStyle = SUB; g.font = `800 28px ${MONO}`; g.fillText(en ? "PLACES" : "今天去了", L, y); y += 56;
+          const room = Math.max(0, Math.floor((footY - 40 - y) / 56));
+          list.slice(0, room).forEach(it => {
+            g.fillStyle = ACC; g.font = `900 32px ${SANS}`; g.fillText("✓", L, y);
+            g.fillStyle = INK; fitFillText(g, `${it.title || ""}${it.mood ? " " + it.mood : ""}`, L + 50, y, IW - 50, "800", 36, 22, SANS);
+            y += 56;
+          });
+          if (list.length > room && room > 0) { g.fillStyle = SUB; g.font = `700 28px ${SANS}`; g.fillText(en ? `+${list.length - room} more` : `還有 ${list.length - room} 個`, L + 50, y); }
+        }
+      }
+      // 地圖版型：底部也放數字
+      if (dayRecapShareTpl === "map") drawStats(footY - 150, 130);
+      try {
+        const logo = await loadImage(await tintedLogoUrl(INK));
+        if (logo) g.drawImage(logo, L, Y + CH - 130, 76, 76);
+      } catch (e) {}
+      g.fillStyle = INK; g.font = `900 40px ${SANS}`; g.fillText("TabigrAm", L + 96, Y + CH - 80);
+      return c;
+    }
+    async function refreshDayRecapShare() {
+      document.querySelectorAll("#dayRecapTplSeg button").forEach(b => b.classList.toggle("on", b.dataset.tpl === dayRecapShareTpl));
+      const c = await drawDayRecapCard();
+      document.getElementById("dayRecapSharePreview").src = c.toDataURL("image/jpeg", 0.85);
+    }
+    function setDayRecapTpl(t) { dayRecapShareTpl = t; refreshDayRecapShare(); }
+    async function openDayRecapShare(idx, tpl) {
+      dayRecapShareIdx = Number(idx) || 0; dayRecapShareTpl = tpl === "map" ? "map" : "summary";
+      openModalBackdrop("dayRecapShareModal");
+      await refreshDayRecapShare();
+    }
+    async function shareDayRecapCard() {
+      track("dayrecap_card", dayRecapShareTpl);
+      const c = await drawDayRecapCard();
+      await shareCanvasViaNativeOrDownload(c, `tabigram-day${dayRecapShareIdx + 1}-${dayRecapShareTpl}-${Date.now()}.png`);
     }
 
     function findActiveDayItem(itemId) {

@@ -5614,18 +5614,11 @@
       if (!item || item.status === "done" || item.status === "cancelled") return false;
       const trip = getActiveTrip();
       if (!trip) return false;
-      const tripStartDate = new Date(trip.startDate);
-      const currentDayDate = new Date(tripStartDate);
-      currentDayDate.setDate(tripStartDate.getDate() + appState.activeDayIndex);
-      const today = new Date();
-      if (today.toDateString() !== currentDayDate.toDateString()) return false;
-
-      const nowHHMM = getCurrentTimeHHMMInTz(item.startTz || "Asia/Taipei");
-      const nowMin = hhmmToMinutes(nowHHMM);
-      const startMin = hhmmToMinutes(item.startTime || "09:00");
-      let endMin = hhmmToMinutes(item.endTime || "10:00");
-      if (item.endDayOffset > 0 || endMin < startMin) endMin += 1440 * (item.endDayOffset || 1);
-      return nowMin >= startMin && nowMin <= endMin;
+      // 用絕對時間比（2026-12）：開始依出發地時區、結束依抵達地時區，人在哪個時區都算得對
+      const { start, end } = itemAbsSpan(trip, appState.activeDayIndex || 0, item);
+      if (!isFinite(start)) return false;
+      const now = Date.now();
+      return now >= start && now <= end;
     }
 
     function updateSolarTrackDots() {
@@ -6363,6 +6356,7 @@
         return;
       }
 
+      if (repairTripTimes(trip)) saveAppState();   // 跨時區：修正不合理的航班日期、當天依實際先後排序（2026-12）
       const allEmojis = [...DEFAULT_MOOD_EMOJIS, ...(appState.customEmojis || [])];
       if (guide) container.insertAdjacentHTML("beforeend", guide);
 
@@ -6844,7 +6838,8 @@
       });
       // 時間一樣的卡片照拖曳後的順序排
       const rank = new Map(orderIds.map((id, k) => [id, k]));
-      day.items.sort((a, b) => (hhmmToMinutes(a.startTime) - hhmmToMinutes(b.startTime)) || ((rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)));
+      { const trip = getActiveTrip(), di = trip && trip.days ? trip.days.indexOf(day) : 0;
+        sortItemsByTime(trip, di >= 0 ? di : 0, day.items, (a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)); }
       return changed || day.items.some((it, k) => it.id !== orderIds[k]);
     }
     function showUndoToast(text, onUndo, ms = 6000) {
@@ -7478,7 +7473,9 @@
     // 依開始時間排序（時間一樣的維持原本順序）
     function sortDayItems(day) {
       if (!day || !Array.isArray(day.items)) return;
-      day.items.sort((a, b) => hhmmToMinutes(a.startTime) - hhmmToMinutes(b.startTime));
+      const trip = getActiveTrip();
+      const di = trip && Array.isArray(trip.days) ? trip.days.indexOf(day) : -1;
+      sortItemsByTime(trip, di >= 0 ? di : 0, day.items);   // 跨時區照實際先後（2026-12）
     }
 
     function applyCompanionPrivateLock(existingItem) {
@@ -7630,6 +7627,12 @@
         try { if (!localStorage.getItem("TG_METRIC_FIRST_ITEM")) { localStorage.setItem("TG_METRIC_FIRST_ITEM", "1"); track("first_item"); } } catch (e) {}
       }
 
+      // 航班的「+1日」跟時區對不上（例如 TPE 23:40 → LAX 19:00 其實當天就到）：自動改成合理的那一天
+      { const fo = plausibleFlightOffset(trip, trip.days.indexOf(targetDay), payload);
+        if (fo !== null && fo !== (Number(payload.endDayOffset) || 0)) {
+          payload.endDayOffset = fo;
+          setTimeout(() => showToast(fo === 0 ? "依兩地時差，這班飛機是「當天」抵達（當地時間），已幫你調整" : `依兩地時差，已調整成抵達 ${fo > 0 ? "+" : ""}${fo} 日（當地時間）`, 4200), 400);
+        } }
       sortDayItems(day);
       if (targetDay !== day) {
         sortDayItems(targetDay);
@@ -11916,7 +11919,7 @@ function initSupabaseClient() {
         const target = merged.days[Math.min(dIdx, merged.days.length - 1)];
         target.items = target.items || [];
         target.items.push(it);
-        target.items.sort((a, b) => hhmmToMinutes(a.startTime) - hhmmToMinutes(b.startTime));
+        sortItemsByTime(merged, Math.min(dIdx, merged.days.length - 1), target.items);
         ids.add(it.id);
         kept++;
       }));
@@ -12339,7 +12342,7 @@ function initSupabaseClient() {
         });
         if (privItems[dIdx] && Array.isArray(privItems[dIdx])) {
           day.items.push(...privItems[dIdx]);
-          day.items.sort((a, b) => hhmmToMinutes(a.startTime) - hhmmToMinutes(b.startTime));
+          sortItemsByTime(merged, dIdx, day.items);
         }
       });
       return merged;
@@ -14462,7 +14465,7 @@ function initSupabaseClient() {
         if (meta.theme && !day.theme) day.theme = meta.theme;
         if (meta.city && !day.location) day.location = meta.city;
       });
-      trip.days.forEach(d => d.items.sort((a, b) => hhmmToMinutes(a.startTime) - hhmmToMinutes(b.startTime)));
+      trip.days.forEach((d, di) => { (d.items || []).forEach(it => { const o = plausibleFlightOffset(trip, di, it); if (o !== null) it.endDayOffset = o; }); sortItemsByTime(trip, di, d.items); });
       sanitizeTripData(trip);
 
       appState.activeTripId = trip.id;
@@ -14540,6 +14543,72 @@ function initSupabaseClient() {
       let t = guess - getTzOffsetMinutes(guess, tz) * 60000;
       t = guess - getTzOffsetMinutes(t, tz) * 60000;   // 第二次修正，處理夏令時間交界
       return t;
+    }
+
+    // ---------- 跨時區（2026-12）：一律用「絕對時間」比較，不再拿不同時區的鐘面數字直接比 ----------
+    // 一個行程的開始、結束（毫秒）。開始依 startTz、結束依 endTz，日期＝那一天＋endDayOffset
+    function itemAbsSpan(trip, dayIdx, it) {
+      const home = (trip && trip.homeTz) || "Asia/Taipei";
+      const sTz = it.startTz || home, eTz = it.endTz || sTz;
+      const start = zonedTimeToEpoch(trip && trip.startDate, dayIdx || 0, it.startTime || "09:00", sTz);
+      let end = zonedTimeToEpoch(trip && trip.startDate, (dayIdx || 0) + (Number(it.endDayOffset) || 0), it.endTime || it.startTime || "10:00", eTz);
+      if (!(end > start)) end += 86400000;           // 結束早於開始又沒標隔天 → 當作隔天
+      if (!(end > start)) end = start + 3600000;
+      return { start, end };
+    }
+    // 航班的「+1日」不合理時（例如 TPE 23:40 → LAX 19:00 被標成隔天，變成飛 35 小時），找出合理的那一天。
+    // 回傳要改成的 endDayOffset；本來就合理（或算不出來）回傳 null
+    function plausibleFlightOffset(trip, dayIdx, it) {
+      if (!it || it.type !== "flight" || !it.startTime || !it.endTime || !trip || !trip.startDate) return null;
+      const home = trip.homeTz || "Asia/Taipei";
+      const sTz = it.startTz || home, eTz = it.endTz || sTz;
+      const start = zonedTimeToEpoch(trip.startDate, dayIdx || 0, it.startTime, sTz);
+      if (!isFinite(start)) return null;
+      const maxMin = (it.viaIata || []).length ? 48 * 60 : 22 * 60;   // 直飛最長約 19 小時；有轉機放寬
+      const dur = off => (zonedTimeToEpoch(trip.startDate, (dayIdx || 0) + off, it.endTime, eTz) - start) / 60000;
+      const ok = m => m >= 20 && m <= maxMin;
+      const cur = Number(it.endDayOffset) || 0;
+      if (ok(dur(cur))) return null;
+      for (const o of [0, 1, -1, 2]) if (ok(dur(o))) return o;
+      return null;
+    }
+    // 同一天的行程依「實際發生的先後」排序：飛到美國後的 20:00（洛杉磯）排在台北 23:40 起飛之後
+    // 沒設時區的行程沿用前一個行程的時區（搭完飛機就用抵達地時區）
+    function itemOrderKeys(trip, dayIdx, items) {
+      const ds = (trip && tripDayDateStr(trip, dayIdx || 0)) || cdLocalDateStr();
+      let tz = ((items || []).find(i => i && i.startTz) || {}).startTz || (trip && trip.homeTz) || "Asia/Taipei";
+      const keys = new Map();
+      (items || []).forEach(it => {
+        if (!it) return;
+        if (it.startTz) tz = it.startTz;
+        const t = zonedTimeToEpoch(ds, 0, it.startTime || "09:00", tz);
+        keys.set(it, isFinite(t) ? t / 60000 : hhmmToMinutes(it.startTime));
+        if (it.type === "flight" && it.endTz) tz = it.endTz;
+      });
+      return keys;
+    }
+    function sortItemsByTime(trip, dayIdx, items, tie) {
+      const keys = itemOrderKeys(trip, dayIdx, items);
+      const pos = new Map(items.map((it, k) => [it, k]));
+      return items.sort((a, b) => ((keys.get(a) ?? 0) - (keys.get(b) ?? 0)) || (tie ? tie(a, b) : 0) || (pos.get(a) - pos.get(b)));
+    }
+    // 畫面上用：修正不合理的航班日期、跨時區的當天排序（只改記憶體裡的資料，下次存檔時一起存）
+    function repairTripTimes(trip) {
+      if (!trip || !Array.isArray(trip.days)) return false;
+      let changed = false;
+      trip.days.forEach((day, di) => {
+        const items = (day && day.items) || [];
+        items.forEach(it => {
+          const o = plausibleFlightOffset(trip, di, it);
+          if (o !== null && o !== (Number(it.endDayOffset) || 0)) { it.endDayOffset = o; changed = true; }
+        });
+        if (new Set(items.map(i => i && i.startTz).filter(Boolean)).size > 1) {
+          const before = items.map(i => i && i.id).join("|");
+          sortItemsByTime(trip, di, items);
+          if (items.map(i => i && i.id).join("|") !== before) changed = true;
+        }
+      });
+      return changed;
     }
 
     function buildTripSchedule(trip) {
@@ -15864,6 +15933,19 @@ function initSupabaseClient() {
         else alert("暫時抓不到位置，到空曠一點的地方再試一次。");
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
+    // 暫時開放（2026-12-06，下個階段收回）：起飛後 48 小時內不檢查定位蓋出境章。資料裡記 late: true，畫面上不顯示，之後收回時可以找出來
+    function stampFlightLate(itemId) {
+      const item = findActiveDayItem(itemId);
+      if (!item) return;
+      item.stamps = item.stamps || {};
+      if (item.stamps.dep) return openStampViewer(item, "dep");
+      const code = stampAirportFor(item, "dep");
+      if (!code) return;
+      item.stamps.dep = { iata: code, kind: "dep", t: Date.now(), seed: `${item.id}|dep|${Date.now()}`, late: true };
+      saveAppState(); debouncedSyncToCloud(); renderAll();
+      openStampViewer(item, "dep", true);
+      tapeAfterStamp(item, "dep");
+    }
     function openStampViewer(item, kind, fresh) {
       const st = item.stamps && item.stamps[kind];
       if (!st) return;
@@ -15893,11 +15975,17 @@ function initSupabaseClient() {
         const code = stampAirportFor(item, kind);
         if (!code) return;
         if (st[kind]) return; // 已經蓋好的章直接印在卡片上，不再多一顆按鈕
-        if (!isActiveDayToday()) return;
         // 起飛前後只出現「出境章」；過了抵達時間才出現「入境章」，一次只有一顆
-        const nowM = new Date().getHours() * 60 + new Date().getMinutes();
-        const endM = hhmmToMinutes(item.endTime || "23:59") + (Number(item.endDayOffset) || 0) * 1440;
-        const showArr = nowM >= endM - 30 || st.dep;
+        // 2026-12：用絕對時間判斷（以前拿台北的鐘面時間去比洛杉磯的抵達時間，人還在桃園就只剩「蓋章 LAX」）
+        const span = itemAbsSpan(getActiveTrip(), appState.activeDayIndex || 0, item), now = Date.now();
+        // 暫時開放（2026-12-06，創辦人修 bug 用，下個階段收回）：出境章沒蓋到、已經起飛，48 小時內可以不檢查定位直接蓋，蓋完一樣可以錄卡帶
+        if (kind === "dep" && isFinite(span.start) && now > span.start && now <= span.start + 48 * 3600e3) {
+          parts.push(`<button type="button" class="card-chip stamp-chip" onclick="stampFlightLate('${item.id}')">${ic("stamp")}<span>蓋章 ${escapeHtml(code)}</span></button>`);
+          return;
+        }
+        if (!isFinite(span.start)) { if (!isActiveDayToday()) return; }
+        else if (now < span.start - 12 * 3600e3 || now > span.end + 24 * 3600e3) return;   // 起飛前 12 小時～落地後 24 小時
+        const showArr = (isFinite(span.end) && now >= span.end - 30 * 60e3) || st.dep;
         if ((kind === "arr") !== !!showArr) return;
         parts.push(`<button type="button" class="card-chip stamp-chip" onclick="stampFlight('${item.id}', '${kind}')">${ic("stamp")}<span>蓋章 ${escapeHtml(code)}</span></button>`);
       });
@@ -16397,9 +16485,20 @@ function initSupabaseClient() {
         const s = di * 1440 + hhmmToMinutes(it.startTime || "00:00");
         let e = di * 1440 + hhmmToMinutes(it.endTime || it.startTime || "00:00") + (Number(it.endDayOffset) || 0) * 1440;
         if (e < s) e += 1440;
-        legs.push({ item: it, dep, arr, s, e });
+        const ab = itemAbsSpan(trip, di, it);   // 絕對時間（跨時區排序、算轉機間隔用）
+        legs.push({ item: it, dep, arr, s, e, sAt: isFinite(ab.start) ? ab.start : s * 60000, eAt: isFinite(ab.end) ? ab.end : e * 60000 });
       }));
-      return legs.sort((a, b) => a.s - b.s);
+      return legs.sort((a, b) => a.sAt - b.sAt);
+    }
+    // A 面可以正常播放了嗎：最後一段航班已經落地，或旅程的最後一天已經過完（2026-12）
+    function tapeASideReady(tripId) {
+      const trip = (appState.trips || []).find(t => t && t.id === tripId);
+      if (!trip || !/^\d{4}-\d{2}-\d{2}$/.test(trip.startDate || "")) return false;
+      const n = Math.max(1, (trip.days || []).length);
+      if (cdLocalDateStr() > tripDayDateStr(trip, n - 1)) return true;
+      const legs = tripFlightLegs(trip), roles = tripTapeRoles(trip);
+      const last = legs[legs.length - 1];
+      return !!(roles && roles.aOpens && last && Date.now() >= last.eAt);
     }
     // 連續飛行：抵達後 24 小時內從同一座機場再起飛＝轉機，接在同一段
     function tripTapeRoles(trip) {
@@ -16408,7 +16507,7 @@ function initSupabaseClient() {
       const chains = [[legs[0]]];
       for (let i = 1; i < legs.length; i++) {
         const prev = legs[i - 1], cur = legs[i];
-        if (cur.dep === prev.arr && cur.s - prev.e <= 24 * 60) chains[chains.length - 1].push(cur); else chains.push([cur]);
+        if (cur.dep === prev.arr && cur.sAt - prev.eAt <= 24 * 3600e3) chains[chains.length - 1].push(cur); else chains.push([cur]);
       }
       const first = chains[0][0], lastChain = chains[chains.length - 1], last = legs[legs.length - 1];
       return {
@@ -17092,6 +17191,7 @@ function initSupabaseClient() {
         if (!r) return `<div class="tape-side off"><b>${TAPE_SIDE[side]}</b><span>還沒錄</span></div>`;
         if (r.pending) return `<div class="tape-side"><b>${TAPE_SIDE[side]}</b><span>在 ${escapeHtml(r.airport)} 可以錄</span><button type="button" class="mini-btn" onclick="closeModalBackdrop('tapeShelfModal'); openTapeWriter('${side}', '${escapeHtml(tid)}')">錄</button></div>`;
         if (r.opened_at) return `<div class="tape-side"><b>${TAPE_SIDE[side]}</b><span>${escapeHtml(new Date(r.opened_at).toLocaleDateString())} 播放過${r.opened_early ? ` <em class="tape-early-tag">提前打開</em>` : ""}</span><button type="button" class="mini-btn" onclick="closeModalBackdrop('tapeShelfModal'); playTape('${r.id}')">重播</button></div>`;
+        if (side === "A" && tapeASideReady(tid)) return `<div class="tape-side"><b>${TAPE_SIDE[side]}</b><span>旅程結束了，可以播放</span><button type="button" class="mini-btn" onclick="closeModalBackdrop('tapeShelfModal'); playTape('${r.id}', '${escapeHtml(r.airport || "")}')">播放</button></div>`;
         return `<div class="tape-side sealed"><b>${TAPE_SIDE[side]}</b><span>${side === "A" ? "這趟最後落地時播放" : `${escapeHtml(new Date(new Date(r.created_at).getTime() + 30 * 86400e3).toLocaleDateString())} 以後回到 ${escapeHtml(r.airport)} 播放`}</span><button type="button" class="tape-early-btn" onclick="openTapeEarly('${r.id}')">提前打開</button></div>`;
       };
       const entries = Object.entries(byTrip);
@@ -17177,7 +17277,7 @@ function initSupabaseClient() {
           photos: [], status: "normal", endDayOffset: 0, isPrivate: false, createdBy: currentCloudUser ? currentCloudUser.id : "" });
         t = end + 30;
       });
-      day.items = its.sort((a, b) => hhmmToMinutes(a.startTime) - hhmmToMinutes(b.startTime));
+      day.items = sortItemsByTime(trip, di, its);
       const ids = new Set(wishes.map(w => w.id));
       trip.wishlist = (trip.wishlist || []).filter(w => !ids.has(w.id));
     }
@@ -17397,21 +17497,9 @@ function initSupabaseClient() {
       if (!item || item.type !== "flight" || item.status === "cancelled") return null;
       const dep = String(item.depIata || "").toUpperCase(), arr = String(item.arrIata || "").toUpperCase();
       const legs = Array.isArray(item.legFlightNos) ? item.legFlightNos : [];
-      // 台灣的機場用官方資料（比較準）；都不是台灣就查出發機場（AirLabs）
-      const kind = LIVE_FLIGHT_AIRPORTS.includes(dep) ? "D" : LIVE_FLIGHT_AIRPORTS.includes(arr) ? "A" : "D";
-      const flight = kind === "A" && legs.length ? parseFlightNo(legs[legs.length - 1]) : parseFlightNo(legs[0] || item.flightNo) || parseFlightNo(item.title);
-      if (!flight || !(kind === "D" ? dep : arr)) return null;
-      // 查不到（還沒開通、額度用完）：6 小時內不再查，之後再試一次（下個月額度恢復就會自己回來）
-      const lr = (appState.liveFlight || {})[item.id];
-      if (lr && lr.error === "unsupported" && Date.now() - (lr.at || 0) < 6 * 3600 * 1000) return null;
       const trip = getActiveTrip();
       const depDate = tripDayDateStr(trip, appState.activeDayIndex || 0);
       if (!depDate) return null;
-      let date = depDate;
-      if (kind === "A" && item.endDayOffset) {
-        const [y, m, d] = depDate.split("-").map(Number);
-        date = cdLocalDateStr(new Date(y, m - 1, d + Number(item.endDayOffset)));
-      }
       // 只在「起飛前 24 小時」到「落地後 2 小時」之間查即時資訊；其他時間卡片只顯示表定時刻
       const toUtc = (ds, hm, tz) => Date.parse(`${ds}T${hm || "00:00"}:00Z`) - tzOffsetAt(tz, ds, hm) * 60000;
       const startTz = item.startTz || trip.homeTz || "Asia/Taipei", endTz = item.endTz || startTz;
@@ -17424,7 +17512,21 @@ function initSupabaseClient() {
       // 卡片時間填錯也不會漏掉：出發當天（日曆日）一整天都會查
       const sameDay = cdCalendarDaysBetween(cdLocalDateStr(), depDate) === 0;
       if (!sameDay && (now < depAt - 24 * 3600 * 1000 || now > arrAt + 2 * 3600 * 1000)) return null;
-      return { flight, kind, date, airport: kind === "D" ? dep : arr };
+      // 2026-12：依「現在在哪一段」決定看哪座機場——起飛前看出發機場（登機門），起飛後看抵達機場（到達門、行李轉盤）。
+      // 台灣的機場用官方資料，其他機場用 AirLabs（同一班機只查一次，出發、抵達共用）
+      let kind = now < depAt + 30 * 60 * 1000 ? "D" : "A";
+      // 延誤還沒起飛（最近一次查到的出發資料還不是「已出發」）：繼續看出發機場，最多到表定起飛後 4 小時
+      const lr0 = (appState.liveFlight || {})[item.id], f0 = lr0 && lr0.flight;
+      if (kind === "A" && now < depAt + 4 * 3600 * 1000 && f0 && (f0.kind || lr0.kind) === "D" && !["departed", "arrived", "cancelled"].includes(f0.statusCode)) kind = "D";
+      if (kind === "D" && !dep && arr) kind = "A";
+      const flight = kind === "A" && legs.length ? parseFlightNo(legs[legs.length - 1]) : parseFlightNo(legs[0] || item.flightNo) || parseFlightNo(item.title);
+      if (!flight || !(kind === "D" ? dep : arr)) return null;
+      const date = kind === "A" ? arrDate : depDate;
+      const airport = kind === "D" ? dep : arr;
+      // AirLabs 查不到（還沒開通、額度用完）：6 小時內不再查這座機場，之後再試一次（台灣的機場不受影響）
+      const lr = (appState.liveFlight || {})[item.id];
+      if (lr && lr.error === "unsupported" && (lr.kind || kind) === kind && !LIVE_FLIGHT_AIRPORTS.includes(airport) && now - (lr.at || 0) < 6 * 3600 * 1000) return null;
+      return { flight, kind, date, airport };
     }
     const LIVE_STATUS = {
       ontime: ["準時", "ok"], boarding: ["登機中", "ok"], departed: ["已出發", "done"], arrived: ["已抵達", "done"],
@@ -17433,7 +17535,10 @@ function initSupabaseClient() {
     function liveFlightHtml(item) {
       const tg = liveFlightTarget(item);
       if (!tg) return "";
-      const rec = (appState.liveFlight || {})[item.id];
+      let rec = (appState.liveFlight || {})[item.id];
+      // 起飛後從「出發機場」換成「抵達機場」：舊的那份資料不再顯示，重新查
+      const stale = rec && ((rec.flight && rec.flight.kind && rec.flight.kind !== tg.kind) || (rec.kind && rec.kind !== tg.kind));
+      if (stale) rec = null;
       const f = rec && rec.flight;
       const err = rec && rec.error;
       if (!rec || Date.now() - (rec.at || 0) > LIVE_FLIGHT_REFRESH_MS) setTimeout(() => refreshLiveFlight(item.id), 50);
@@ -17486,18 +17591,18 @@ function initSupabaseClient() {
           body: JSON.stringify({ flight: tg.flight, date: tg.date, airport: tg.airport, kind: tg.kind })
         });
         const data = await res.json();
-        if (data && /airlabs_(not_configured|usage_limit|unknown_api_key)/.test(data.error || "")) { rec = { at: Date.now(), error: "unsupported" }; throw "skip"; }
+        if (data && /airlabs_(not_configured|usage_limit|unknown_api_key)/.test(data.error || "")) { rec = { at: Date.now(), error: "unsupported", kind: tg.kind }; throw "skip"; }
         if (!data || !data.ok) throw new Error((data && data.error) || "error");
         const f = (data.flights || []).find(x => x.kind === tg.kind) || null;
-        rec = f ? { at: Date.now(), flight: f, source: data.source } : { at: Date.now(), error: "notfound" };
+        rec = f ? { at: Date.now(), flight: f, source: data.source, kind: tg.kind } : { at: Date.now(), error: "notfound", kind: tg.kind };
       } catch (e) {
-        if (e !== "skip") rec = { at: Date.now(), error: "offline", flight: prev && prev.flight };
+        if (e !== "skip") rec = { at: Date.now(), error: "offline", kind: tg.kind, flight: prev && prev.flight && (prev.flight.kind || prev.kind) === tg.kind ? prev.flight : undefined };
       } finally {
         liveFlightBusy[itemId] = false;
       }
       // 有變動就提醒：登機門、預計時間、狀態
       const a = prev && prev.flight, b = rec.flight;
-      if (a && b && !manual) {
+      if (a && b && !manual && (a.kind || "") === (b.kind || "")) {
         const changes = [];
         if (a.gate !== b.gate && b.gate) changes.push(`${tg.kind === "D" ? "登機門" : "到達門"}改為 ${b.gate}`);
         if (a.estimated !== b.estimated && b.estimated) changes.push(`預計時間改為 ${b.estimated.slice(11, 16)}`);
@@ -17819,15 +17924,9 @@ function initSupabaseClient() {
       if (ds < today) return true;
       if (spots.length && spots.every(i => i.status === "done")) return true;
       if (items.some(i => (i.endDayOffset || 0) > 0)) return false;
-      let last = items[0], lastEnd = -1;
-      items.forEach(i => {
-        const st = hhmmToMinutes(i.startTime || "09:00");
-        let en = hhmmToMinutes(i.endTime || i.startTime || "10:00");
-        if (en < st) en = st;
-        if (en >= lastEnd) { lastEnd = en; last = i; }
-      });
-      const now = hhmmToMinutes(getCurrentTimeHHMMInTz(last.startTz || trip.homeTz || "Asia/Taipei"));
-      return now > lastEnd;
+      // 絕對時間（2026-12）：當天最後一個行程真正結束之後，跨時區也算得對
+      const lastEnd = Math.max(...items.map(i => itemAbsSpan(trip, idx, i).end).filter(isFinite));
+      return isFinite(lastEnd) && Date.now() > lastEnd;
     }
     // ---------- 當日回顧（2026-12：旅途中看的是「當天」，點地圖改成打開當日分享卡，不跳到旅程回憶） ----------
     function dayRecapData(trip, idx) {

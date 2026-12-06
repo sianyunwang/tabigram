@@ -7028,11 +7028,13 @@
       // 2026-12（創辦人決定）：只打開「這個地點」，不再自動規劃「從上一個行程過來」的路線
       // （以前用上一個行程的名稱猜起點，常常查不到地點而失效）。要導航就在地圖 App 裡按「路線」，從現在的位置出發
       const pinned = safeExternalUrl(item.mapUrl);
-      // 有存地圖連結：在點下去的當下直接打開。
-      // 2026-12：iPhone 主畫面 App 以前先試 comgooglemapsurl:// 再用計時器退回網址；maps.app.goo.gl 短網址跳不進 App，
-      // 計時器裡的跳轉又被 iPhone 擋掉 → 完全沒反應。現在直接開網址：有裝 Google 地圖 App 會自動帶進 App，沒裝就開網頁版
-      if (pinned) { track("map_open", "pinned"); window.open(pinned, "_blank", "noopener"); return; }
-      const dest = itemPlaceQuery(item);
+      // 有存地圖連結（2026-12 iPhone 主畫面 App 的回報）：
+      //   用 comgooglemapsurl:// 開短網址 → 完全沒反應；直接開短網址 → 進了 Google 地圖 App 但沒有地點。
+      //   所以改走「用地點名稱／座標搜尋」（創辦人回報沒貼連結、用名稱搜尋的卡片可以正常打開）：
+      //   連結裡讀得到地點（長網址的地名或座標）就用它；短網址（maps.app.goo.gl）讀不到，就用行程名稱＋地點搜尋
+      const fromLink = pinned ? placeFromMapUrl(pinned) : "";
+      if (pinned) track("map_open", fromLink ? "pinned_place" : "pinned_short");
+      const dest = fromLink || itemPlaceQuery(item);
       const origin = "";
       const naverOn = appState.naverInKorea != null ? appState.naverInKorea !== false : !(window.TG_FLAGS && window.TG_FLAGS.naver_korea === false);
       const korea = naverOn && isKoreaItem(item, dest);

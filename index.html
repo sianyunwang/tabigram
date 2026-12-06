@@ -892,6 +892,7 @@
 
     .url-chip-row {
       margin-top: 8px;
+      display: flex; flex-wrap: wrap; gap: 6px;   /* 2026-12：可以有好幾個連結 */
     }
     .url-chip {
       display: inline-flex;
@@ -3558,6 +3559,8 @@
             <input type="text" class="form-input" id="fUrlLabel" placeholder="訂房明細 / 官網" />
           </div>
         </div>
+        <div id="fExtraLinks"></div>
+        <button type="button" class="mini-btn" style="margin-top:6px;" onclick="addLinkRowInModal()">＋ 新增連結</button>
 
         <label class="form-label">上傳相片</label>
         <input type="file" class="form-input" id="fPhotosInput" accept="image/*" multiple onchange="handleFormPhotosUpload(event)" />
@@ -5058,6 +5061,7 @@
           if (it.legFlightNos != null) { if (Array.isArray(it.legFlightNos)) it.legFlightNos = it.legFlightNos.slice(0, 3).map(x => stripMarkup(String(x || ""), 12)); else delete it.legFlightNos; }
           if (it.viaIata != null) it.viaIata = Array.isArray(it.viaIata) ? it.viaIata.map(x => String(x).toUpperCase()).filter(x => /^[A-Z]{3}$/.test(x)).slice(0, 2) : [];
           if (it.mapUrl != null) it.mapUrl = /^https:\/\//i.test(String(it.mapUrl)) ? String(it.mapUrl).slice(0, 500) : "";
+          if (it.links != null) it.links = Array.isArray(it.links) ? it.links.filter(l => l && /^(https?:\/\/|mailto:|tel:)/i.test(String(l.url || ""))).slice(0, 6).map(l => ({ url: String(l.url).slice(0, 500), label: stripMarkup(String(l.label || ""), 30) })) : [];
           if (it.stamps != null) {
             const ok = {};
             ["dep", "arr"].forEach(k => { const v = it.stamps && it.stamps[k]; if (v && /^[A-Z]{3}$/.test(String(v.iata)) && isFinite(v.t)) ok[k] = { iata: String(v.iata), kind: k, t: +v.t, seed: String(v.seed || "").slice(0, 80) }; });
@@ -6440,14 +6444,13 @@
           : "") + (refl ? `<button type="button" class="refl-box" onclick="openMoodSheet('${item.id}')" title="只有你看得到・點一下修改">${item.mood ? `<span class="refl-mood">${escapeHtml(item.mood)}</span>` : ""}<span class="refl-txt">${escapeHtml(refl)}</span><span class="refl-lock" aria-label="只有你看得到">${ic("lock")}</span></button>` : "");
 
         let urlHtml = "";
-        const safeHref = safeExternalUrl(item.url);
-        if (safeHref) {
-          const label = (item.urlLabel && item.urlLabel.trim()) ? item.urlLabel.trim() : item.url.trim();
+        const linkList = itemLinks(item).map(l => ({ href: safeExternalUrl(l.url), label: (l.label || "").trim() || String(l.url).trim() })).filter(l => l.href);
+        if (linkList.length) {
           urlHtml = `
-            <div class="url-chip-row">
-              <a class="url-chip" href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">
-                ${ic("link")} ${escapeHtml(label)}
-              </a>
+            <div class="url-chip-row">${linkList.map(l => `
+              <a class="url-chip" href="${escapeHtml(l.href)}" target="_blank" rel="noopener noreferrer">
+                ${ic("link")} ${escapeHtml(l.label)}
+              </a>`).join("")}
             </div>`;
         }
 
@@ -6519,7 +6522,7 @@
               ${!appState.travelLockMode ? `<button class="footer-text-btn" onclick="openItemModal('${item.id}')">編輯</button>` : ""}
               <button class="footer-text-btn" onclick="triggerQuickPhotoUpload('${item.id}', false)">照片</button>
               <button class="footer-text-btn" onclick="toggleQuickExpenseDrawer('${item.id}')">消費</button>
-              <button class="footer-text-btn ${item.mapUrl ? "map-set" : ""}" onclick="openExternalGoogleMap('${item.id}')" title="${item.mapUrl ? "打開已儲存的地點" : "用行程名稱搜尋地點"}" aria-label="${item.mapUrl ? "地圖（已設定地點）" : "地圖"}">地圖</button>
+              <button class="footer-text-btn ${item.mapUrl ? "map-set" : ""}" onclick="openExternalGoogleMap('${item.id}')" title="${item.mapUrl ? "打開已儲存的地點，要導航在地圖裡按「路線」" : "用行程名稱搜尋地點，要導航在地圖裡按「路線」"}" aria-label="${item.mapUrl ? "地圖（已設定地點）" : "地圖"}">地圖</button>
               <button class="footer-text-btn share-text" onclick="openShareModal('${item.id}', 0)">分享</button>
               ${!appState.travelLockMode && canMoveItem(item) ? `<button class="footer-text-btn" onclick="openMoveDaySheet('${item.id}')">換天</button>` : ""}
               ${!appState.travelLockMode ? `<button class="footer-text-btn delete-text" onclick="deleteItineraryItem('${item.id}')">刪除</button>` : ""}
@@ -6996,23 +6999,38 @@
       const c = (getActiveDay() || {}).locationCoord;
       return !!(c && c.lat > 33 && c.lat < 38.7 && c.lng > 124.5 && c.lng < 131);
     }
-    // 按「地圖」：有上一個行程時，直接打開「從上一個地點到這裡」的路線；交通行程用它自己的上下車站
+    // 這張卡片的所有網址（2026-12 起可以有好幾個；舊資料只有 url / urlLabel）
+    function itemLinks(item) {
+      if (!item) return [];
+      if (Array.isArray(item.links) && item.links.length) return item.links.filter(l => l && l.url).map(l => ({ url: String(l.url), label: String(l.label || "") }));
+      return item.url ? [{ url: String(item.url), label: String(item.urlLabel || "") }] : [];
+    }
+    function addLinkRowInModal(l) {
+      const box = document.getElementById("fExtraLinks");
+      if (!box) return;
+      if (box.children.length >= 5) return showToast("最多可以放 6 個連結");
+      const row = document.createElement("div");
+      row.className = "form-row-2 mobile-stack link-row";
+      row.style.marginTop = "6px";
+      row.innerHTML = `<div><input type="url" class="form-input link-url" placeholder="https://..." inputmode="url" /></div>
+        <div style="display:flex; gap:6px; align-items:center;"><input type="text" class="form-input link-label" placeholder="顯示文字，例如 菜單 / 訂位" style="flex:1; min-width:0;" /><button type="button" class="pill-btn" aria-label="移除這個連結" onclick="this.closest('.link-row').remove()">${ic("x")}</button></div>`;
+      row.querySelector(".link-url").value = (l && l.url) || "";
+      row.querySelector(".link-label").value = (l && l.label) || "";
+      box.appendChild(row);
+      if (!l) row.querySelector(".link-url").focus();
+    }
+    // 按「地圖」：打開這個地點（2026-12 起不再自動規劃路線）
     function openExternalGoogleMap(itemId) {
       const day = getActiveDay();
       const idx = day.items.findIndex(i => i.id === itemId);
       const item = day.items[idx];
       if (!item) return;
+      // 2026-12（創辦人決定）：只打開「這個地點」，不再自動規劃「從上一個行程過來」的路線
+      // （以前用上一個行程的名稱猜起點，常常查不到地點而失效）。要導航就在地圖 App 裡按「路線」，從現在的位置出發
       const pinned = safeExternalUrl(item.mapUrl);
-      const legs = item.type === "transit" && Array.isArray(item.transitLegs) ? item.transitLegs : [];
-      const dest = pinned ? placeFromMapUrl(pinned) : itemPlaceQuery(item);
-      let origin = "";
-      if (legs.length && legs[0].from) origin = `${legs[0].from} 車站`;
-      else {
-        const prev = day.items.slice(0, idx).reverse().find(i => i && i.status !== "cancelled");
-        if (prev) origin = prev.mapUrl ? placeFromMapUrl(safeExternalUrl(prev.mapUrl)) : itemPlaceQuery(prev);
-      }
-      if (origin && dest && origin.trim() === dest.trim()) origin = "";
-      if (pinned && (!dest || !origin)) { openMapLink(pinned, null); return; }   // 沒有上一站：照舊打開儲存的地點
+      if (pinned) { track("map_open", "pinned"); openMapLink(pinned, null); return; }   // 有存地圖連結：原封不動打開
+      const dest = itemPlaceQuery(item);
+      const origin = "";
       const naverOn = appState.naverInKorea != null ? appState.naverInKorea !== false : !(window.TG_FLAGS && window.TG_FLAGS.naver_korea === false);
       const korea = naverOn && isKoreaItem(item, dest);
       const app = appState.mapApp || "google";
@@ -7241,8 +7259,11 @@
         document.getElementById("fCost").value = item.cost || "";
         document.getElementById("fCostLabel").value = item.costLabel || "";
         document.getElementById("fNote").value = stripPersonalNoteFromNote(item.note, item.personalNote);
-        document.getElementById("fUrl").value = item.url || "";
-        document.getElementById("fUrlLabel").value = item.urlLabel || "";
+        { const ls = itemLinks(item);
+          document.getElementById("fUrl").value = (ls[0] && ls[0].url) || "";
+          document.getElementById("fUrlLabel").value = (ls[0] && ls[0].label) || "";
+          document.getElementById("fExtraLinks").innerHTML = "";
+          ls.slice(1).forEach(addLinkRowInModal); }
         document.getElementById("fMapUrl").value = item.mapUrl || "";
 
         if (Array.isArray(item.transitLegs) && item.transitLegs.length > 0) {
@@ -7257,7 +7278,7 @@
 
         formTempPhotos = Array.isArray(item.photos) ? [...item.photos] : [];
         const hasMore = !!(item.subtitle || Number(item.cost) || item.costLabel || (item.extraExpenses || []).length || item.note
-          || item.mapUrl || item.url || (item.photos || []).length || item.isPrivate);
+          || item.mapUrl || item.url || (item.links || []).length || (item.photos || []).length || item.isPrivate);
         toggleItemMore(hasMore);
       } else {
         toggleItemMore(false);
@@ -7309,6 +7330,7 @@
         document.getElementById("fNote").value = "";
         document.getElementById("fUrl").value = "";
         document.getElementById("fUrlLabel").value = "";
+        document.getElementById("fExtraLinks").innerHTML = "";
         document.getElementById("fMapUrl").value = "";
 
         addTransitLegRow();
@@ -7538,8 +7560,13 @@
       const cost = Number(document.getElementById("fCost").value) || 0;
       const costLabel = document.getElementById("fCostLabel").value.trim().slice(0, 30);
       const note = document.getElementById("fNote").value;
-      const url = document.getElementById("fUrl").value.trim();
-      const urlLabel = document.getElementById("fUrlLabel").value.trim();
+      // 2026-12：可以放好幾個網址。第一個同時存在 url / urlLabel（舊版 App、匯出都還讀這兩個）
+      const links = [{ url: document.getElementById("fUrl").value.trim(), label: document.getElementById("fUrlLabel").value.trim() },
+        ...[...document.querySelectorAll("#fExtraLinks .link-row")].map(r => ({ url: r.querySelector(".link-url").value.trim(), label: r.querySelector(".link-label").value.trim() }))]
+        .filter(l => l.url && safeExternalUrl(l.url))
+        .slice(0, 6).map(l => ({ url: safeExternalUrl(l.url).slice(0, 500), label: l.label.slice(0, 30) }));
+      const url = links.length ? links[0].url : "";
+      const urlLabel = links.length ? links[0].label : "";
       const mapUrl = extractMapUrl(document.getElementById("fMapUrl").value);
 
       const transitLegs = [];
@@ -7599,6 +7626,7 @@
         note,
         url,
         urlLabel,
+        links,
         mapUrl,
         transitLegs,
         photos: formTempPhotos,

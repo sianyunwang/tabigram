@@ -5761,12 +5761,11 @@
       const pillsBar = document.getElementById("dayPillsBar");
       pillsBar.innerHTML = "";
 
-      const todayStr = new Date().toDateString();
+      const todayStr = cdLocalDateStr();
       trip.days.forEach((d, idx) => {
         const p = document.createElement("button");
-        const currentDayDate = new Date(trip.startDate);
-        currentDayDate.setDate(currentDayDate.getDate() + idx);
-        const isToday = todayStr === currentDayDate.toDateString();
+        // 2026-12：用當地日期比。以前 new Date("2026-12-05") 被當成 UTC 午夜，在美國（UTC 以西）會早一天，TODAY 標到後一天
+        const isToday = todayStr === tripDayDateStr(trip, idx);
         
         const isActive = idx === appState.activeDayIndex, canEdit = !appState.travelLockMode;
         p.className = "day-pill" + (isActive ? " active" : "") + (isToday ? " is-today" : "");
@@ -10738,7 +10737,10 @@
       ctx.fillStyle = outerSwatch.text;
       ctx.globalAlpha = 0.42;
       ctx.font = "700 24px 'JetBrains Mono', monospace";
-      ctx.fillText(`${trip.startDate || ""}`, mainX, SZ.fy);
+      // 2026-12：印這個行程「那一天」的日期（以前一律印出發第一天）
+      { let di = (trip.days || []).findIndex(d => (d.items || []).some(x => x === item || (item && x.id === item.id)));
+        if (di < 0) di = appState.activeDayIndex || 0;
+        ctx.fillText(tripDayDateStr(trip, di) || `${trip.startDate || ""}`, mainX, SZ.fy); }
       ctx.textAlign = "right";
       ctx.font = "400 25px 'Dela Gothic One', 'TabigrAm Fill', sans-serif";
       ctx.fillText("TabigrAm", mainX + mainW, SZ.fy);
@@ -16888,9 +16890,18 @@ function initSupabaseClient() {
     }
     const SHELL_KEYS = ["white", "black", "brown"];
     function shellFor(seed) { let h = 0; for (const ch of String(seed || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return SHELL_KEYS[h % SHELL_KEYS.length]; }
+    // 2026-12：同一趟旅程的 A、B 面是「同一卷卡帶」——外殼顏色依旅程決定；
+    // 封面照片、標題、字型用「最晚封存、而且有照片」的那一面（兩面都沒照片就用自己的）。只改顯示，不動已存的資料
+    function tapeCaseRow(row) {
+      if (!row || !row.trip_id) return row || {};
+      const withCover = (tapeRows || []).filter(r => r && r.trip_id === row.trip_id && r.cover_path)
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+      return withCover[0] || row;
+    }
     function tapeMeta(row) {
       const d = new Date(row.created_at || Date.now());
-      return { shell: shellFor(row.id || row.created_at), side: row.side || "A", sideLabel: row.side === "B" ? "HOMEWARD" : "DEPARTURE", title: row.label || String(row.trip_title || "").replace(/^\d{2}\s/, "") || TAPE_NAME, font: row.title_font || "sans",
+      const c = tapeCaseRow(row);
+      return { shell: shellFor(row.trip_id || row.id || row.created_at), side: row.side || "A", sideLabel: row.side === "B" ? "HOMEWARD" : "DEPARTURE", title: c.label || row.label || String(row.trip_title || "").replace(/^\d{2}\s/, "") || TAPE_NAME, font: c.title_font || row.title_font || "sans",
         airport: row.airport || "", date: `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}` };
     }
     // 打開播放視窗（真的卡帶或示範）
@@ -17139,7 +17150,7 @@ function initSupabaseClient() {
         if (early) { track("tape_early"); showToast("這一面已經提前打開了，標籤會一直留著「提前打開」"); }
         let row = (tapeRows || []).find(r => r.id === id);
         if (!row) row = ((await loadTapes(true)) || []).find(r => r.id === id) || {};
-        const [aUrl, cUrl] = await Promise.all([tapeSignedUrl(data.audio_path), tapeSignedUrl(row.cover_path)]);
+        const [aUrl, cUrl] = await Promise.all([tapeSignedUrl(data.audio_path), tapeSignedUrl(tapeCaseRow(row).cover_path)]);
         const audio = await decodeTapeAudio(await (await fetch(aUrl)).blob());
         hideLogoLoader();
         await showTapePlayer(tapeMeta(row), cUrl, audio, false);
@@ -17203,7 +17214,8 @@ function initSupabaseClient() {
         const r = t.sides.A && !t.sides.A.pending ? t.sides.A : t.sides.B && !t.sides.B.pending ? t.sides.B : null;
         const meta = r ? tapeMeta(r) : { side: "A", title: String(t.title || "").replace(/^\d{2}\s/, ""), font: "sans", airport: "", date: "" };
         await ensureTapeFonts(meta.title);
-        const img = r && r.cover_path ? await loadImg(await tapeSignedUrl(r.cover_path)) : null;
+        const cp = r && tapeCaseRow(r).cover_path;
+        const img = cp ? await loadImg(await tapeSignedUrl(cp)) : null;
         const cv = document.getElementById("tapeThumb" + i); if (!cv) return;
         cv.getContext("2d").drawImage(TapeArt.caseArt(cv.width, cv.height, { ...meta, cover: img, meta: `${meta.airport} · ${meta.date}` }), 0, 0);
       });

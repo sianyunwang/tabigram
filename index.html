@@ -2525,6 +2525,8 @@
     .rp-leg .rsign { --s: 24px; flex: none; }
     .rp-leg-st { flex: 1 1 9em; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
     .rp-leg small { color: var(--sub); font-weight: 700; margin-left: auto; flex: 0 1 auto; max-width: 100%; text-align: right; line-height: 1.35; overflow-wrap: anywhere; font-size: 11.5px; }
+    .rp-alt { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 6px; font-size: 11.5px; font-weight: 700; color: var(--sub); padding: 0 0 3px; }
+    .rp-alt > span:last-child { flex: 1; min-width: 0; line-height: 1.35; }
     .rp-xfer { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; overflow-wrap: anywhere; margin: 1px 0 1px 11px; padding: 2px 0 2px 12px; border-left: 2px dotted #B9B3A8; font-size: 12px; font-weight: 800; }
     .rp-xt { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 900; white-space: nowrap; }
     .rp-xt.same { background: #E3F3E8; color: #16803C; }
@@ -19226,7 +19228,8 @@ function initSupabaseClient() {
     }
 
     // 轉乘最少的走法（最多換 2 次）
-    function railRoute(d, start, goalCl, w = { leg: 1000, walk: 30, gate: 10 }) {
+    // pref：使用者選站時點的那幾條線。走法一樣好的時候優先用這幾條（2026-12：SFO→Powell 紅線、黃線都直達，從黃線點進來卻給紅線）
+    function railRoute(d, start, goalCl, w = { leg: 1000, walk: 30, gate: 10 }, pref = null) {
       // 記錄的是「搭哪條線抵達哪一站」：同一站，搭不同的線到，接下來換車的方便程度不一樣
       // （例如到淡路：搭阪急到可以站內轉千里線，搭 JR 到就要出站），所以不能只留最便宜的那一個
       let uid = 0;
@@ -19259,7 +19262,7 @@ function initSupabaseClient() {
             m.L.st.forEach((s1, j) => {
               if (s1.cl === cl) return;
               const h = railHops(m.L, m.i, j);
-              const cost = cur.cost + w.leg + h + pen + railPremium(m.L);
+              const cost = cur.cost + w.leg + h + pen + railPremium(m.L) + (pref && !pref.has(m.L) ? 0.01 : 0);
               const k2 = s1.cl + "|" + lid(m.L);
               const old = best.get(k2);
               if (!old || cost < old.cost) {
@@ -19275,6 +19278,19 @@ function initSupabaseClient() {
       for (const v of best.values()) if (v.cl === goalCl && v.legs.length && (!r || v.cost < r.cost)) r = v;
       return r ? r.legs : null;
     }
+    // 同一段（同樣兩站之間）還有哪些線也能直達、站數一樣：一起列出來，讓使用者看哪班先來
+    function railAltLines(g) {
+      const d = railData[RP.region];
+      if (!d) return [];
+      const out = [];
+      d.lines.forEach(L => {
+        if (L === g.L || out.some(o => railLineName(o) === railLineName(L))) return;
+        const i = L.st.findIndex(x => x.cl === g.from.cl), j = L.st.findIndex(x => x.cl === g.to.cl);
+        if (i < 0 || j < 0 || i === j || railHops(L, i, j) !== g.hops || railPremium(L) !== railPremium(g.L)) return;
+        out.push(L);
+      });
+      return out.slice(0, 3);
+    }
     function railLegsHtml(legs, start) {
       let h = "";
       legs.forEach((g, i) => {
@@ -19282,6 +19298,8 @@ function initSupabaseClient() {
         if (i > 0) { const p = legs[i - 1], x = railXfer(p.L, p.to, g.L, g.from); h += `<div class="rp-xfer">${x.k === "through" ? `經過 ${escapeHtml(railStName(p.to))}` : `在 ${escapeHtml(railStName(p.to))} 換車`} ${railXt(x)}</div>`; }
         // 站名一定有自己的空間；路線名稱太長時整段換到下一行（靠右），不會把站名擠成一字一行
         h += `<div class="rp-leg">${railSign(g.L, g.from.no)}<span class="rp-leg-st">${escapeHtml(railStName(g.from))} → ${escapeHtml(railStName(g.to))}</span><small>${escapeHtml(railLineName(g.L))}・${g.hops}\u00a0站</small></div>`;
+        const alts = railAltLines(g);
+        if (alts.length) h += `<div class="rp-alt">${alts.map(L => railSign(L, "", 18)).join("")}<span>${alts.map(L => escapeHtml(railLineName(L))).join("、")} 也可以直達（同樣 ${g.hops}\u00a0站），哪班先來搭哪班</span></div>`;
       });
       return h;
     }
@@ -19562,8 +19580,9 @@ function initSupabaseClient() {
         { tag: "同一家公司", w: { leg: 200, walk: 40, gate: 10, op: 4000 } },
       ];
       const seen = new Map();
+      const pref = new Set([RP.from && RP.from.L, RP.to && RP.to.L].filter(Boolean));
       variants.forEach(v => {
-        const legs = railRoute(d, RP.from, RP.to.s.cl, v.w);
+        const legs = railRoute(d, RP.from, RP.to.s.cl, v.w, pref);
         if (!legs) return;
         // 標籤要名副其實：找不到真的「不用出站」「同一家公司」的走法，就不要掛這個名字
         const xs = legs.slice(1).map((g, i) => railXfer(legs[i].L, legs[i].to, g.L, g.from));

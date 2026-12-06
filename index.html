@@ -1626,6 +1626,20 @@
     .ed-pthumb { flex: none; width: 38px; height: 38px; padding: 0; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.25); overflow: hidden; cursor: pointer; background: var(--card2, #EBE9E4); }
     .ed-pthumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
     .ed-pthumb:active { transform: scale(.94); }
+    /* 拍立得浮動編輯框（2026-12） */
+    .pol-ed { position: fixed; inset: 0; z-index: 12000; background: #0E0F12; display: flex; flex-direction: column; color: #fff; font-family: var(--sans); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+    .pol-ed-top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
+    .pol-ed-top b { font-size: 15px; font-weight: 800; }
+    .pol-ed-top button { border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; background: rgba(255,255,255,.14); color: #fff; }
+    .pol-ed-top button.primary { background: #fff; color: #191919; }
+    .pol-ed-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 6px 16px; }
+    .pol-ed-stage canvas { touch-action: none; cursor: grab; display: block; }
+    .pol-ed-hint { flex: none; text-align: center; font-size: 12.5px; color: rgba(255,255,255,.7); padding: 4px 16px 8px; }
+    .pol-ed-panel { flex: none; background: var(--card); color: var(--ink); border-radius: 20px 20px 0 0; padding: 14px 16px 16px; display: grid; gap: 10px; }
+    .pol-ed-panel .ed-row { align-items: center; }
+    .pol-ed-cap { display: flex; gap: 8px; align-items: center; }
+    .pol-ed-cap input { flex: 1; min-width: 0; }
+    .pol-ed-credit { font-size: 11px; color: var(--sub); text-align: right; }
     /* 當日分享卡：挑照片 */
     .dr-hint { font-size: 12px; font-weight: 700; color: var(--sub); text-align: center; margin-bottom: 8px; }
     .dr-pick { position: relative; flex: none; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--card2, #EBE9E4); opacity: .55; }
@@ -3873,7 +3887,7 @@
           <!-- Polaroid Frame Sliders -->
           <div id="polaroidControlsBox" style="display:none;">
             <div class="polaroid-hint">
-              <span><b>直接在上面的照片調整</b>單指拖曳移動・兩指縮放</span>
+              <span><b>點一下照片開啟編輯</b>可以移動、縮放照片，寫白邊短註</span>
               <button type="button" class="mini-btn" onclick="resetPolaroidPhoto()">重設</button>
             </div>
             <!-- 照片位置與大小（手勢調整時更新，不顯示） -->
@@ -7897,7 +7911,34 @@
     };
     let storyStickerLayers = [];
     let activeStickerId = null;
-    let stickerPhotoAdjustId = null;   // 正在「調整照片」的拍立得貼紙
+    let mainPolaroidAdj = {};          // 拍立得版型（大張）照片的位置與縮放
+    let mainPolaroidGeom = null;       // 上一次畫拍立得版型時的大小（給浮動編輯框用）
+    // 拍立得白邊短註一律用「Buchi字3分糖5」（林辰 Buchi，OFL 1.1 授權）；需要時才下載，下載完再重畫（2026-12）
+    let buchiFontReady = false, buchiFontLoading = null;
+    function loadBuchiFont() {
+      if (buchiFontReady) return Promise.resolve(true);
+      if (!buchiFontLoading) buchiFontLoading = (async () => {
+        try {
+          const f = new FontFace("BuchiFont30s", "url(fonts/buchi/BuchiFont30s.otf)");
+          await f.load(); document.fonts.add(f); buchiFontReady = true; return true;
+        } catch (e) { console.warn("[TabigrAm] 手寫字型讀不到", e); buchiFontLoading = null; return false; }
+      })();
+      return buchiFontLoading;
+    }
+    function polCaptionFont(px) {
+      if (buchiFontReady) return `400 ${Math.round(px)}px 'BuchiFont30s', 'Noto Sans TC', sans-serif`;
+      loadBuchiFont().then(ok => { if (ok) { if (typeof renderStoryCanvas === "function" && currentShareItem) renderStoryCanvas(); if (polEd) polEdDraw(); } });
+      return `700 ${Math.round(px * 0.8)}px 'Noto Sans TC', sans-serif`;
+    }
+    // 白邊短註：字放大到白邊放得下的大小，太長就縮小到剛好放進寬度（最小 55%）
+    function drawPolCaption(ctx, text, cx, y, maxW, px) {
+      ctx.font = polCaptionFont(px);
+      const w = ctx.measureText(text).width;
+      if (w > maxW) ctx.font = polCaptionFont(Math.max(px * 0.55, px * maxW / w));
+      ctx.textAlign = "center";
+      ctx.fillText(text, cx, y);
+      ctx.textAlign = "left";
+    }
     // 拍立得紙膠帶：日本傳統色（半透明像和紙）；新貼紙沿用上次選的顏色（2026-12）
     const TAPE_COLORS = [["#C84B31", "紅樺"], ["#F5B1AA", "珊瑚"], ["#F8B500", "山吹"], ["#68BE8D", "若竹"], ["#00A3AF", "浅葱"], ["#BBBCDE", "藤"], ["#888E7E", "利休鼠"], ["#595857", "墨"]];
     function lastTapeColor() {
@@ -8017,7 +8058,7 @@
     }
     function drawCardPaperTexture(ctx, x, y, w, h, radius, bgFill, textureMode) {
       // 分享卡主題：紙卡鋪主題的紙材質，不加點點、方格
-      if (storyThemePaint && bgFill === storyThemePaint.bg && storyThemePaint.pattern && ctx.canvas && ctx.canvas.id === "storyCanvas") {
+      if (storyThemePaint && bgFill === storyThemePaint.bg && storyThemePaint.pattern && ctx.canvas && (ctx.canvas.id === "storyCanvas" || ctx.canvas === storyBuf)) {
         drawRoundedRect(ctx, x, y, w, h, radius, storyThemePaint.pattern);
         return;
       }
@@ -8161,6 +8202,7 @@
       // 先把視窗打開（以前會先等網路查地點座標、讀照片，網路慢或照片還沒讀好時，按「分享」就像沒反應）
       storyStickerLayers = [];
       activeStickerId = null;
+      mainPolaroidAdj = {};
       document.getElementById("photoZoomRange").value = 1;
       document.getElementById("photoPanXRange").value = 0;
       document.getElementById("photoPanYRange").value = 0;
@@ -8299,7 +8341,7 @@
           const photos = (currentShareItem.photos || []);
           h = `<div class="ed-row">${photos.map((p, i) => `<button type="button" class="ed-photo${i === selectedSharePhotoIndex ? " on" : ""}" onclick="selectedSharePhotoIndex=${i};onShareTemplateChange();edRender()"><img src="${p.dataUrl}" alt=""></button>`).join("")}
             <button type="button" class="ed-photo add" onclick="triggerQuickPhotoUpload(currentShareItem.id, true)">＋</button></div>
-            <div class="ed-wrap"><input class="form-input ed-input" placeholder="白邊短註…" value="${escapeHtml((photos[selectedSharePhotoIndex] || {}).caption || "")}" oninput="document.getElementById('sharePolaroidCaption').value=this.value;onPolaroidCaptionInput(this.value)">${moodChip}<button type="button" class="ed-chip" onclick="resetPolaroidPhoto()">重設照片</button></div>`;
+            <div class="ed-wrap"><input class="form-input ed-input" placeholder="白邊短註…" value="${escapeHtml((photos[selectedSharePhotoIndex] || {}).caption || "")}" oninput="document.getElementById('sharePolaroidCaption').value=this.value;onPolaroidCaptionInput(this.value)">${moodChip}<button type="button" class="ed-chip on" onclick="openPolaroidEditor('main')">編輯照片</button></div>`;
         } else if (tpl === "roadtrip") {
           const st = roadtripEditorialState;
           h = `<div class="ed-wrap"><span class="ed-seg">${[["sans", "黑體"], ["serif", "明體"]].map(([v, n]) => `<button type="button" class="${st.font === v ? "on" : ""}" onclick="setRoadtripEditorialOpt('font','${v}');edRender()">${n}</button>`).join("")}</span>
@@ -8319,22 +8361,15 @@
         // 第一行固定高度：選到貼紙時放操作按鈕，沒選時放說明，面板高度不會跳動（拖曳時卡片不會突然縮放）
         const selStk = activeStickerId ? storyStickerLayers.find(s => s.id === activeStickerId) : null;
         const isPol = !!(selStk && selStk.type === "polaroid");
-        if (!isPol) stickerPhotoAdjustId = null;
-        const adjusting = isPol && stickerPhotoAdjustId === selStk.id;
-        const top = adjusting
-          ? `<div class="ed-stkbar"><span>拖曳移動・兩指縮放</span><button type="button" class="ed-chip" onclick="resetStickerPhoto()">重設照片</button><button type="button" class="ed-chip on" onclick="toggleStickerPhotoAdjust()">完成</button></div>`
-          : isPol
-          ? `<div class="ed-stkbar"><span>已選取拍立得</span><button type="button" class="ed-chip" onclick="toggleStickerPhotoAdjust()">調整照片</button><button type="button" class="ed-chip" onclick="bringSelectedStickerToFront()">移到最前</button><button type="button" class="ed-chip" onclick="sendSelectedStickerToBack()">移到最後</button><button type="button" class="ed-chip danger" onclick="removeSelectedStorySticker();edRender()">刪除</button></div>`
+        const top = isPol
+          ? `<div class="ed-stkbar"><span>已選取拍立得</span><button type="button" class="ed-chip on" onclick="openPolaroidEditor('sticker')">編輯照片</button><button type="button" class="ed-chip" onclick="bringSelectedStickerToFront()">移到最前</button><button type="button" class="ed-chip" onclick="sendSelectedStickerToBack()">移到最後</button><button type="button" class="ed-chip danger" onclick="removeSelectedStorySticker();edRender()">刪除</button></div>`
           : activeStickerId
           ? `<div class="ed-stkbar"><span>已選取貼圖</span><button type="button" class="ed-chip" onclick="bringSelectedStickerToFront()">移到最前</button><button type="button" class="ed-chip" onclick="sendSelectedStickerToBack()">移到最後</button><button type="button" class="ed-chip danger" onclick="removeSelectedStorySticker();edRender()">刪除</button></div>`
           : pk
             ? `<div class="ed-stkbar"><b>${escapeHtml(en ? pk.nameEn : pk.name)}</b><span class="ed-free">免費</span><span class="ed-pack-by" data-notr>${en ? "by " : "插畫："}${escapeHtml(en ? pk.artistEn : pk.artist)}${pk.url ? ` · <a href="${pk.url}" target="_blank" rel="noopener">${en ? "More work" : "看更多作品"}</a>` : ""}</span></div>`
             : `<div class="ed-stkbar"><span class="ed-stkhint">點貼紙包看全部貼紙</span></div>`;
         let row;
-        if (isPol) {
-          // 選到拍立得：這一排換成紙膠帶顏色
-          row = `<div class="ed-row ed-stkrow"><span class="ed-stklbl">紙膠帶</span>${TAPE_COLORS.map(([c, n]) => `<button type="button" class="ed-sw${(selStk.tape || TAPE_COLORS[0][0]) === c ? " on" : ""}" onclick="setStickerTape('${c}')" aria-label="紙膠帶 ${n}"><span style="background:${tapeRgba(c)}"></span><small>${n}</small></button>`).join("")}</div>`;
-        } else if (pk) {
+        if (pk) {
           row = `<div class="ed-row ed-stkrow"><button type="button" class="ed-back" onclick="edStickerPack=null;edRender()" aria-label="返回">‹</button>${pk.items.map(([f, zh, enName], i) => `<button type="button" class="ed-art" onclick="edPreviewArtSticker('${pk.id}', ${i})" title="${escapeHtml(en ? enName : zh)}" aria-label="${escapeHtml(en ? enName : zh)}"><img crossorigin="anonymous" src="${artStickerSrc(pk, f)}" alt="" decoding="async"></button>`).join("")}</div>`;
         } else {
           row = `<div class="ed-row ed-stkrow">${collectedPacks().map(p => `<button type="button" class="ed-pack-cover" onclick="edStickerPack='${p.id}';edRender()"><span><img crossorigin="anonymous" src="${artStickerSrc(p, p.cover || p.items[0][0])}" alt="" decoding="async"></span><small>${escapeHtml(en ? p.nameEn : p.name)}</small></button>`).join("")}
@@ -8751,19 +8786,10 @@
 
           if (stk.caption) {
             ctx.fillStyle = "#191919";
-            ctx.font = "700 20px 'Noto Sans TC', sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText(stk.caption.slice(0, 14), 0, pH / 2 - 26);
+            drawPolCaption(ctx, stk.caption.slice(0, 14), 0, pH / 2 - 19, pW - 36, 44);
           }
 
-          if (stk.id === activeStickerId && stk.id === stickerPhotoAdjustId) {
-            // 調整照片中：虛線框住照片，不顯示縮放／旋轉鈕
-            ctx.strokeStyle = "#C84B31";
-            ctx.lineWidth = 5 / (stk.scale || 1);
-            ctx.setLineDash([14 / (stk.scale || 1), 10 / (stk.scale || 1)]);
-            ctx.strokeRect(imgX, imgY, imgW, imgH);
-            ctx.setLineDash([]);
-          } else if (stk.id === activeStickerId) {
+          if (stk.id === activeStickerId) {
             ctx.strokeStyle = "#C84B31";
             ctx.lineWidth = 4 / (stk.scale || 1);
             ctx.strokeRect(-pW / 2, -pH / 2, pW, pH);
@@ -10623,9 +10649,24 @@
       ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
     }
 
-    async function renderStoryCanvas() {
+    // 先畫在看不到的畫布，畫完再一次貼到畫面上：拖曳時不會看到畫到一半的樣子（不閃）。
+    // 畫的途中又有新的要求：畫完這次再補畫一次（最多同時一份），await 會等到最後一次畫完
+    let storyBuf = null, storyRenderPromise = null, storyRenderAgain = false;
+    function renderStoryCanvas() {
+      if (storyRenderPromise) { storyRenderAgain = true; return storyRenderPromise; }
+      storyRenderPromise = (async () => {
+        try { do { storyRenderAgain = false; await renderStoryCanvasNow(); } while (storyRenderAgain); }
+        catch (e) { console.warn("[TabigrAm] 分享卡畫不出來", e); }
+        finally { storyRenderPromise = null; }
+      })();
+      return storyRenderPromise;
+    }
+    async function renderStoryCanvasNow() {
       if (!currentShareItem) return;
-      const canvas = document.getElementById("storyCanvas");
+      const vis = document.getElementById("storyCanvas");
+      const canvas = storyBuf || (storyBuf = document.createElement("canvas"));
+      if (canvas.width !== vis.width) canvas.width = vis.width;
+      if (canvas.height !== vis.height) canvas.height = vis.height;
       const ctx = canvas.getContext("2d");
       const W = canvas.width;
       const H = canvas.height;
@@ -10733,18 +10774,10 @@
         ctx.fillStyle = "#E5E0D5";
         ctx.fillRect(photoX, photoY, photoW, photoH);
 
+        mainPolaroidGeom = { w: mainW, h: mainH, photo: [44, 44, photoW, photoH, 12], capY: mainH - 62, capSize: 66, r: 24 };
         const imgObj = await loadImageSafe(item.photos && item.photos[selectedSharePhotoIndex] && item.photos[selectedSharePhotoIndex].dataUrl);
         if (imgObj) {
-          const zoom = parseFloat(document.getElementById("photoZoomRange").value) || 1;
-          const panX = parseFloat(document.getElementById("photoPanXRange").value) || 0;
-          const panY = parseFloat(document.getElementById("photoPanYRange").value) || 0;
-
-          const scale = Math.max(photoW / imgObj.width, photoH / imgObj.height) * zoom;
-          const dw = imgObj.width * scale;
-          const dh = imgObj.height * scale;
-          const dx = photoX + (photoW - dw) / 2 + panX * 2.5;
-          const dy = photoY - (dh - photoH) * photoFrameDefaultAy(imgObj, photoW, photoH) + panY * 2.5;
-          ctx.drawImage(imgObj, dx, dy, dw, dh);
+          drawPhotoInFrame(ctx, imgObj, photoX, photoY, photoW, photoH, mainPolaroidAdj);
         } else {
           ctx.fillStyle = "#78716C";
           ctx.font = "700 28px 'Noto Sans TC', sans-serif";
@@ -10756,10 +10789,7 @@
 
         if (capText) {
           ctx.fillStyle = "#292524";
-          ctx.font = "700 32px 'Noto Sans TC', sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(capText, mainX + mainW / 2, mainY + mainH - 72);
-          ctx.textAlign = "left";
+          drawPolCaption(ctx, capText, mainX + mainW / 2, mainY + mainH - 62, mainW - 88, 66);
         }
       }
 
@@ -10840,6 +10870,9 @@
       ctx.textAlign = "left";
       ctx.globalAlpha = 1;
       ctx.restore();
+      const vctx = vis.getContext("2d");
+      vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.globalAlpha = 1;
+      vctx.drawImage(canvas, 0, 0);
     }
 
     // 分享前提醒：卡片上可能有航班、座位、住宿、日期（旅途中公開發文，別人會知道你不在家、住在哪）
@@ -10882,6 +10915,10 @@
       activeStickerId = null;
       transitMapUnlocked = false;
       roadPhotoUnlocked = false;
+      // 有白邊短註：等手寫字型下載好再輸出（最多等 8 秒，超過就先用一般字型）
+      if (document.getElementById("sharePolaroidCaption").value.trim() || storyStickerLayers.some(l => l.type === "polaroid" && l.caption)) {
+        await Promise.race([loadBuchiFont(), new Promise(r => setTimeout(r, 8000))]);
+      }
       await renderStoryCanvas();
       await shareCanvasViaNativeOrDownload(canvas, `tabigram-story-${Date.now()}.png`);
       activeStickerId = prevSel;
@@ -10971,16 +11008,6 @@
 
         if (pointers.size === 1) {
           const active = storyStickerLayers.find(s => s.id === activeStickerId);
-          if (active && stickerPhotoAdjustId === active.id) {
-            if (hitSticker(pt.x, pt.y) === active) {
-              mode = "stickerPhoto";
-              canDragCurrentTarget = true;
-              startOffset = { x: pt.x, y: pt.y };
-              return;
-            }
-            stickerPhotoAdjustId = null;   // 點到別的地方：結束調整照片
-            if (edTab === "sticker") setTimeout(edRender, 0);
-          }
           const handle = active ? hitStickerHandle(active, pt) : null;
           if (handle) {
             mode = handle === "rotate" ? "stickerRotate" : "stickerScale";
@@ -11025,9 +11052,10 @@
             activeStickerId = null;
             transitMapUnlocked = false;
             roadPhotoUnlocked = false;
+            // 拍立得版型：點一下照片開浮動編輯框（不在卡片上直接拖，2026-12）
             canDragCurrentTarget = true;
-            mode = "polaroidPhoto";
-            startOffset = polaroidPanStart(pt);
+            mode = "polaroidTap";
+            startOffset = { x: pt.x, y: pt.y };
           } else {
             mode = null;
             canDragCurrentTarget = false;
@@ -11041,10 +11069,7 @@
           initDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
           initAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
           const stk = storyStickerLayers.find(s => s.id === activeStickerId);
-          if (stk && mode === "stickerPhoto") {
-            canDragCurrentTarget = true;
-            initScale = (stk.adj && stk.adj.z) || 1;
-          } else if (stk) {
+          if (stk) {
             mode = "sticker";
             canDragCurrentTarget = true;
             initScale = stk.scale || 1;
@@ -11057,9 +11082,8 @@
             mode = "roadPhoto";
             canDragCurrentTarget = true;
             initScale = roadtripEditorialState.photoScale || 1;
-          } else if (tpl === "polaroid" && mode === "polaroidPhoto") {
-            canDragCurrentTarget = true;
-            initScale = parseFloat(document.getElementById("photoZoomRange").value) || 1;
+          } else if (mode === "polaroidTap") {
+            mode = null; canDragCurrentTarget = false;
           }
         }
       });
@@ -11070,13 +11094,8 @@
         pointers.set(e.pointerId, pt);
 
         if (pointers.size === 1 && canDragCurrentTarget) {
-          if (mode === "stickerPhoto") {
-            const stk = storyStickerLayers.find(s => s.id === activeStickerId);
-            if (stk) {
-              panStickerPhoto(stk, pt.x - startOffset.x, pt.y - startOffset.y);
-              startOffset = { x: pt.x, y: pt.y };
-              schedulePolaroidRender();
-            }
+          if (mode === "polaroidTap") {
+            if (Math.hypot(pt.x - startOffset.x, pt.y - startOffset.y) > 24) { mode = null; canDragCurrentTarget = false; }
           } else if (mode === "stickerRotate" || mode === "stickerScale") {
             const stk = storyStickerLayers.find(s => s.id === activeStickerId);
             if (stk) {
@@ -11105,13 +11124,6 @@
             roadtripEditorialState.photoX = pt.x / ls - startOffset.x;
             roadtripEditorialState.photoY = pt.y / ls - startOffset.y;
             renderStoryCanvas();
-          } else if (mode === "polaroidPhoto") {
-            const ls = getStoryLayout(canvas.width).s;
-            const clamp = v => Math.max(-300, Math.min(300, v));
-            // 畫面上照片移動的距離 = 拉桿數值 × 2.5（見拍立得繪製）
-            document.getElementById("photoPanXRange").value = clamp(startOffset.px + (pt.x - startOffset.x) / ls / 2.5);
-            document.getElementById("photoPanYRange").value = clamp(startOffset.py + (pt.y - startOffset.y) / ls / 2.5);
-            schedulePolaroidRender();
           }
         } else if (pointers.size === 2 && canDragCurrentTarget) {
           const pts = Array.from(pointers.values());
@@ -11119,14 +11131,7 @@
           const ang = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
           const ratio = dist / initDist;
 
-          if (mode === "stickerPhoto") {
-            const stk = storyStickerLayers.find(s => s.id === activeStickerId);
-            if (stk) {
-              if (!stk.adj) stk.adj = {};
-              stk.adj.z = Math.max(1, Math.min(4, initScale * ratio));
-              schedulePolaroidRender();
-            }
-          } else if (mode === "sticker") {
+          if (mode === "sticker") {
             const stk = storyStickerLayers.find(s => s.id === activeStickerId);
             if (stk) {
               stk.scale = Math.max(0.35, Math.min(2.5, initScale * ratio));
@@ -11139,18 +11144,13 @@
           } else if (mode === "roadtrip" || (mode === "roadPhoto" && roadPhotoUnlocked)) {
             roadtripEditorialState.photoScale = Math.max(0.5, Math.min(3.0, initScale * ratio));
             renderStoryCanvas();
-          } else if (mode === "polaroidPhoto") {
-            document.getElementById("photoZoomRange").value = Math.max(1, Math.min(3, initScale * ratio));
-            schedulePolaroidRender();
           }
         }
       });
 
       const endPtr = (e) => {
         pointers.delete(e.pointerId);
-        // 兩指放開剩一指：從現在的位置繼續拖，不會跳一下
-        if (pointers.size === 1 && mode === "polaroidPhoto") startOffset = polaroidPanStart(Array.from(pointers.values())[0]);
-        if (pointers.size === 1 && mode === "stickerPhoto") { const q = Array.from(pointers.values())[0]; startOffset = { x: q.x, y: q.y }; }
+        if (pointers.size === 0 && mode === "polaroidTap" && e.type === "pointerup") { mode = null; canDragCurrentTarget = false; openPolaroidEditor("main"); return; }
         if (pointers.size === 0) {
           mode = null;
           canDragCurrentTarget = false;
@@ -11165,12 +11165,7 @@
         const factor = e.deltaY < 0 ? 1.06 : 0.94;
         const tpl = document.getElementById("shareTemplateSelect").value;
 
-        if (hit && activeStickerId === hit.id && stickerPhotoAdjustId === hit.id) {
-          e.preventDefault();
-          if (!hit.adj) hit.adj = {};
-          hit.adj.z = Math.max(1, Math.min(4, (hit.adj.z || 1) * factor));
-          schedulePolaroidRender();
-        } else if (hit && activeStickerId === hit.id) {
+        if (hit && activeStickerId === hit.id) {
           e.preventDefault();
           if (e.shiftKey) hit.rot = (hit.rot || 0) + (e.deltaY < 0 ? 0.08 : -0.08);
           else hit.scale = Math.max(0.35, Math.min(2.5, (hit.scale || 1) * factor));
@@ -11183,54 +11178,143 @@
           e.preventDefault();
           roadtripEditorialState.photoScale = Math.max(0.5, Math.min(3.0, roadtripEditorialState.photoScale * factor));
           renderStoryCanvas();
-        } else if (tpl === "polaroid") {
-          e.preventDefault();
-          const z = document.getElementById("photoZoomRange");
-          z.value = Math.max(1, Math.min(3, (parseFloat(z.value) || 1) * factor));
-          schedulePolaroidRender();
         }
       }, { passive: false });
     }
 
-    function polaroidPanStart(pt) {
-      return {
-        x: pt.x, y: pt.y,
-        px: parseFloat(document.getElementById("photoPanXRange").value) || 0,
-        py: parseFloat(document.getElementById("photoPanYRange").value) || 0
+    // ---------- 拍立得浮動編輯框（2026-12）----------
+    // 拍立得放大成一張浮在上面的大版面：拖曳移動、兩指縮放、紙膠帶顏色、白邊短註；按「完成」才放回分享卡
+    let polEd = null;
+    async function openPolaroidEditor(kind) {
+      let spec;
+      if (kind === "sticker") {
+        const stk = storyStickerLayers.find(s => s.id === activeStickerId && s.type === "polaroid");
+        if (!stk || !stk.img) return;
+        spec = { kind, stk, img: stk.img, w: 310, h: 368, photo: [18, 18, 274, 282, 8], capY: 349, capSize: 44, capMax: 14, r: 14,
+          adj: { ...(stk.adj || {}) }, caption: stk.caption || "", tape: stk.tape || lastTapeColor() };
+      } else {
+        const p = currentShareItem && (currentShareItem.photos || [])[selectedSharePhotoIndex];
+        const img = p && await loadImageSafe(p.dataUrl);
+        if (!img) return showToast("先加一張照片");
+        const g = mainPolaroidGeom || { w: 840, h: 1000, photo: [44, 44, 752, 790, 12], capY: 938, capSize: 66, r: 24 };
+        spec = { kind, img, w: g.w, h: g.h, photo: g.photo, capY: g.capY, capSize: g.capSize, capMax: 30, r: g.r,
+          adj: { ...mainPolaroidAdj }, caption: document.getElementById("sharePolaroidCaption").value || "", tape: null };
+      }
+      document.getElementById("polEd")?.remove();
+      const el = document.createElement("div");
+      el.id = "polEd"; el.className = "pol-ed"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "編輯拍立得");
+      el.innerHTML = `<div class="pol-ed-top"><button type="button" onclick="closePolaroidEditor(false)">取消</button><b>編輯拍立得</b><button type="button" class="primary" onclick="closePolaroidEditor(true)">完成</button></div>
+        <div class="pol-ed-stage"><canvas id="polEdCanvas" aria-label="拍立得預覽，拖曳移動照片、兩指縮放"></canvas></div>
+        <div class="pol-ed-hint">單指拖曳移動照片・兩指縮放</div>
+        <div class="pol-ed-panel">
+          <div class="pol-ed-cap"><input class="form-input" id="polEdCaption" maxlength="${spec.capMax}" placeholder="白邊短註（可不填）" value="${escapeHtml(spec.caption)}"><button type="button" class="ed-chip" onclick="resetPolEdPhoto()">重設照片</button></div>
+          ${spec.tape ? `<div class="ed-row" id="polEdTapes"></div>` : ""}
+          <div class="pol-ed-credit">短註字體：Buchi字3分糖5（林辰 Buchi）</div>
+        </div>`;
+      document.body.appendChild(el);
+      polEd = spec;
+      el.querySelector("#polEdCaption").addEventListener("input", e => { polEd.caption = e.target.value; polEdDraw(); });
+      polEdRenderTapes();
+      polEdBindPointer(el.querySelector("#polEdCanvas"));
+      polEdLayout();
+      window.addEventListener("resize", polEdLayout);
+      loadBuchiFont().then(ok => { if (ok && polEd) polEdDraw(); });
+    }
+    function polEdRenderTapes() {
+      const row = document.getElementById("polEdTapes");
+      if (!row || !polEd) return;
+      row.innerHTML = `<span class="ed-stklbl">紙膠帶</span>` + TAPE_COLORS.map(([c, n]) => `<button type="button" class="ed-sw${polEd.tape === c ? " on" : ""}" onclick="polEdSetTape('${c}')" aria-label="紙膠帶 ${n}"><span style="background:${tapeRgba(c)}"></span><small>${n}</small></button>`).join("");
+    }
+    function polEdSetTape(c) { if (!polEd || !TAPE_COLORS.some(t => t[0] === c)) return; polEd.tape = c; polEdRenderTapes(); polEdDraw(); }
+    function resetPolEdPhoto() { if (!polEd) return; polEd.adj = {}; polEdDraw(); }
+    const POL_ED_PAD = 26;   // 卡片四周留白：放紙膠帶和陰影
+    function polEdLayout() {
+      const cv = document.getElementById("polEdCanvas");
+      if (!cv || !polEd) return;
+      const stage = cv.parentElement, W = polEd.w + POL_ED_PAD * 2, H = polEd.h + POL_ED_PAD * 2;
+      const k = Math.max(0.2, Math.min((stage.clientWidth - 32) / W, (stage.clientHeight - 12) / H, 560 / W));
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      cv.style.width = Math.round(W * k) + "px"; cv.style.height = Math.round(H * k) + "px";
+      cv.width = Math.round(W * k * dpr); cv.height = Math.round(H * k * dpr);
+      polEd.k = k; polEd.dpr = dpr;
+      polEdDraw();
+    }
+    let polEdQueued = false;
+    function polEdSchedule() { if (polEdQueued) return; polEdQueued = true; requestAnimationFrame(() => { polEdQueued = false; polEdDraw(); }); }
+    function polEdDraw() {
+      const cv = document.getElementById("polEdCanvas");
+      if (!cv || !polEd || !polEd.k) return;
+      const s = polEd, g = cv.getContext("2d"), [px, py, pw, ph, pr] = s.photo;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+      g.setTransform(s.k * s.dpr, 0, 0, s.k * s.dpr, POL_ED_PAD * s.k * s.dpr, POL_ED_PAD * s.k * s.dpr);
+      g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 24; g.shadowOffsetY = 8;
+      drawRoundedRect(g, 0, 0, s.w, s.h, s.r, "#FFFFFF"); g.restore();
+      if (s.tape) {
+        g.save(); g.translate(s.w / 2, s.h / 2); g.rotate(-0.04);
+        g.fillStyle = tapeRgba(s.tape); g.fillRect(-52, -s.h / 2 - 12, 104, 24); g.restore();
+      }
+      g.save(); drawRoundedRectPath(g, px, py, pw, ph, pr); g.clip();
+      g.fillStyle = "#E5E0D5"; g.fillRect(px, py, pw, ph);
+      drawPhotoInFrame(g, s.img, px, py, pw, ph, s.adj); g.restore();
+      const cap = (s.caption || "").trim().slice(0, s.capMax);
+      if (cap) {
+        g.fillStyle = "#191919";
+        drawPolCaption(g, cap, s.w / 2, s.capY, s.photo[2], s.capSize);
+      }
+    }
+    function polEdBindPointer(cv) {
+      const pts = new Map();
+      let last = null, d0 = 0, z0 = 1;
+      const toPt = e => ({ x: e.clientX, y: e.clientY });
+      cv.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        pts.set(e.pointerId, toPt(e));
+        if (pts.size === 1) last = toPt(e);
+        if (pts.size === 2) { const [a, b] = Array.from(pts.values()); d0 = Math.hypot(b.x - a.x, b.y - a.y) || 1; z0 = polEd.adj.z || 1; }
+      });
+      cv.addEventListener("pointermove", e => {
+        if (!pts.has(e.pointerId) || !polEd) return;
+        const pt = toPt(e); pts.set(e.pointerId, pt);
+        const [, , pw, ph] = polEd.photo;
+        if (pts.size === 1 && last) { panPhotoAdj(polEd.adj, polEd.img, pw, ph, (pt.x - last.x) / polEd.k, (pt.y - last.y) / polEd.k); last = pt; }
+        else if (pts.size === 2 && d0) { const [a, b] = Array.from(pts.values()); polEd.adj.z = Math.max(1, Math.min(4, z0 * Math.hypot(b.x - a.x, b.y - a.y) / d0)); }
+        polEdSchedule();
+      });
+      const end = e => {
+        pts.delete(e.pointerId);
+        if (pts.size === 1) { last = Array.from(pts.values())[0]; d0 = 0; }   // 兩指放開剩一指：從現在的位置繼續拖
+        if (!pts.size) last = null;
       };
+      cv.addEventListener("pointerup", end);
+      cv.addEventListener("pointercancel", end);
+      cv.addEventListener("wheel", e => {
+        e.preventDefault();
+        if (!polEd) return;
+        polEd.adj.z = Math.max(1, Math.min(4, (polEd.adj.z || 1) * (e.deltaY < 0 ? 1.06 : 0.94)));
+        polEdSchedule();
+      }, { passive: false });
     }
-    // 拖曳時每一格畫面只重畫一次，手指移動才跟得上
-    let polaroidRenderQueued = false;
-    function schedulePolaroidRender() {
-      if (polaroidRenderQueued) return;
-      polaroidRenderQueued = true;
-      requestAnimationFrame(() => { polaroidRenderQueued = false; renderStoryCanvas(); });
-    }
-    function toggleStickerPhotoAdjust() {
-      const stk = storyStickerLayers.find(s => s.id === activeStickerId);
-      stickerPhotoAdjustId = stk && stk.type === "polaroid" && stickerPhotoAdjustId !== stk.id ? stk.id : null;
-      renderStoryCanvas(); edRender();
-    }
-    function resetStickerPhoto() {
-      const stk = storyStickerLayers.find(s => s.id === activeStickerId);
-      if (stk) delete stk.adj;
-      renderStoryCanvas();
-    }
-    function setStickerTape(c) {
-      const stk = storyStickerLayers.find(s => s.id === activeStickerId);
-      if (!stk || !TAPE_COLORS.some(t => t[0] === c)) return;
-      stk.tape = c;
-      try { localStorage.setItem("TABIGRAM_TAPE_COLOR", c); } catch (e) {}
-      renderStoryCanvas(); edRender();
-    }
-    // 調整照片：畫面上的移動換算成貼紙自己的座標（扣掉旋轉和縮放）
-    function panStickerPhoto(stk, ddx, ddy) {
-      const sc = stk.scale || 1, c = Math.cos(-(stk.rot || 0)), sn = Math.sin(-(stk.rot || 0));
-      const lx = (ddx * c - ddy * sn) / sc, ly = (ddx * sn + ddy * c) / sc;
-      if (!stk.adj) stk.adj = {};
-      panPhotoAdj(stk.adj, stk.img, 274, 282, lx, ly);   // 274×282：拍立得貼紙的照片區
+    function closePolaroidEditor(apply) {
+      const s = polEd;
+      polEd = null;
+      window.removeEventListener("resize", polEdLayout);
+      document.getElementById("polEd")?.remove();
+      if (!apply || !s) return;
+      if (s.kind === "sticker") {
+        s.stk.adj = s.adj; s.stk.caption = s.caption.trim().slice(0, s.capMax);
+        if (s.tape) { s.stk.tape = s.tape; try { localStorage.setItem("TABIGRAM_TAPE_COLOR", s.tape); } catch (e) {} }
+        renderStoryCanvas();
+      } else {
+        mainPolaroidAdj = s.adj;
+        const capEl = document.getElementById("sharePolaroidCaption");
+        if (capEl.value !== s.caption) { capEl.value = s.caption; onPolaroidCaptionInput(s.caption); }
+        else renderStoryCanvas();
+      }
+      if (typeof edRender === "function") edRender();
     }
     function resetPolaroidPhoto() {
+      mainPolaroidAdj = {};
       document.getElementById("photoZoomRange").value = 1;
       document.getElementById("photoPanXRange").value = 0;
       document.getElementById("photoPanYRange").value = 0;

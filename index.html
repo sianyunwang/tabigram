@@ -1637,6 +1637,7 @@
     .pol-ed-hint { flex: none; text-align: center; font-size: 12.5px; color: rgba(255,255,255,.7); padding: 4px 16px 8px; }
     .pol-ed-panel { flex: none; background: var(--card); color: var(--ink); border-radius: 20px 20px 0 0; padding: 14px 16px 16px; display: grid; gap: 10px; }
     .pol-ed-panel .ed-row { align-items: center; }
+    #polEdTapes .ed-sw { width: 50px; }
     .pol-ed-cap { display: flex; gap: 8px; align-items: center; }
     .pol-ed-cap input { flex: 1; min-width: 0; }
     .pol-ed-credit { font-size: 11px; color: var(--sub); text-align: right; }
@@ -7919,7 +7920,7 @@
       if (buchiFontReady) return Promise.resolve(true);
       if (!buchiFontLoading) buchiFontLoading = (async () => {
         try {
-          const f = new FontFace("BuchiFont30s", "url(fonts/buchi/BuchiFont30s.otf)");
+          const f = new FontFace("BuchiFont30s", "url(fonts/BuchiFont30s.otf)");
           await f.load(); document.fonts.add(f); buchiFontReady = true; return true;
         } catch (e) { console.warn("[TabigrAm] 手寫字型讀不到", e); buchiFontLoading = null; return false; }
       })();
@@ -11223,7 +11224,7 @@
     function polEdRenderTapes() {
       const row = document.getElementById("polEdTapes");
       if (!row || !polEd) return;
-      row.innerHTML = `<span class="ed-stklbl">紙膠帶</span>` + TAPE_COLORS.map(([c, n]) => `<button type="button" class="ed-sw${polEd.tape === c ? " on" : ""}" onclick="polEdSetTape('${c}')" aria-label="紙膠帶 ${n}"><span style="background:${tapeRgba(c)}"></span><small>${n}</small></button>`).join("");
+      row.innerHTML = `<span class="ed-stklbl">紙膠帶</span>` + TAPE_COLORS.map(([c, n]) => `<button type="button" class="ed-sw${polEd.tape === c ? " on" : ""}" onclick="polEdSetTape('${c}')" aria-label="紙膠帶 ${n}" title="${n}"><span style="background:${tapeRgba(c)}"></span></button>`).join("");
     }
     function polEdSetTape(c) { if (!polEd || !TAPE_COLORS.some(t => t[0] === c)) return; polEd.tape = c; polEdRenderTapes(); polEdDraw(); }
     function resetPolEdPhoto() { if (!polEd) return; polEd.adj = {}; polEdDraw(); }

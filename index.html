@@ -7028,7 +7028,10 @@
       // 2026-12（創辦人決定）：只打開「這個地點」，不再自動規劃「從上一個行程過來」的路線
       // （以前用上一個行程的名稱猜起點，常常查不到地點而失效）。要導航就在地圖 App 裡按「路線」，從現在的位置出發
       const pinned = safeExternalUrl(item.mapUrl);
-      if (pinned) { track("map_open", "pinned"); openMapLink(pinned, null); return; }   // 有存地圖連結：原封不動打開
+      // 有存地圖連結：在點下去的當下直接打開。
+      // 2026-12：iPhone 主畫面 App 以前先試 comgooglemapsurl:// 再用計時器退回網址；maps.app.goo.gl 短網址跳不進 App，
+      // 計時器裡的跳轉又被 iPhone 擋掉 → 完全沒反應。現在直接開網址：有裝 Google 地圖 App 會自動帶進 App，沒裝就開網頁版
+      if (pinned) { track("map_open", "pinned"); window.open(pinned, "_blank", "noopener"); return; }
       const dest = itemPlaceQuery(item);
       const origin = "";
       const naverOn = appState.naverInKorea != null ? appState.naverInKorea !== false : !(window.TG_FLAGS && window.TG_FLAGS.naver_korea === false);

@@ -8476,7 +8476,7 @@
         type: "polaroid",
         img: imgEl,
         dataUrl: p.dataUrl,
-        caption: p.caption || "",
+        caption: "",   // 每張拍立得的短註各自分開（2026-12）：新貼圖從空白開始
         x: 340 + (storyStickerLayers.length * 60) % 400,
         y: 1020 + (storyStickerLayers.length * 45) % 240,
         scale: 0.9,
@@ -8484,7 +8484,6 @@
         tape: lastTapeColor()
       });
       activeStickerId = id;
-      document.getElementById("sharePolaroidCaption").value = p.caption || "";
       renderStoryCanvas();
     }
 
@@ -8513,11 +8512,8 @@
       });
     }
 
+    // 大張拍立得（版型）的短註：存在照片上。拍立得貼圖的短註各自存在貼圖上，在浮動編輯框裡改（2026-12）
     function onPolaroidCaptionInput(val) {
-      const activeStk = storyStickerLayers.find(s => s.id === activeStickerId && s.type === "polaroid");
-      if (activeStk) {
-        activeStk.caption = val;
-      }
       if (currentShareItem && currentShareItem.photos && currentShareItem.photos[selectedSharePhotoIndex]) {
         currentShareItem.photos[selectedSharePhotoIndex].caption = val;
         saveAppState();
@@ -11028,9 +11024,6 @@
             activeStickerId = hit.id;
             storyStickerLayers = storyStickerLayers.filter(s => s.id !== hit.id);
             storyStickerLayers.push(hit);
-            if (hit.type === "polaroid") {
-              document.getElementById("sharePolaroidCaption").value = hit.caption || "";
-            }
             startOffset = { x: pt.x - hit.x, y: pt.y - hit.y };
           } else if (tpl === "transit" && inMainFrame && (transitMapUnlocked || (transitMapHitBox
               && cpt.x >= transitMapHitBox.x0 && cpt.x <= transitMapHitBox.x1

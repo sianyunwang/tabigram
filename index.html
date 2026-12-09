@@ -27,7 +27,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=9d6ae5bc"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=fbb2384d"><\/script>');
     })();
   </script>
   <script>
@@ -473,6 +473,14 @@
 
     .day-pill .day-caret { font-style: normal; font-size: 10px; margin-left: 4px; opacity: .8; }
     .day-pill.day-add { color: var(--sub); border-style: dashed; min-width: 40px; }
+    /* 旅程分段：收起來的段落、目前段落的名稱標籤 */
+    .day-pill.seg-pill { font-family: var(--sans); background: var(--bg); color: var(--sub); border-style: dashed; display: inline-flex; align-items: center; gap: 5px; }
+    .day-pill.seg-pill b { color: var(--ink); font-weight: 800; }
+    .day-pill.seg-pill span { font-family: var(--mono); font-size: 11px; }
+    .tm-seg-row { padding: 10px 0; border-bottom: 1px dashed var(--border); }
+    .tm-seg-row:first-child { padding-top: 0; }
+    .tm-seg-row select { flex: 1; min-width: 0; font-size: 12.5px; padding-left: 8px; padding-right: 20px; letter-spacing: -0.2px; }
+    .seg-label { align-self: center; flex: none; font-size: 11px; font-weight: 900; color: var(--accent); padding: 0 1px 0 4px; white-space: nowrap; max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
     .day-menu { position: fixed; z-index: 2300; min-width: 210px; padding: 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 14px 34px rgba(0,0,0,.18); animation: hdIn .15s ease-out; }
     .day-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 11px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; text-align: left; cursor: pointer; }
     .day-menu button:hover, .day-menu button:active { background: var(--bg); }
@@ -1970,6 +1978,11 @@
     .rp-train .tt-type { font-size: 11px; font-weight: 900; color: #fff; background: var(--c); border-radius: 6px; padding: 1px 7px; flex: none; }
     .rp-train .tt-no { font: 800 12px var(--mono); color: var(--sub); width: 4.2em; text-align: right; flex: none; }
     .tt-share { width: 100%; justify-content: center; padding: 10px; margin-bottom: 10px; }
+    .tl-gap { display: flex; margin: -6px 0 6px 18px; }
+    .tl-gap-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 11px; border: 1px dashed var(--border); border-radius: 999px; background: transparent; color: var(--sub); font: 700 12px var(--sans); cursor: pointer; opacity: .7; }
+    .tl-gap-btn .ic { width: 13px; height: 13px; }
+    .tl-gap-btn:hover, .tl-gap-btn:focus-visible { opacity: 1; color: var(--accent); border-color: var(--accent); }
+    .tl-dragging .tl-gap { display: none; }
     .transit-conn { position: relative; margin: -4px 0 8px 18px; padding: 7px 6px 7px 20px; cursor: pointer; border-radius: 14px; }
     .transit-conn::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 5px; border-radius: 5px; background: var(--stripe, #B9B3A8); }
     .transit-conn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -3635,6 +3648,14 @@
             <input type="number" class="form-input" id="tmBudgetInput" placeholder="不填就不顯示預算" inputmode="numeric" min="0" />
           </div>
           <div style="font-size:11.5px; color:var(--sub); margin-top:6px;">改回程日期會自動增減天數；要提前出發，也可以在行程頁按「＋ 加一天」。</div>
+          <div id="tmSegmentsBox" style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <label class="form-label" style="margin:0;">段落（選填）</label>
+              <button type="button" class="mini-btn" onclick="tmAddSegmentRow()">＋ 新增段落</button>
+            </div>
+            <div style="font-size:11.5px; color:var(--sub); margin:4px 0 8px;">長途旅行分成幾段（例如：東京、關西），天數列只會展開目前這一段。</div>
+            <div id="tmSegmentsList"></div>
+          </div>
         </div>
 
         <div style="display:flex; gap:8px; margin-top:14px;">
@@ -5110,6 +5131,7 @@
           }
         });
       });
+      if (t.segments != null) setTripSegments(t, t.segments);
       return t;
     }
 
@@ -5534,6 +5556,8 @@
         }
       }
       const fetchKey = weatherKey(trip, appState.activeDayIndex || 0);
+      const sunDayIdx = appState.activeDayIndex || 0;
+      let apiTz = "";
 
       let coord = null;
       if (day.location && day.location.trim() && day.locationCoord) {
@@ -5577,10 +5601,17 @@
           day.weatherText = `${wInfo.icon} ${wInfo.text} ${maxT}°C / ${minT}°C`;
           if (srRaw && srRaw.includes("T")) day.sunrise = srRaw.split("T")[1].slice(0, 5);
           if (ssRaw && ssRaw.includes("T")) day.sunset = ssRaw.split("T")[1].slice(0, 5);
+          if (typeof data.timezone === "string") apiTz = data.timezone;
           weatherFetchedAt[fetchKey] = Date.now();
           saveAppState();
         }
       } catch (e) {}
+      // 天氣服務給的日出日落是「今天」的；改用這一天的日期在手機上計算（離線也算得出來）
+      const sun = calcSunTimes(coord.lat, coord.lng, tripDayDateStr(trip, sunDayIdx), apiTz || dayStaticTz(trip, sunDayIdx));
+      if (sun && (day.sunrise !== sun.sunrise || day.sunset !== sun.sunset)) {
+        day.sunrise = sun.sunrise; day.sunset = sun.sunset;
+        saveAppState();
+      }
       if (badgeEl) badgeEl.classList.remove("loading");
 
       renderDayWeatherBar();
@@ -5683,13 +5714,94 @@
         `;
       });
 
-      const activeItem = day.items.find(i => isItemHappeningNow(i));
-      const activeTz = (activeItem && activeItem.startTz) || trip.homeTz || (day.items[0] && day.items[0].startTz) || "Asia/Taipei";
-      const nowStr = getCurrentTimeHHMMInTz(activeTz);
-      const nowPct = hhmmToPercent(nowStr);
-
-      dotsHtml += `<div class="solar-thumb-now" style="left:${nowPct}%;" title="現在時間 ${nowStr}"></div>`;
+      // 現在時間（綠點）：用這一天的當地時區，而且只在「今天」那一天顯示（2026-12）
+      // 以前沒有進行中的行程時會改用基準時區（通常是台北），行程之間的空檔綠點就跑掉
+      const dayIdx = appState.activeDayIndex || 0;
+      const activeTz = dayLocalTz(trip, dayIdx);
+      if (tzDateStr(activeTz) === tripDayDateStr(trip, dayIdx)) {
+        const nowStr = getCurrentTimeHHMMInTz(activeTz);
+        const nowPct = hhmmToPercent(nowStr);
+        dotsHtml += `<div class="solar-thumb-now" style="left:${nowPct}%;" title="現在時間 ${nowStr}"></div>`;
+      }
       trackEl.innerHTML = dotsHtml;
+    }
+
+    // 某個時區「今天」的日期（YYYY-MM-DD）
+    function tzDateStr(tz, t = new Date()) {
+      try {
+        return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
+      } catch (e) { return cdLocalDateStr(t); }
+    }
+    // 這一天平常用哪個時區（不看現在幾點）：當天第一個行程 → 當天城市 → 前幾天最後一個行程的抵達地 → 基準時區
+    function dayStaticTz(trip, dayIdx) {
+      const home = (trip && trip.homeTz) || "Asia/Taipei";
+      const day = trip && trip.days && trip.days[dayIdx];
+      if (!day) return home;
+      const first = (day.items || []).find(i => i && i.status !== "cancelled" && i.startTz);
+      if (first) return first.startTz;
+      const cityTz = day.location ? parseCsvTz(day.location) : null;
+      if (cityTz) return cityTz;
+      for (let di = dayIdx - 1; di >= 0; di--) {
+        const its = ((trip.days[di] && trip.days[di].items) || []).filter(i => i && i.status !== "cancelled");
+        const last = its[its.length - 1];
+        if (last && (last.endTz || last.startTz)) return last.endTz || last.startTz;
+      }
+      return home;
+    }
+    // 這一天「現在」的當地時區：正在進行的行程 → 最近一個已經開始的行程（結束了就用抵達地）→ dayStaticTz
+    // 例如搭機落地後，就換成抵達地的時區
+    function dayLocalTz(trip, dayIdx) {
+      const day = trip && trip.days && trip.days[dayIdx];
+      if (!day) return dayStaticTz(trip, dayIdx);
+      const now = Date.now();
+      let tz = null;
+      (day.items || []).forEach(it => {
+        if (!it || it.status === "cancelled") return;
+        const { start, end } = itemAbsSpan(trip, dayIdx, it);
+        if (!isFinite(start) || start > now) return;
+        tz = (now <= end ? it.startTz : (it.endTz || it.startTz)) || tz;
+      });
+      return tz || dayStaticTz(trip, dayIdx);
+    }
+
+    // 日出日落（2026-12）：在手機上計算，不用連網，未來任何一天都算得出來。
+    // 公式：NOAA 太陽計算器（出自 Meeus《Astronomical Algorithms》），誤差約 1 分鐘；地平線以平地計算（山谷、高樓會看到得比較晚）。
+    // 極圈永晝／永夜算不出日出日落，回傳 null（保留原本的時間）
+    function calcSunTimes(lat, lng, dateStr, tz) {
+      const p = String(dateStr || "").split("-").map(Number);
+      if (p.length !== 3 || p.some(isNaN) || !isFinite(lat) || !isFinite(lng)) return null;
+      const rad = Math.PI / 180, deg = 180 / Math.PI;
+      const day0 = Date.UTC(p[0], p[1] - 1, p[2]);
+      const jd0 = day0 / 86400000 + 2440587.5;
+      const eventMs = (rise) => {
+        let mins = 720 - 4 * lng;   // 先從當地正午開始，迭代逼近日出／日落時刻
+        for (let k = 0; k < 3; k++) {
+          const t = (jd0 + mins / 1440 - 2451545) / 36525;
+          const L0 = ((280.46646 + t * (36000.76983 + t * 0.0003032)) % 360 + 360) % 360;
+          const M = 357.52911 + t * (35999.05029 - 0.0001537 * t);
+          const e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
+          const C = Math.sin(M * rad) * (1.914602 - t * (0.004817 + 0.000014 * t)) + Math.sin(2 * M * rad) * (0.019993 - 0.000101 * t) + Math.sin(3 * M * rad) * 0.000289;
+          const om = 125.04 - 1934.136 * t;
+          const lam = L0 + C - 0.00569 - 0.00478 * Math.sin(om * rad);
+          const eps = 23 + (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om * rad);
+          const decl = Math.asin(Math.sin(eps * rad) * Math.sin(lam * rad));
+          const y = Math.tan(eps * rad / 2) ** 2;
+          const eot = 4 * deg * (y * Math.sin(2 * L0 * rad) - 2 * e * Math.sin(M * rad) + 4 * e * y * Math.sin(M * rad) * Math.cos(2 * L0 * rad)
+            - 0.5 * y * y * Math.sin(4 * L0 * rad) - 1.25 * e * e * Math.sin(2 * M * rad));
+          const cosH = Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl)) - Math.tan(lat * rad) * Math.tan(decl);
+          if (cosH > 1 || cosH < -1) return null;
+          mins = 720 - 4 * lng - eot + (rise ? -4 : 4) * Math.acos(cosH) * deg;
+        }
+        return day0 + mins * 60000;
+      };
+      const r = eventMs(true), s = eventMs(false);
+      if (r == null || s == null) return null;
+      const fmt = ms => {
+        try { return new Date(ms).toLocaleTimeString("en-GB", { timeZone: tz || "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); }
+        catch (e) { return ""; }
+      };
+      const sunrise = fmt(r), sunset = fmt(s);
+      return /^\d{2}:\d{2}$/.test(sunrise) && /^\d{2}:\d{2}$/.test(sunset) ? { sunrise, sunset } : null;
     }
 
     function scrollToCardById(itemId) {
@@ -5793,8 +5905,33 @@
       pillsBar.innerHTML = "";
 
       const todayStr = cdLocalDateStr();
+      // 有段落時：只展開目前所在的段落，其他段落各收成一顆「名稱 · N 天」（批次 A，A-2）
+      const curSeg = segmentOfDay(trip, appState.activeDayIndex || 0);
+      const enUi = window.TG_LANG === "en";
       trip.days.forEach((d, idx) => {
+        const seg = segmentOfDay(trip, idx);
+        if (seg && (!curSeg || seg.id !== curSeg.id)) {
+          if (idx !== seg.startDay) return;
+          const len = seg.endDay - seg.startDay + 1;
+          let hasToday = false;
+          for (let k = seg.startDay; k <= seg.endDay; k++) if (tripDayDateStr(trip, k) === todayStr) hasToday = true;
+          const sp = document.createElement("button");
+          sp.type = "button";
+          sp.className = "day-pill seg-pill" + (hasToday ? " is-today" : "");
+          sp.innerHTML = `<b>${escapeHtml(seg.title)}</b><span>${enUi ? `${len} day${len === 1 ? "" : "s"}` : `${len} 天`}</span>${hasToday ? ' <span class="today-tag" data-notr>TODAY</span>' : ""}`;
+          sp.title = enUi ? `Go to ${seg.title} (Day ${seg.startDay + 1}–${seg.endDay + 1})` : `跳到「${seg.title}」（第 ${seg.startDay + 1}～${seg.endDay + 1} 天）`;
+          sp.onclick = () => jumpToDayIndex(seg.startDay);
+          pillsBar.appendChild(sp);
+          return;
+        }
+        if (seg && idx === seg.startDay) {
+          const lb = document.createElement("span");
+          lb.className = "seg-label";
+          lb.textContent = seg.title;
+          pillsBar.appendChild(lb);
+        }
         const p = document.createElement("button");
+        p.dataset.day = idx;
         // 2026-12：用當地日期比。以前 new Date("2026-12-05") 被當成 UTC 午夜，在美國（UTC 以西）會早一天，TODAY 標到後一天
         const isToday = todayStr === tripDayDateStr(trip, idx);
         
@@ -5822,6 +5959,16 @@
         addDayBtn.onclick = () => openAddDaySheet();
         pillsBar.appendChild(addDayBtn);
       }
+      // 重畫後天數列會回到最左邊：選中的那天不在畫面內就捲過去（長途旅程、有段落時特別需要）
+      requestAnimationFrame(() => {
+        const a = pillsBar.querySelector(".day-pill.active");
+        if (!a) return;
+        const prev = a.previousElementSibling && a.previousElementSibling.classList.contains("seg-label") ? a.previousElementSibling : a;
+        const bar = pillsBar.getBoundingClientRect(), ra = a.getBoundingClientRect(), rp = prev.getBoundingClientRect();
+        if (ra.right > bar.right || rp.left < bar.left) {
+          pillsBar.scrollLeft = Math.max(0, pillsBar.scrollLeft + (rp.left - bar.left) - 8);
+        }
+      });
 
 
       const dateBadgeEl = document.getElementById("activeDayDateBadge");
@@ -5831,7 +5978,24 @@
 
       // 第 8 天起 (>=8天) 顯示週次與日期快速跳轉器
       const jumpBar = document.getElementById("longTripJumpBar");
-      if (jumpBar) {
+      const segsAll = tripSegments(trip);
+      if (jumpBar && segsAll.length) {
+        // 有段落：週次（W1、W2…）改成段落切換；快速跳天依段落分組
+        jumpBar.style.display = "flex";
+        document.getElementById("weekTabsContainer").innerHTML = segsAll.map(s => `
+            <button type="button" class="mini-btn ${curSeg && curSeg.id === s.id ? 'share-highlight' : ''}" style="padding:3px 8px; font-size:11px; white-space:nowrap;" onclick="jumpToDayIndex(${s.startDay})">${escapeHtml(s.title)}</button>`).join("");
+        const opt = dIdx => `<option value="${dIdx}" ${dIdx === appState.activeDayIndex ? "selected" : ""}>第 ${dIdx + 1} 天 · ${getDayFormattedDateString(trip.startDate, dIdx)}</option>`;
+        let html = "";
+        for (let dIdx = 0; dIdx < trip.days.length; dIdx++) {
+          const s = segmentOfDay(trip, dIdx);
+          if (!s) { html += opt(dIdx); continue; }
+          let inner = "";
+          for (let k = s.startDay; k <= s.endDay; k++) inner += opt(k);
+          html += `<optgroup label="${escapeHtml(s.title)}">${inner}</optgroup>`;
+          dIdx = s.endDay;
+        }
+        document.getElementById("quickDayJumpSelect").innerHTML = html;
+      } else if (jumpBar) {
         if (trip.days.length >= 8) {
           jumpBar.style.display = "flex";
           const weekTabs = document.getElementById("weekTabsContainer");
@@ -5919,6 +6083,7 @@
       else at = trip.days.length;
       const ref = trip.days[Math.min(at, trip.days.length - 1)] || trip.days[i];
       trip.days.splice(at, 0, makeEmptyDay(ref));
+      shiftSegmentsOnInsert(trip, at, i);
       if (at === 0 && trip.startDate) trip.startDate = shiftDateStr(trip.startDate, -1);
       appState.activeDayIndex = at;
       closeModalBackdrop("addDayModal");
@@ -5934,7 +6099,15 @@
       const trip = getActiveTrip();
       const m = document.createElement("div");
       m.className = "day-menu"; m.id = "dayMenu"; m.setAttribute("role", "menu");
+      const di = appState.activeDayIndex || 0;
+      const seg = segmentOfDay(trip, di);
+      const segBtns = !canEditSegments(trip) ? ""
+        : (seg && seg.startDay === di)
+          ? `<button type="button" role="menuitem" onclick="closeDayMenu(); renameSegmentHere()">${ic("flag")}<span>改段落名稱<small>${escapeHtml(seg.title)}・第 ${seg.startDay + 1}～${seg.endDay + 1} 天</small></span></button>
+             <button type="button" role="menuitem" onclick="closeDayMenu(); removeSegmentHere()">${ic("x")}<span>移除這個段落<small>天數和行程都會保留</small></span></button>`
+          : `<button type="button" role="menuitem" onclick="closeDayMenu(); startSegmentHere()">${ic("flag")}<span>從這天開始新段落<small>${seg ? `把「${escapeHtml(seg.title)}」從這天切開` : "長途旅行分成幾段，比較好找"}</small></span></button>`;
       m.innerHTML = `<button type="button" role="menuitem" onclick="closeDayMenu(); openAddDaySheet()"><b class="dm-plus" aria-hidden="true">＋</b><span>加一天<small>加在這天前面或後面</small></span></button>
+        ${segBtns}
         ${trip.days.length > 1 ? `<button type="button" role="menuitem" class="danger" onclick="closeDayMenu(); deleteCurrentDay()">${ic("trash")}<span>刪除這一天<small>這天的行程會一起刪掉</small></span></button>` : ""}`;
       document.body.appendChild(m);
       const r = anchor.getBoundingClientRect();
@@ -5949,10 +6122,108 @@
     function deleteCurrentDay() {
       const trip = getActiveTrip();
       if (trip.days.length <= 1) return;
-      if (!confirm(`確定要刪除第 ${appState.activeDayIndex + 1} 天嗎？`)) return;
-      trip.days.splice(appState.activeDayIndex, 1);
-      appState.activeDayIndex = Math.max(0, appState.activeDayIndex - 1);
-      saveAppState();
+      const di = appState.activeDayIndex;
+      const lone = tripSegments(trip).find(s => s.startDay === di && s.endDay === di);
+      const segNote = lone ? (window.TG_LANG === "en" ? `\nThe section "${lone.title}" only has this day and will be removed too.` : `\n段落「${lone.title}」只有這一天，會一起移除。`) : "";
+      if (!confirm(`確定要刪除第 ${di + 1} 天嗎？${segNote}`)) return;
+      trip.days.splice(di, 1);
+      shiftSegmentsOnDelete(trip, di);
+      appState.activeDayIndex = Math.max(0, di - 1);
+      saveAppState(); debouncedSyncToCloud();
+      renderAll();
+    }
+
+    // ===== 旅程分段（批次 A，2026-12）=====
+    // trip.segments = [{ id, title, startDay, endDay }]：第幾天從 0 開始算；依開始排序、不重疊、段落之間可以有空檔。
+    // 存在旅程裡跟著同步；插入、刪除天時段落跟著「天」移動（SD2）。
+    function cleanSegments(list, nDays) {
+      const src = (Array.isArray(list) ? list : []).filter(s => s && typeof s === "object").map(s => ({
+        id: safeIdOr(s.id, "seg_"),
+        title: stripMarkup(String(s.title == null ? "" : s.title).trim(), 20).trim() || (window.TG_LANG === "en" ? "Section" : "段落"),
+        startDay: Math.max(0, Math.floor(Number(s.startDay))),
+        endDay: Math.min(nDays - 1, Math.floor(Number(s.endDay)))
+      })).filter(s => isFinite(s.startDay) && isFinite(s.endDay) && s.startDay <= s.endDay)
+        .sort((a, b) => a.startDay - b.startDay);
+      const out = [];
+      src.forEach(s => {
+        const prev = out[out.length - 1];
+        if (prev && s.startDay <= prev.endDay) s.startDay = prev.endDay + 1;   // 重疊：後面那段往後縮
+        if (s.startDay <= s.endDay) out.push(s);
+      });
+      return out.slice(0, 30);
+    }
+    function setTripSegments(trip, list) {
+      const c = cleanSegments(list, (trip.days || []).length);
+      if (c.length) trip.segments = c; else delete trip.segments;
+    }
+    function tripSegments(trip) { return (trip && Array.isArray(trip.segments)) ? trip.segments : []; }
+    function segmentOfDay(trip, idx) { return tripSegments(trip).find(s => idx >= s.startDay && idx <= s.endDay) || null; }
+    function canEditSegments(trip) { return !appState.travelLockMode && !isTripCompanionView(trip); }
+    // 在 at 插入一天（ref＝原本選中的那天）：新的一天歸到 ref 所在的段落；後面的段落整段往後一天
+    function shiftSegmentsOnInsert(trip, at, ref) {
+      const segs = tripSegments(trip);
+      if (!segs.length) return;
+      segs.forEach(s => {
+        const hasRef = ref >= s.startDay && ref <= s.endDay;
+        if (hasRef && at >= s.startDay && at <= s.endDay + 1) s.endDay++;
+        else if (s.startDay >= at) { s.startDay++; s.endDay++; }
+        else if (s.endDay >= at) s.endDay++;
+      });
+      setTripSegments(trip, segs);
+    }
+    // 刪除第 idx 天：所在段落少一天（只剩這天就移除），後面的段落往前一天
+    function shiftSegmentsOnDelete(trip, idx) {
+      const segs = tripSegments(trip);
+      if (!segs.length) return;
+      const out = [];
+      segs.forEach(s => {
+        if (s.endDay < idx) out.push(s);
+        else if (s.startDay > idx) out.push({ ...s, startDay: s.startDay - 1, endDay: s.endDay - 1 });
+        else if (s.endDay > s.startDay) out.push({ ...s, endDay: s.endDay - 1 });
+      });
+      setTripSegments(trip, out);
+    }
+    // 天數選單：從這天開始新段落（在某段中間就把那段切開）
+    function startSegmentHere() {
+      const trip = getActiveTrip();
+      if (!canEditSegments(trip)) return;
+      const di = appState.activeDayIndex || 0;
+      const en = window.TG_LANG === "en";
+      const name = prompt(en ? "Section name (e.g. Tokyo, Kansai)" : "段落名稱（例如：東京、關西）", "");
+      if (name == null) return;
+      if (!String(name).trim()) { showToast(en ? "Give the section a name" : "要幫段落取個名字"); return; }
+      const segs = tripSegments(trip).map(s => ({ ...s }));
+      const n = trip.days.length;
+      const inSeg = segs.find(s => di > s.startDay && di <= s.endDay);
+      let end;
+      if (inSeg) { end = inSeg.endDay; inSeg.endDay = di - 1; }
+      else { const next = segs.find(s => s.startDay > di); end = next ? next.startDay - 1 : n - 1; }
+      segs.push({ id: "seg_" + Date.now().toString(36), title: name, startDay: di, endDay: end });
+      setTripSegments(trip, segs);
+      saveAppState(); debouncedSyncToCloud();
+      renderAll();
+      showToast(en ? `Section added: Day ${di + 1} to Day ${end + 1}` : `已新增段落：第 ${di + 1} 天到第 ${end + 1} 天`);
+    }
+    function renameSegmentHere() {
+      const trip = getActiveTrip();
+      const s = segmentOfDay(trip, appState.activeDayIndex || 0);
+      if (!s || !canEditSegments(trip)) return;
+      const en = window.TG_LANG === "en";
+      const name = prompt(en ? "Section name" : "段落名稱", s.title);
+      if (name == null || !String(name).trim()) return;
+      s.title = name;
+      setTripSegments(trip, trip.segments);
+      saveAppState(); debouncedSyncToCloud();
+      renderAll();
+    }
+    function removeSegmentHere() {
+      const trip = getActiveTrip();
+      const s = segmentOfDay(trip, appState.activeDayIndex || 0);
+      if (!s || !canEditSegments(trip)) return;
+      const en = window.TG_LANG === "en";
+      if (!confirm(en ? `Remove the section "${s.title}"? The days and plans stay.` : `移除段落「${s.title}」？天數和行程都會保留。`)) return;
+      setTripSegments(trip, tripSegments(trip).filter(x => x.id !== s.id));
+      saveAppState(); debouncedSyncToCloud();
       renderAll();
     }
 
@@ -6396,7 +6667,17 @@
       const nums = spotNumbers(day.items);              // 編號只算景點，交通細條不算
       if (isTimetableCompactMode) container.insertAdjacentHTML("beforeend", `<button type="button" class="pill-btn tt-share" onclick="openDayListShare()">${ic("upload")} 分享成卡片</button>`);
 
+      // 兩張行程卡之間還沒有交通：放一個低調的「＋ 交通」（2026-12，景點先決定、交通之後再補）
+      const canAddGap = !isTimetableCompactMode && !appState.travelLockMode;
+      let gapPrev = null;
       day.items.forEach((item, idx) => {
+        if (canAddGap && item.status !== "cancelled") {
+          if (isConnectorItem(item)) gapPrev = null;
+          else {
+            if (gapPrev) container.insertAdjacentHTML("beforeend", transitGapHtml(gapPrev, item));
+            gapPrev = item;
+          }
+        }
         const card = document.createElement("div");
         card.id = `card_${item.id}`;
         // 交通細條（精簡模式維持一行一個）
@@ -6570,6 +6851,50 @@
       }
       lastStampedCardId = null;
       requestAnimationFrame(updateMobileScrollFocusCard);
+    }
+
+    function transitGapHtml(a, b) {
+      const en = window.TG_LANG === "en";
+      const nm = it => escapeHtml(String(it.title || "").slice(0, 24));
+      const aria = en ? `Add transport between ${nm(a)} and ${nm(b)}` : `在「${nm(a)}」和「${nm(b)}」之間新增交通`;
+      return `<div class="tl-gap"><button type="button" class="tl-gap-btn" aria-label="${aria}" onclick="openTransitBetween('${a.id}','${b.id}')">${ic("train")}<span>＋ ${en ? "Transport" : "交通"}</span></button></div>`;
+    }
+    // 打開新增表單：類型＝交通，時間從上一個行程結束到下一個開始，時區接上一個行程的抵達地
+    function openTransitBetween(prevId, nextId) {
+      const trip = getActiveTrip();
+      const day = getActiveDay();
+      const a = day && day.items.find(x => x.id === prevId), b = day && day.items.find(x => x.id === nextId);
+      if (!a || !b) return;
+      openItemModal();
+      if (editingItemId !== null) return;
+      document.getElementById("fType").value = "transit";
+      onTypeChange();
+      const toMin = s => (/^\d{1,2}:\d{2}$/.test(String(s || "")) ? hhmmToMinutes(s) : NaN);
+      const toHHMM = m => `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
+      let s = toMin(a.endTime || a.startTime);
+      if (!isFinite(s)) s = 9 * 60;
+      let e = toMin(b.startTime);
+      if (!isFinite(e) || e <= s) e = s + 30;
+      const [sh, sm] = toHHMM(s).split(":"), [eh, em] = toHHMM(e).split(":");
+      document.getElementById("fStartHour").value = sh;
+      setMinuteSelect("fStartMin", sm);
+      document.getElementById("fEndHour").value = eh;
+      setMinuteSelect("fEndMin", em);
+      document.getElementById("fEndDayOffset").value = "0";
+      const home = (trip && trip.homeTz) || "Asia/Taipei";
+      setTzSelectValue(document.getElementById("fStartTz"), a.endTz || a.startTz || home);
+      setTzSelectValue(document.getElementById("fEndTz"), b.startTz || a.endTz || a.startTz || home);
+      updateTzHint();
+      // 提示上一個、下一個行程是哪裡（只放在提示文字，不直接填進車站欄位）
+      const leg = document.querySelector("#transitLegsContainer .leg-item");
+      const short = t => { const x = String(t || "").trim(); return x.length > 12 ? x.slice(0, 12) + "…" : x; };
+      const en = window.TG_LANG === "en";
+      if (leg) {
+        const f = leg.querySelector(".leg-from"), t = leg.querySelector(".leg-to");
+        if (f && a.title) f.placeholder = en ? `From (near ${short(a.title)})` : `上車站（${short(a.title)} 附近）`;
+        if (t && b.title) t.placeholder = en ? `To (near ${short(b.title)})` : `下車站（${short(b.title)} 附近）`;
+      }
+      track("transit_gap_add");
     }
 
     function toggleEmojiPopover(e, itemId) {
@@ -7720,7 +8045,8 @@
       tmSyncEndMin();
       document.getElementById("tmBudgetInput").value = (trip.budget && trip.budget.amount) || "";
       document.getElementById("tmBudgetCur").value = (trip.budget && trip.budget.currency) || "NT$";
-      
+      renderTmSegments(trip);
+
 
       const listEl = document.getElementById("allTripsListContainer");
       listEl.innerHTML = appState.trips.map(t => `
@@ -7745,6 +8071,65 @@
       closeModalBackdrop("tripManagerModal");
     }
 
+    // 旅行管理：段落列表（儲存修改時才套用）
+    function renderTmSegments(trip) {
+      const box = document.getElementById("tmSegmentsBox");
+      if (!box) return;
+      const editable = !isTripCompanionView(trip);
+      box.style.display = editable ? "block" : "none";
+      box.dataset.editable = editable ? "1" : "";
+      document.getElementById("tmSegmentsList").innerHTML = editable ? tripSegments(trip).map(s => tmSegRowHtml(s, trip)).join("") : "";
+    }
+    function tmSegRowHtml(s, trip) {
+      const en = window.TG_LANG === "en";
+      const opts = sel => trip.days.map((_, i) => `<option value="${i}"${i === sel ? " selected" : ""}>${trip.startDate ? getDayFormattedDateString(trip.startDate, i).split(" ")[0] + " " : ""}${en ? `D${i + 1}` : `第${i + 1}天`}</option>`).join("");
+      return `<div class="tm-seg-row" data-id="${escapeHtml(s.id)}">
+        <div style="display:flex; gap:6px;">
+          <input type="text" class="form-input tm-seg-title" maxlength="20" placeholder="${en ? "Section name" : "段落名稱"}" value="${escapeHtml(s.title || "")}" aria-label="${en ? "Section name" : "段落名稱"}" />
+          <button type="button" class="mini-btn delete-btn" style="flex:none;" onclick="this.closest('.tm-seg-row').remove()">${en ? "Remove" : "移除"}</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
+          <select class="form-select tm-seg-start" aria-label="${en ? "Starts on" : "從哪一天"}">${opts(s.startDay)}</select>
+          <span style="color:var(--sub); flex:none;">～</span>
+          <select class="form-select tm-seg-end" aria-label="${en ? "Ends on" : "到哪一天"}">${opts(s.endDay)}</select>
+        </div>
+      </div>`;
+    }
+    function tmReadSegments() {
+      const box = document.getElementById("tmSegmentsBox");
+      if (!box || !box.dataset.editable) return null;
+      return [...document.querySelectorAll("#tmSegmentsList .tm-seg-row")].map(r => ({
+        id: r.dataset.id,
+        title: r.querySelector(".tm-seg-title").value,
+        startDay: Number(r.querySelector(".tm-seg-start").value),
+        endDay: Number(r.querySelector(".tm-seg-end").value)
+      }));
+    }
+    function tmAddSegmentRow() {
+      const trip = getActiveTrip();
+      const rows = tmReadSegments() || [];
+      const lastEnd = rows.reduce((m, r) => Math.max(m, r.endDay), -1);
+      const n = trip.days.length;
+      if (lastEnd + 1 > n - 1) { showToast(window.TG_LANG === "en" ? "Sections already reach the last day. Shorten one first." : "段落已經排到最後一天了，先把前面的段落縮短"); return; }
+      const list = document.getElementById("tmSegmentsList");
+      list.insertAdjacentHTML("beforeend", tmSegRowHtml({ id: "seg_" + Date.now().toString(36), title: "", startDay: lastEnd + 1, endDay: n - 1 }, trip));
+      const inp = list.lastElementChild && list.lastElementChild.querySelector(".tm-seg-title");
+      if (inp) inp.focus();
+    }
+    // 檢查段落：要有名字、開始不晚於結束、不重疊。有問題回傳提示文字
+    function tmSegmentsProblem(rows) {
+      const en = window.TG_LANG === "en";
+      for (const r of rows) {
+        if (!String(r.title || "").trim()) return en ? "Each section needs a name." : "每個段落都要有名字。";
+        if (r.startDay > r.endDay) return en ? `"${r.title}" ends before it starts.` : `段落「${r.title}」的結束日早於開始日。`;
+      }
+      const s = [...rows].sort((a, b) => a.startDay - b.startDay);
+      for (let i = 1; i < s.length; i++) {
+        if (s[i].startDay <= s[i - 1].endDay) return en ? `"${s[i - 1].title}" and "${s[i].title}" overlap.` : `段落「${s[i - 1].title}」和「${s[i].title}」的日期重疊了，請調整。`;
+      }
+      return "";
+    }
+
     function switchActiveTripFromModal(tripId) {
       appState.activeTripId = tripId;
       appState.activeDayIndex = 0;
@@ -7756,6 +8141,9 @@
 
     function saveCurrentTripMeta() {
       const trip = getActiveTrip();
+      const segRows = tmReadSegments();
+      const segProblem = segRows ? tmSegmentsProblem(segRows) : "";
+      if (segProblem) { alert(segProblem); return; }
       trip.title = document.getElementById("tmTitleInput").value.trim() || "未命名旅行";
       trip.startDate = document.getElementById("tmStartDateInput").value;
       const bAmt = Math.max(0, Number(document.getElementById("tmBudgetInput").value) || 0);
@@ -7775,11 +8163,13 @@
           const msg = filled
             ? `回程日期提前，會刪掉最後 ${cut.length} 天，其中 ${filled} 天已經有行程。確定要刪除嗎？`
             : `回程日期提前，會刪掉最後 ${cut.length} 天（都是空的）。確定嗎？`;
-          if (!confirm(msg)) return;
+          const hit = (segRows || tripSegments(trip)).filter(s => s.endDay >= want).map(s => s.startDay >= want ? `「${s.title}」（整段移除）` : `「${s.title}」（變短）`);
+          if (!confirm(msg + (hit.length ? `\n會影響段落：${hit.join("、")}` : ""))) return;
           trip.days.splice(want);
           if (appState.activeDayIndex >= want) appState.activeDayIndex = want - 1;
         }
       }
+      setTripSegments(trip, segRows || tripSegments(trip));
       saveAppState(); debouncedSyncToCloud();
       closeTripManager();
       renderAll();
@@ -11415,6 +11805,7 @@
         <div class="form-card">
           <div style="font-size:16px; font-weight:900; margin-bottom:10px; display:flex; align-items:center; gap:6px;">${ic("wallet")} 記帳與支出總覽</div>
           ${renderBudgetOverviewHtml(trip, itemBreakdownRows)}
+          ${segmentSpendHtml(trip, itemBreakdownRows)}
           ${summaryCardsHtml}
           <div style="margin-top:12px;">${detailRowsHtml}</div>
         </div>
@@ -11467,6 +11858,47 @@
       if (n) trip.budget = { amount: n, currency: cur }; else delete trip.budget;
       saveAppState(); debouncedSyncToCloud();
       renderBudgetAndChecklist();
+    }
+
+    // 各段花費（批次 A，A-4：只要有記帳就顯示，不必先設總預算）
+    // 幣別：有總預算用預算幣別，否則用記帳最多的幣別；其他幣別依今天匯率換算，抓不到匯率的另外註明
+    function segmentSpendHtml(trip, rows) {
+      const segs = tripSegments(trip);
+      if (!segs.length || !rows.length) return "";
+      const en = window.TG_LANG === "en";
+      let cur = trip.budget && trip.budget.amount ? (trip.budget.currency || "NT$") : "";
+      if (!cur) {
+        const cnt = {};
+        rows.forEach(r => { cnt[r.cur] = (cnt[r.cur] || 0) + 1; });
+        cur = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || "NT$";
+      }
+      const rates = getFxRates();
+      const sums = segs.map(() => 0);
+      let other = 0, skipped = false;
+      rows.forEach(r => {
+        const v = fxConvert(r.sum, r.cur, cur, rates);
+        if (v === null) { skipped = true; return; }
+        const s = segmentOfDay(trip, r.dayNum - 1);
+        const i = s ? segs.indexOf(s) : -1;
+        if (i >= 0) sums[i] += v; else other += v;
+      });
+      const list = segs.map((s, i) => ({ name: s.title, sub: en ? `Day ${s.startDay + 1}–${s.endDay + 1}` : `第 ${s.startDay + 1}～${s.endDay + 1} 天`, v: sums[i] }));
+      if (other > 0) list.push({ name: en ? "Other days" : "其他天", sub: en ? "Not in a section" : "不在段落裡", v: other });
+      const max = Math.max(1, ...list.map(x => x.v));
+      return `
+        <div style="border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin-bottom:10px; background:var(--card);">
+          <div style="font-size:12.5px; font-weight:800; margin-bottom:8px;">${en ? "Spending by section" : "各段花費"}</div>
+          ${list.map(x => `
+            <div style="display:flex; align-items:center; gap:10px; padding:5px 0;">
+              <div style="width:30%; min-width:0; flex:none;">
+                <div style="font-size:13px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(x.name)}</div>
+                <div style="font-size:10.5px; color:var(--sub);">${x.sub}</div>
+              </div>
+              <div style="flex:1; height:8px; border-radius:4px; background:var(--border); overflow:hidden;"><div style="height:100%; width:${(x.v / max * 100).toFixed(1)}%; background:var(--ink); opacity:.82;"></div></div>
+              <b style="font-family:var(--mono); font-size:12.5px; flex:none;">${fmtMoney(cur, x.v)}</b>
+            </div>`).join("")}
+          ${skipped ? `<div style="font-size:11px; color:var(--sub); margin-top:6px;">${en ? "Some currencies aren't included yet (needs the internet for exchange rates)." : "有些幣別還沒算進去（需要網路抓匯率）。"}</div>` : ""}
+        </div>`;
     }
 
     function renderBudgetOverviewHtml(trip, rows) {
@@ -13254,8 +13686,7 @@ function initSupabaseClient() {
       requestAnimationFrame(() => {
         const bar = document.getElementById("dayPillsBar");
         if (!bar) return;
-        const pills = bar.querySelectorAll(".day-pill");
-        const targetPill = pills[appState.activeDayIndex];
+        const targetPill = bar.querySelector(`.day-pill[data-day="${appState.activeDayIndex}"]`);
         if (targetPill) {
           bar.scrollTo({ left: targetPill.offsetLeft, behavior: "smooth" });
         }
@@ -14950,7 +15381,8 @@ function initSupabaseClient() {
         let line1 = "", line2 = "", target = null;
         if (current) line1 = `進行中：${current.item.title} · 還剩 ${formatCountdownSpan(current.end - now)}`;
         if (next) {
-          const rel = next.dayIdx === todayIdx ? "" : (next.dayIdx === todayIdx + 1 ? "明天 " : `第 ${next.dayIdx + 1} 天 `);
+          const en = window.TG_LANG === "en";
+          const rel = next.dayIdx === todayIdx ? "" : (next.dayIdx === todayIdx + 1 ? (en ? "tomorrow " : "明天 ") : (en ? `Day ${next.dayIdx + 1} ` : `第 ${next.dayIdx + 1} 天 `));
           line2 = `下一個：${next.item.title} · ${formatCountdownSpan(next.start - now)}後（${rel}${next.item.startTime || "09:00"}）`;
           target = { dayIdx: next.dayIdx, itemId: next.item.id };
         } else {
@@ -16165,19 +16597,6 @@ function initSupabaseClient() {
         else alert("暫時抓不到位置，到空曠一點的地方再試一次。");
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
-    // 暫時開放（2026-12-06，下個階段收回）：起飛後 48 小時內不檢查定位蓋出境章。資料裡記 late: true，畫面上不顯示，之後收回時可以找出來
-    function stampFlightLate(itemId) {
-      const item = findActiveDayItem(itemId);
-      if (!item) return;
-      item.stamps = item.stamps || {};
-      if (item.stamps.dep) return openStampViewer(item, "dep");
-      const code = stampAirportFor(item, "dep");
-      if (!code) return;
-      item.stamps.dep = { iata: code, kind: "dep", t: Date.now(), seed: `${item.id}|dep|${Date.now()}`, late: true };
-      saveAppState(); debouncedSyncToCloud(); renderAll();
-      openStampViewer(item, "dep", true);
-      tapeAfterStamp(item, "dep");
-    }
     function openStampViewer(item, kind, fresh) {
       const st = item.stamps && item.stamps[kind];
       if (!st) return;
@@ -16210,11 +16629,6 @@ function initSupabaseClient() {
         // 起飛前後只出現「出境章」；過了抵達時間才出現「入境章」，一次只有一顆
         // 2026-12：用絕對時間判斷（以前拿台北的鐘面時間去比洛杉磯的抵達時間，人還在桃園就只剩「蓋章 LAX」）
         const span = itemAbsSpan(getActiveTrip(), appState.activeDayIndex || 0, item), now = Date.now();
-        // 暫時開放（2026-12-06，創辦人修 bug 用，下個階段收回）：出境章沒蓋到、已經起飛，48 小時內可以不檢查定位直接蓋，蓋完一樣可以錄卡帶
-        if (kind === "dep" && isFinite(span.start) && now > span.start && now <= span.start + 48 * 3600e3) {
-          parts.push(`<button type="button" class="card-chip stamp-chip" onclick="stampFlightLate('${item.id}')">${ic("stamp")}<span>蓋章 ${escapeHtml(code)}</span></button>`);
-          return;
-        }
         if (!isFinite(span.start)) { if (!isActiveDayToday()) return; }
         else if (now < span.start - 12 * 3600e3 || now > span.end + 24 * 3600e3) return;   // 起飛前 12 小時～落地後 24 小時
         const showArr = (isFinite(span.end) && now >= span.end - 30 * 60e3) || st.dep;

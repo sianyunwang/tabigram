@@ -27,7 +27,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=9e914579"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=8ebf47ea"><\/script>');
     })();
   </script>
   <script>
@@ -2047,6 +2047,23 @@
     .rp-train .tt-no { font: 800 12px var(--mono); color: var(--sub); width: 4.2em; text-align: right; flex: none; }
     .tt-share { width: 100%; justify-content: center; padding: 10px; margin-bottom: 10px; }
     .tl-gap { display: flex; margin: -6px 0 6px 18px; }
+    body.travel-locked #tripTabsBar { display: none; }
+    @media (max-width: 899px) {
+      body.head-compact #tripTabsBar,
+      body.head-compact #stickyWeatherCard .day-meta-bar,
+      body.head-compact #stickyWeatherCard .weather-strip,
+      body.head-compact #stickyWeatherCard .solar-meta { display: none; }
+    }
+    .past-note { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 79, 0, .08); color: var(--ink); font-size: 12.5px; font-weight: 700; line-height: 1.55; }
+    .budget-edit { border: 1.5px dashed var(--line, #D9D4CA); border-radius: 14px; padding: 10px; margin-bottom: 10px; display: grid; gap: 8px; }
+    .budget-edit .be-row { display: flex; gap: 8px; align-items: center; }
+    .budget-edit .be-row select { width: 96px; flex: none; }
+    .budget-edit .be-row input { flex: 1; min-width: 0; }
+    .budget-edit .be-row.end { justify-content: flex-end; }
+    .budget-edit .be-row.end small { margin-right: auto; color: var(--sub); font-size: 11.5px; }
+    .tl-overlap { display: flex; align-items: center; gap: 5px; margin: -4px 0 8px 18px; font-size: 12px; font-weight: 800; color: var(--accent, #FF4F00); }
+    .tl-overlap .ic { width: 13px; height: 13px; }
+    .tl-dragging .tl-overlap { display: none; }
     .tl-gap-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 11px; border: 1px dashed var(--border); border-radius: 999px; background: transparent; color: var(--sub); font: 700 12px var(--sans); cursor: pointer; opacity: .7; }
     .tl-gap-btn .ic { width: 13px; height: 13px; }
     .tl-gap-btn:hover, .tl-gap-btn:focus-visible { opacity: 1; color: var(--accent); border-color: var(--accent); }
@@ -3621,11 +3638,15 @@
             <label class="form-label">幣別</label>
             <select class="form-select" id="fCurrency">
               <option value="NT$">NT$</option>
-              <option value="¥">¥</option>
+              <option value="¥">JP¥ 日圓</option>
               <option value="US$">US$</option>
               <option value="€">€</option>
               <option value="₩">₩</option>
               <option value="HK$">HK$</option>
+              <option value="฿">฿ 泰銖</option>
+              <option value="S$">S$ 新幣</option>
+              <option value="£">£ 英鎊</option>
+              <option value="CN¥">CN¥ 人民幣</option>
             </select>
           </div>
           <div>
@@ -3716,7 +3737,7 @@
           </div>
           <label class="form-label" style="margin-top:8px;">總預算（選填）</label>
           <div style="display:flex; gap:8px;">
-            <select class="form-select" id="tmBudgetCur" style="width:96px; flex:none;"><option value="NT$">NT$</option><option value="¥">¥</option><option value="US$">US$</option><option value="€">€</option><option value="₩">₩</option><option value="HK$">HK$</option></select>
+            <select class="form-select" id="tmBudgetCur" style="width:96px; flex:none;"><option value="NT$">NT$</option><option value="¥">JP¥</option><option value="US$">US$</option><option value="€">€</option><option value="₩">₩</option><option value="HK$">HK$</option><option value="฿">฿</option><option value="S$">S$</option><option value="£">£</option><option value="CN¥">CN¥</option></select>
             <input type="number" class="form-input" id="tmBudgetInput" placeholder="不填就不顯示預算" inputmode="numeric" min="0" />
           </div>
           <div style="font-size:11.5px; color:var(--sub); margin-top:6px;">改回程日期會自動增減天數；要提前出發，也可以在行程頁按「＋ 加一天」。</div>
@@ -3779,9 +3800,10 @@
           </div>
         </div>
         <div id="ntSummary" style="font-size:13px; font-weight:800; margin-top:10px; color:var(--accent, #2B5B84);"></div>
+        <div id="ntPastNote" class="past-note" style="display:none;"></div>
         <label class="form-label" style="margin-top:10px;">總預算（選填）</label>
         <div style="display:flex; gap:8px;">
-          <select class="form-select" id="ntBudgetCur" style="width:96px; flex:none;"><option value="NT$">NT$</option><option value="¥">¥</option><option value="US$">US$</option><option value="€">€</option><option value="₩">₩</option><option value="HK$">HK$</option></select>
+          <select class="form-select" id="ntBudgetCur" style="width:96px; flex:none;"><option value="NT$">NT$</option><option value="¥">JP¥</option><option value="US$">US$</option><option value="€">€</option><option value="₩">₩</option><option value="HK$">HK$</option><option value="฿">฿</option><option value="S$">S$</option><option value="£">£</option><option value="CN¥">CN¥</option></select>
           <input type="number" class="form-input" id="ntBudgetInput" placeholder="例：60000" inputmode="numeric" min="0" />
         </div>
         <button class="pill-btn primary" style="width:100%; justify-content:center; padding:12px; margin-top:14px;" onclick="confirmNewTrip()">建立行程</button>
@@ -4318,13 +4340,14 @@
         <div style="display:flex; gap:8px;">
           <div style="flex:1; min-width:0;">
             <label class="form-label">出發日期</label>
-            <input type="date" class="form-input" id="onboardTripDateInput" onchange="const e=document.getElementById('onboardTripEndInput'); e.min=this.value; if(!e.value||e.value<this.value) e.value=this.value;" />
+            <input type="date" class="form-input" id="onboardTripDateInput" onchange="const e=document.getElementById('onboardTripEndInput'); e.min=this.value; if(!e.value||e.value<this.value) e.value=this.value; showPastTripNote('obPastNote', e.value);" />
           </div>
           <div style="flex:1; min-width:0;">
             <label class="form-label">回程日期</label>
-            <input type="date" class="form-input" id="onboardTripEndInput" />
+            <input type="date" class="form-input" id="onboardTripEndInput" onchange="showPastTripNote('obPastNote', this.value)" />
           </div>
         </div>
+        <div id="obPastNote" class="past-note" style="display:none;"></div>
         <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:11px; margin-top:10px;" onclick="completeOnboardingCreateTrip()">建立旅程</button>
       </div>
 
@@ -4691,7 +4714,9 @@
       .flatMap((rule, ri) => rule.keys.map(k => ({ key: k.toLowerCase(), color: rule.color, ri })))
       .sort((a, b) => (b.key.length - a.key.length) || (a.ri - b.ri));
 
-    const FX_CODE = { "NT$": "TWD", "¥": "JPY", "US$": "USD", "€": "EUR", "₩": "KRW", "HK$": "HKD" };
+    const FX_CODE = { "NT$": "TWD", "¥": "JPY", "US$": "USD", "€": "EUR", "₩": "KRW", "HK$": "HKD", "฿": "THB", "S$": "SGD", "£": "GBP", "CN¥": "CNY" };
+    // 選單上的寫法：「¥」是日圓（舊資料都存「¥」，只改顯示），人民幣另外叫 CN¥
+    const CUR_LABEL = { "¥": "JP¥" };
     const TIMEZONES = [
       { id: "Asia/Taipei", label: "Asia/Taipei (UTC+8 台灣)" },
       { id: "Asia/Tokyo", label: "Asia/Tokyo (UTC+9 日本)" },
@@ -5580,6 +5605,9 @@
         "Asia/Taipei": { lat: 25.0478, lng: 121.5170 },
         "Asia/Tokyo": { lat: 35.6812, lng: 139.7671 },
         "Asia/Seoul": { lat: 37.5665, lng: 126.9780 },
+        "Asia/Hong_Kong": { lat: 22.3193, lng: 114.1694 },
+        "Asia/Singapore": { lat: 1.2903, lng: 103.8520 },
+        "Asia/Bangkok": { lat: 13.7563, lng: 100.5018 },
         "Pacific/Honolulu": { lat: 21.3069, lng: -157.8583 },
         "America/Los_Angeles": { lat: 34.0522, lng: -118.2437 },
         "America/New_York": { lat: 40.7128, lng: -74.0060 },
@@ -5590,6 +5618,51 @@
     }
 
     // 回傳座標＋地名（地名顯示在天氣旁，讓人知道是哪裡的天氣）
+    // 天氣欄的地名：依座標找最近的城市（以前直接用行程標題，會出現「一蘭拉麵 新宿店」這種店名；2026-12）
+    // [中文, 英文, 緯度, 經度]；80 公里內找不到就不顯示地名
+    const WEATHER_CITIES = [
+      ["台北", "Taipei", 25.04, 121.56], ["新北", "New Taipei", 25.01, 121.46], ["淡水", "Tamsui", 25.17, 121.44], ["九份", "Jiufen", 25.11, 121.84],
+      ["基隆", "Keelung", 25.13, 121.74], ["桃園", "Taoyuan", 24.99, 121.30], ["新竹", "Hsinchu", 24.80, 120.97], ["苗栗", "Miaoli", 24.56, 120.82],
+      ["台中", "Taichung", 24.15, 120.67], ["彰化", "Changhua", 24.08, 120.54], ["南投", "Nantou", 23.91, 120.68], ["日月潭", "Sun Moon Lake", 23.86, 120.92],
+      ["嘉義", "Chiayi", 23.48, 120.45], ["阿里山", "Alishan", 23.51, 120.80], ["台南", "Tainan", 22.99, 120.21], ["高雄", "Kaohsiung", 22.63, 120.30],
+      ["屏東", "Pingtung", 22.67, 120.49], ["墾丁", "Kenting", 21.95, 120.80], ["宜蘭", "Yilan", 24.75, 121.75], ["花蓮", "Hualien", 23.99, 121.60],
+      ["台東", "Taitung", 22.76, 121.14], ["澎湖", "Penghu", 23.57, 119.58], ["金門", "Kinmen", 24.44, 118.32], ["馬祖", "Matsu", 26.16, 119.95],
+      ["東京", "Tokyo", 35.68, 139.77], ["新宿", "Shinjuku", 35.69, 139.70], ["橫濱", "Yokohama", 35.44, 139.64], ["鎌倉", "Kamakura", 35.32, 139.55],
+      ["成田", "Narita", 35.78, 140.32], ["千葉", "Chiba", 35.61, 140.12], ["埼玉", "Saitama", 35.86, 139.65], ["箱根", "Hakone", 35.23, 139.11],
+      ["河口湖", "Kawaguchiko", 35.50, 138.76], ["日光", "Nikko", 36.75, 139.60], ["輕井澤", "Karuizawa", 36.35, 138.60], ["靜岡", "Shizuoka", 34.98, 138.38],
+      ["名古屋", "Nagoya", 35.17, 136.88], ["高山", "Takayama", 36.14, 137.25], ["金澤", "Kanazawa", 36.56, 136.66], ["富山", "Toyama", 36.70, 137.21],
+      ["京都", "Kyoto", 35.01, 135.77], ["大阪", "Osaka", 34.69, 135.50], ["神戶", "Kobe", 34.69, 135.20], ["奈良", "Nara", 34.69, 135.83],
+      ["和歌山", "Wakayama", 34.23, 135.17], ["姬路", "Himeji", 34.83, 134.69], ["岡山", "Okayama", 34.66, 133.92], ["廣島", "Hiroshima", 34.39, 132.46],
+      ["高松", "Takamatsu", 34.34, 134.05], ["松山（愛媛）", "Matsuyama", 33.84, 132.77], ["福岡", "Fukuoka", 33.59, 130.40], ["北九州", "Kitakyushu", 33.88, 130.88],
+      ["長崎", "Nagasaki", 32.75, 129.88], ["熊本", "Kumamoto", 32.80, 130.71], ["別府", "Beppu", 33.28, 131.49], ["由布院", "Yufuin", 33.26, 131.36],
+      ["鹿兒島", "Kagoshima", 31.60, 130.56], ["仙台", "Sendai", 38.27, 140.87], ["青森", "Aomori", 40.82, 140.74], ["札幌", "Sapporo", 43.06, 141.35],
+      ["小樽", "Otaru", 43.19, 141.00], ["函館", "Hakodate", 41.77, 140.73], ["旭川", "Asahikawa", 43.77, 142.36], ["富良野", "Furano", 43.34, 142.38],
+      ["那霸", "Naha", 26.21, 127.68], ["恩納", "Onna", 26.50, 127.85], ["石垣島", "Ishigaki", 24.34, 124.16], ["宮古島", "Miyakojima", 24.81, 125.28],
+      ["首爾", "Seoul", 37.57, 126.98], ["仁川", "Incheon", 37.46, 126.71], ["水原", "Suwon", 37.26, 127.03], ["春川", "Chuncheon", 37.88, 127.73],
+      ["江陵", "Gangneung", 37.75, 128.88], ["束草", "Sokcho", 38.21, 128.59], ["大邱", "Daegu", 35.87, 128.60], ["慶州", "Gyeongju", 35.86, 129.22],
+      ["釜山", "Busan", 35.18, 129.08], ["全州", "Jeonju", 35.82, 127.15], ["濟州", "Jeju", 33.50, 126.53], ["西歸浦", "Seogwipo", 33.25, 126.56],
+      ["香港", "Hong Kong", 22.32, 114.17], ["澳門", "Macau", 22.20, 113.55], ["上海", "Shanghai", 31.23, 121.47], ["北京", "Beijing", 39.90, 116.40],
+      ["廈門", "Xiamen", 24.48, 118.09], ["新加坡", "Singapore", 1.29, 103.85], ["吉隆坡", "Kuala Lumpur", 3.14, 101.69], ["檳城", "Penang", 5.41, 100.33],
+      ["曼谷", "Bangkok", 13.75, 100.50], ["芭達雅", "Pattaya", 12.93, 100.88], ["清邁", "Chiang Mai", 18.79, 98.98], ["普吉島", "Phuket", 7.88, 98.39],
+      ["河內", "Hanoi", 21.03, 105.85], ["峴港", "Da Nang", 16.05, 108.21], ["胡志明市", "Ho Chi Minh City", 10.78, 106.70], ["馬尼拉", "Manila", 14.60, 120.98],
+      ["宿霧", "Cebu", 10.32, 123.89], ["峇里島", "Bali", -8.65, 115.22], ["檀香山", "Honolulu", 21.31, -157.86], ["洛杉磯", "Los Angeles", 34.05, -118.24],
+      ["舊金山", "San Francisco", 37.77, -122.42], ["紐約", "New York", 40.71, -74.01], ["倫敦", "London", 51.51, -0.13], ["巴黎", "Paris", 48.86, 2.35],
+    ];
+    function weatherCityFor(c) {
+      if (!c || !isFinite(c.lat) || !isFinite(c.lng)) return "";
+      const r = Math.PI / 180;
+      let best = null;
+      WEATHER_CITIES.forEach(([zh, en, a, b]) => {
+        const m = 6371 * Math.hypot((b - c.lng) * r * Math.cos((a + c.lat) * r / 2), (a - c.lat) * r);
+        if (m < 80 && (!best || m < best.m)) best = { zh, en, m };
+      });
+      if (!best) return "";
+      return window.TG_LANG === "en" ? best.en : best.zh.replace(/（.*）/, "");
+    }
+    // 自動判斷的天氣地名（手動填的城市另外處理）：用座標換成城市名；舊資料只存了字（可能是店名），等下次更新天氣前先不顯示
+    function autoWeatherPlace(day) {
+      return day.weatherCoord ? weatherCityFor(day.weatherCoord) : "";
+    }
     function detectDayTargetCoord(day, trip) {
       const withLabel = (c, label) => ({ lat: c.lat, lng: c.lng, label: String(label || "").trim() });
       for (const item of day.items) {
@@ -5615,7 +5688,12 @@
         const sb = lookupStationCoordSync(item.subtitle);
         if (sb) return withLabel(sb, item.subtitle);
       }
-      const tz = (day.items[0] && day.items[0].startTz) || trip.homeTz || "Asia/Taipei";
+      const tz = (day.items[0] && day.items[0].startTz) || (trip.days.indexOf(day) >= 0 ? guessDayTz(trip, trip.days.indexOf(day)) : "") || trip.homeTz || "Asia/Taipei";
+      // 還沒有行程：想去清單裡同一個時區的地點比首都準（例如京都不要用東京的天氣）
+      if (!day.items.length) {
+        const w = (trip.wishlist || []).find(x => isFinite(x.lat) && isFinite(x.lng) && tzFromCoord(x.lat, x.lng) === tz);
+        if (w) return withLabel({ lat: +w.lat, lng: +w.lng }, w.title);
+      }
       const d = getDefaultCoordForTz(tz);
       const known = d !== getDefaultCoordForTz("__none__") || tz === "Asia/Taipei";
       return withLabel(d, tzDisplayName(known ? tz : "Asia/Taipei").split(/[、（]/)[0]);
@@ -5624,7 +5702,7 @@
     function weatherBadgeText(day) {
       const w = day.weatherText || "";
       if (!w) return "載入氣象中…";
-      const place = (day.location && day.location.trim()) || day.weatherPlace || "";
+      const place = (day.location && day.location.trim()) || autoWeatherPlace(day);
       if (!place) return w;
       const m = w.match(/^(\S+)\s+\S+\s+(.+)$/);   // 「☀️ 晴朗 19°C / 9°C」→ 圖示＋溫度
       const short = place.length > 8 ? place.slice(0, 8) + "…" : place;
@@ -5681,8 +5759,10 @@
       }
       if (!coord) {
         coord = detectDayTargetCoord(day, trip);
-        day.weatherPlace = coord.label || "";
+        day.weatherCoord = { lat: +(+coord.lat).toFixed(3), lng: +(+coord.lng).toFixed(3) };
+        day.weatherPlace = weatherCityFor(coord);
       } else {
+        delete day.weatherCoord;
         day.weatherPlace = "";
       }
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${coord.lat}&longitude=${coord.lng}&daily=weathercode,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1`;
@@ -5943,6 +6023,8 @@
         adminMenuBtn.style.display = (tripForMenu && tripForMenu.shareCode) ? "block" : "none";
       }
 
+      // 旅途中鎖定：用不到切換旅程，上方的旅程列表收起來，畫面多留給行程（2026-12）
+      document.body.classList.toggle("travel-locked", !!appState.travelLockMode);
       const tmBtn = document.getElementById("travelModeBtn");
       if (tmBtn) {
         const locked = !!appState.travelLockMode;
@@ -6134,7 +6216,8 @@
 
       const wb = document.getElementById("weatherBadge");
       if (!wb.classList.contains("loading")) wb.innerHTML = weatherBadgeHTML(weatherBadgeText(day)) + `<span class="wb-refresh" aria-hidden="true">${ic("refresh")}</span>`;
-      wb.title = (((day.location && day.location.trim()) || day.weatherPlace) ? `${(day.location && day.location.trim()) || day.weatherPlace} 的天氣${!day.location ? "（依行程地點自動判斷）" : ""}。` : "") + "點一下更新";
+      { const pl = (day.location && day.location.trim()) || autoWeatherPlace(day), en = window.TG_LANG === "en";
+        wb.title = (pl ? (en ? `Weather in ${pl}${!day.location ? " (picked from your plans)" : ""}. ` : `${pl} 的天氣${!day.location ? "（依行程地點自動判斷）" : ""}。`) : "") + (en ? "Tap to refresh" : "點一下更新"); }
       // 手動填過城市就顯示輸入框（看得到、改得到）；沒填就收起來
       const cityWrap = document.querySelector(".day-city-wrap");
       if (cityWrap && !cityWrap.contains(document.activeElement)) toggleCityEdit(!!(day.location && day.location.trim()));
@@ -6985,8 +7068,19 @@
 
       // 兩張行程卡之間還沒有交通：放一個低調的「＋ 交通」（2026-12，景點先決定、交通之後再補）
       const canAddGap = !isTimetableCompactMode && !appState.travelLockMode;
-      let gapPrev = null;
+      let gapPrev = null, olPrev = null;
       ownItems.forEach((item, idx) => {
+        // 和上一張自己的卡片時間重疊：只提醒，不擋（2026-12 試用調查：航班和景點撞時間沒發現）
+        let overlap = 0;
+        if (!isTimetableCompactMode && item.status !== "cancelled") {
+          if (olPrev && olPrev.startTime && olPrev.endTime && item.startTime) {
+            const a = itemAbsSpan(trip, tlDayIdx, olPrev), b = itemAbsSpan(trip, tlDayIdx, item);
+            overlap = Math.round((a.end - b.start) / 60000);
+            if (!isFinite(overlap)) overlap = 0;
+            if (overlap >= 5) container.insertAdjacentHTML("beforeend", `<div class="tl-overlap" role="note">${ic("clock")}<span>${overlap >= 60 ? `和上一個行程時間重疊 ${Math.floor(overlap / 60)} 小時${overlap % 60 ? ` ${overlap % 60} 分` : ""}` : `和上一個行程時間重疊 ${overlap} 分`}</span></div>`);
+          }
+          olPrev = item;
+        }
         // 開始時間比這張早的共享卡片先放
         if (shIdx < shared.length) {
           const os = itemAbsSpan(trip, tlDayIdx, item).start;
@@ -6995,7 +7089,7 @@
         if (canAddGap && item.status !== "cancelled") {
           if (isConnectorItem(item)) gapPrev = null;
           else {
-            if (gapPrev) container.insertAdjacentHTML("beforeend", transitGapHtml(gapPrev, item));
+            if (gapPrev && overlap < 5) container.insertAdjacentHTML("beforeend", transitGapHtml(gapPrev, item));
             gapPrev = item;
           }
         }
@@ -7137,7 +7231,7 @@
 
             <div class="quick-expense-drawer" id="expDrawer_${item.id}">
               <input type="text" class="form-input" id="expName_${item.id}" placeholder="消費品項" style="flex:1.3; min-width:110px; padding:7px 10px; font-size:13px;" />
-              <select class="form-select" id="expCur_${item.id}" aria-label="幣別" style="flex:none; width:auto; min-width:64px; padding:7px 8px; font-size:13px;">${EXP_CURRENCIES.map(c => `<option value="${c}"${c === defaultExpCur(item) ? " selected" : ""}>${c}</option>`).join("")}</select>
+              <select class="form-select" id="expCur_${item.id}" aria-label="幣別" style="flex:none; width:auto; min-width:64px; padding:7px 8px; font-size:13px;">${EXP_CURRENCIES.map(c => `<option value="${c}"${c === defaultExpCur(item) ? " selected" : ""}>${CUR_LABEL[c] || c}</option>`).join("")}</select>
               <input type="number" class="form-input" id="expAmt_${item.id}" placeholder="金額" inputmode="decimal" style="flex:0.8; min-width:80px; padding:7px 10px; font-size:13px;" />
               <button type="button" class="mini-btn" style="background:var(--ink); color:#fff;" onclick="saveInlineExtraExpense('${item.id}')">入帳</button>
             </div>
@@ -7659,7 +7753,7 @@
     }
 
     // 2026-12：每筆額外消費可以有自己的幣別（例如在台灣排的行程、到日本現場用日幣付）。舊資料沒有 currency 就跟著行程幣別
-    const EXP_CURRENCIES = ["NT$", "¥", "US$", "€", "₩", "HK$"];
+    const EXP_CURRENCIES = ["NT$", "¥", "US$", "€", "₩", "HK$", "฿", "S$", "£", "CN¥"];
     function expCur(item, ex) { return (ex && ex.currency) || item.currency || "NT$"; }
     function itemMoneyByCur(item) {
       const out = {};
@@ -7798,6 +7892,17 @@
       t.className = "app-toast undo-toast"; t.setAttribute("role", "status");
       t.innerHTML = `<span>${escapeHtml(text)}</span><button type="button">${window.TG_LANG === "en" ? "Undo" : "復原"}</button>`;
       t.querySelector("button").onclick = e => { e.stopPropagation(); t.remove(); onUndo(); };
+      t.onclick = () => t.remove();
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), ms);
+    }
+    // 有一個動作按鈕的提示（例如：要改成東京時間嗎？）
+    function showActionToast(text, label, onAct, ms = 10000) {
+      document.querySelectorAll(".app-toast").forEach(el => el.remove());
+      const t = document.createElement("div");
+      t.className = "app-toast undo-toast"; t.setAttribute("role", "status");
+      t.innerHTML = `<span>${escapeHtml(text)}</span><button type="button">${escapeHtml(label)}</button>`;
+      t.querySelector("button").onclick = e => { e.stopPropagation(); t.remove(); onAct(); };
       t.onclick = () => t.remove();
       document.body.appendChild(t);
       setTimeout(() => t.remove(), ms);
@@ -8150,7 +8255,7 @@
       const c = exp.currency || (document.getElementById("fCurrency") || {}).value || "NT$";
       row.innerHTML = `
         <input type="text" class="form-input modal-exp-name" placeholder="消費品項" value="${escapeHtml(exp.name || "")}" />
-        <select class="form-select modal-exp-cur" aria-label="幣別" style="width:auto; min-width:64px; flex:none;">${EXP_CURRENCIES.map(x => `<option value="${x}"${x === c ? " selected" : ""}>${x}</option>`).join("")}</select>
+        <select class="form-select modal-exp-cur" aria-label="幣別" style="width:auto; min-width:64px; flex:none;">${EXP_CURRENCIES.map(x => `<option value="${x}"${x === c ? " selected" : ""}>${CUR_LABEL[x] || x}</option>`).join("")}</select>
         <input type="number" class="form-input modal-exp-amt" placeholder="金額" value="${exp.amount !== undefined ? exp.amount : ""}" />
         <button type="button" class="mini-btn delete-btn" onclick="this.closest('.extra-exp-row').remove()">刪除</button>
       `;
@@ -8243,10 +8348,10 @@
           const its = (trip.days[di] && trip.days[di].items) || [];
           if (its.length) earlier = its[its.length - 1];
         }
-        const cityTz = day.location ? parseCsvTz(day.location) : null;
-        const inheritedTz = prevItem ? (prevItem.endTz || prevItem.startTz)
-          : (cityTz || (earlier && (earlier.endTz || earlier.startTz)) || trip.homeTz || "Asia/Taipei");
-        const inheritedCurrency = prevItem ? (prevItem.currency || "NT$") : (CSV_TZ_DEFAULT_CURRENCY[inheritedTz] || (earlier && earlier.currency) || "NT$");
+        const inheritedTz = (prevItem && (prevItem.endTz || prevItem.startTz)) || guessDayTz(trip, appState.activeDayIndex);
+        // 幣別跟著當地：到了東京就預設 ¥（前一張是從台灣付的機票也一樣）；在家鄉時區才沿用前一張的幣別
+        const localCur = inheritedTz !== (trip.homeTz || "Asia/Taipei") ? CSV_TZ_DEFAULT_CURRENCY[inheritedTz] : "";
+        const inheritedCurrency = localCur || (prevItem && prevItem.currency) || (earlier && earlier.currency) || "NT$";
 
         document.getElementById("fType").value = "spot";
         document.getElementById("fTitle").value = "";
@@ -8603,6 +8708,7 @@
         isPrivate,
         createdBy
       });
+      if (existingItem) delete payload.autoTz;   // 自己打開改過＝時區已經確認
 
       // 換天：表單上的「日期」選了別天，就把卡片搬過去
       const trip = getActiveTrip();
@@ -8659,8 +8765,32 @@
       refreshRealtimeWeather(false);
       geocodeImportedPlaces([payload]);
       debouncedSyncToCloud();
+      if (payload.type === "flight") setTimeout(() => offerAutoTzFix(trip, trip.days.indexOf(targetDay), payload), 900);
       connEnrichTried.delete(payload.id);
       enrichTransitLater(payload);   // 手動打的站名對得到車站資料：補上站牌、路線色
+    }
+
+    // 加了航班：之前從想去清單自動排進來、還沒手動改過的地方，時區如果跟抵達地不同，問要不要一起改（時間數字不變）
+    // 範圍：航班那天，到下一班航班之前
+    function offerAutoTzFix(trip, di, flight) {
+      const tz = flight && flight.endTz;
+      if (!tz || di < 0 || !trip || !Array.isArray(trip.days)) return;
+      const hits = [];
+      outer: for (let i = di; i < trip.days.length; i++) {
+        for (const it of ((trip.days[i] && trip.days[i].items) || [])) {
+          if (it === flight) continue;
+          if (i > di && it.type === "flight") break outer;
+          if (it.autoTz && it.startTz && it.startTz !== tz) hits.push({ i, it });
+        }
+      }
+      if (!hits.length) return;
+      const from = tzDisplayName(hits[0].it.startTz), to = tzDisplayName(tz);
+      showActionToast(`有 ${hits.length} 個從想去清單排進來的地方還是${from}時間，要改成${to}時間嗎？`, `改成${to}時間`, () => {
+        hits.forEach(({ it }) => { it.startTz = tz; it.endTz = tz; delete it.autoTz; });
+        [...new Set(hits.map(h => h.i))].forEach(i => sortDayItems(trip.days[i]));
+        saveAppState(); renderAll(); debouncedSyncToCloud();
+        showToast(`已改成${to}時間（時間數字不變）`);
+      }, 12000);
     }
 
     /*************************************************************************
@@ -8885,6 +9015,15 @@
       if (!st || !enEl.value) { out.textContent = ""; return; }
       const n = cdCalendarDaysBetween(st, enEl.value) + 1;
       out.textContent = n < 1 ? "回程日期不能早於出發日期" : (n === 1 ? "當天來回，共 1 天" : `共 ${n} 天 ${n - 1} 夜，會自動建好 ${n} 天`);
+      showPastTripNote("ntPastNote", enEl.value);
+    }
+    // 回程日期已經過了：加了行程就會收進「旅程回憶」（2026-12 試用調查：建立後馬上不見，以為壞掉）
+    function showPastTripNote(id, endStr) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const past = !!endStr && endStr < cdLocalDateStr();
+      el.style.display = past ? "block" : "none";
+      el.textContent = past ? "這些日期已經過了：加了行程之後，這趟會直接收進「旅程回憶」，適合補記去過的旅行。要規劃新的旅程，請改成之後的日期。" : "";
     }
 
     function confirmNewTrip() {
@@ -11854,7 +11993,7 @@
           ctx.fillStyle = "#78716C";
           ctx.font = "700 28px 'Noto Sans TC', sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText("於下方「相片與貼圖」新增相片", photoX + photoW / 2, photoY + photoH / 2);
+          ctx.fillText("點這裡放一張照片", photoX + photoW / 2, photoY + photoH / 2);
           ctx.textAlign = "left";
         }
         ctx.restore();
@@ -11939,6 +12078,9 @@
       ctx.textAlign = "right";
       ctx.font = "400 25px 'Dela Gothic One', 'TabigrAm Fill', sans-serif";
       ctx.fillText("TabigrAm", mainX + mainW, SZ.fy);
+      { const bw = ctx.measureText("TabigrAm").width;
+        ctx.font = "700 22px 'JetBrains Mono', monospace";
+        ctx.fillText(TG_SITE, mainX + mainW - bw - 18, SZ.fy); }
       ctx.textAlign = "left";
       ctx.globalAlpha = 1;
       ctx.restore();
@@ -12264,7 +12406,7 @@
       } else {
         const p = currentShareItem && (currentShareItem.photos || [])[selectedSharePhotoIndex];
         const img = p && await loadImageSafe(p.dataUrl);
-        if (!img) return showToast("先加一張照片");
+        if (!img) { if (currentShareItem) triggerQuickPhotoUpload(currentShareItem.id, true); else showToast("先加一張照片"); return; }   // 還沒有照片：點照片框直接選照片
         const g = mainPolaroidGeom || { w: 840, h: 1000, photo: [44, 44, 752, 790, 12], capY: 938, capSize: 66, r: 24 };
         spec = { kind, img, w: g.w, h: g.h, photo: g.photo, capY: g.capY, capSize: g.capSize, capMax: 30, r: g.r,
           adj: { ...mainPolaroidAdj }, caption: document.getElementById("sharePolaroidCaption").value || "", tape: null };
@@ -12330,6 +12472,14 @@
         g.fillStyle = "#191919";
         drawPolCaption(g, cap, s.w / 2, s.capY, s.photo[2], s.capSize);
       }
+    }
+    // 分享卡上的網址：朋友在限動看到，知道去哪裡找（2026-12 試用調查）
+    const TG_SITE = "tabigram.info";
+    function drawSiteUrl(g, x, y, color) {
+      g.save();
+      g.textAlign = "right"; g.fillStyle = color; g.font = "700 26px 'JetBrains Mono', monospace";
+      g.fillText(TG_SITE, x, y);
+      g.restore();
     }
     function polEdBindPointer(cv) {
       const pts = new Map();
@@ -12547,13 +12697,28 @@
     }
     function fmtMoney(cur, n) { return `${cur} ${Math.round(n).toLocaleString()}`; }
 
+    // 總預算：直接在預算卡片裡改（以前用瀏覽器內建的輸入框，LINE、IG 裡的瀏覽器可能跳不出來）
+    let budgetEditing = false;
     function openBudgetEditor() {
+      budgetEditing = true;
+      renderBudgetAndChecklist();
+      setTimeout(() => { const i = document.getElementById("bdAmt"); if (i) { i.focus(); i.select(); } }, 60);
+    }
+    function budgetEditorHtml(trip) {
+      const b = trip.budget || {};
+      const cur = b.currency || CSV_TZ_DEFAULT_CURRENCY[guessDayTz(trip, 0)] || "NT$";
+      return `<div class="budget-edit">
+        <div class="be-row"><select class="form-select" id="bdCur" aria-label="幣別">${EXP_CURRENCIES.map(c => `<option value="${c}"${c === cur ? " selected" : ""}>${CUR_LABEL[c] || c}</option>`).join("")}</select>
+        <input type="number" class="form-input" id="bdAmt" inputmode="numeric" min="0" placeholder="這趟旅行的總預算" value="${b.amount || ""}" onkeydown="if(event.key==='Enter')saveBudgetInline()"></div>
+        <div class="be-row end"><small>清空就是不設定預算</small><button type="button" class="mini-btn" onclick="budgetEditing=false;renderBudgetAndChecklist()">不改了</button><button type="button" class="pill-btn primary" onclick="saveBudgetInline()">儲存</button></div>
+      </div>`;
+    }
+    function saveBudgetInline() {
       const trip = getActiveTrip();
-      const cur = (trip.budget && trip.budget.currency) || "NT$";
-      const v = prompt(`這趟旅行的總預算（${cur}）\n要換幣別，請到「旅行管理」。清空就是不設定預算。`, (trip.budget && trip.budget.amount) || "");
-      if (v === null) return;
-      const n = Math.max(0, Number(String(v).replace(/[,\s]/g, "")) || 0);
+      const n = Math.max(0, Number(String((document.getElementById("bdAmt") || {}).value || "").replace(/[,\s]/g, "")) || 0);
+      const cur = (document.getElementById("bdCur") || {}).value || "NT$";
       if (n) trip.budget = { amount: n, currency: cur }; else delete trip.budget;
+      budgetEditing = false;
       saveAppState(); debouncedSyncToCloud();
       renderBudgetAndChecklist();
     }
@@ -12614,6 +12779,7 @@
     }
 
     function renderBudgetOverviewHtml(trip, rows) {
+      if (budgetEditing) return budgetEditorHtml(trip);
       const b = trip.budget;
       if (!b || !b.amount) {
         return `<button type="button" class="pill-btn" style="width:100%; justify-content:center; padding:11px; margin-bottom:10px; border-style:dashed;" onclick="openBudgetEditor()">＋ 設定這趟旅行的總預算，看看還剩多少</button>`;
@@ -14004,6 +14170,8 @@ function initSupabaseClient() {
       if (!silent) alert(trip.ownerId === currentCloudUser.id
         ? `已發佈到雲端！\n旅伴邀請碼：${trip.shareCode}\n同行友人輸入此邀請碼即可同步行程。`
         : "已更新共用行程！");
+      // 要和旅伴一起用了：還沒取名字的話，現在請他取（旅伴只看得到名稱）
+      if (!silent && !appState.userDisplayName) { appState.profileSetupSeen = true; saveAppState(); setTimeout(() => { openProfileModal(true); showToast("取個名字吧：旅伴只看得到你的名稱，不會看到 Email", 5000); }, 450); }
     }
 
     // Sync ONLY personal journal (notes, mood stamps, photos, extra expenses)
@@ -14378,6 +14546,7 @@ function initSupabaseClient() {
         if (logo) g.drawImage(logo, X + 64, Y + CH - 130, 76, 76);
       } catch (e) {}
       g.fillStyle = INK; g.font = "900 40px 'Noto Sans TC', sans-serif"; g.fillText("TabigrAm", X + 160, Y + CH - 80);
+      drawSiteUrl(g, X + CW - 64, Y + CH - 80, "#6E6A63");
       return c;
     }
     async function refreshDayListShare() {
@@ -14677,7 +14846,7 @@ function initSupabaseClient() {
       const trip = getActiveTrip();
       trip.title = title;
       trip.startDate = startDate;
-      setTimeout(maybeShowProfileSetup, 200);
+      // 個人資料（名字）不在第一次開始時跳出（2026-12 試用調查：打斷第一個「開始」），改在發佈共享旅程、加入旅程時再問
       const endDate = document.getElementById("onboardTripEndInput").value;
       if (endDate) {
         const want = Math.min(120, cdCalendarDaysBetween(startDate, endDate) + 1);
@@ -14890,7 +15059,18 @@ function initSupabaseClient() {
         mobileFocusTicking = true;
         requestAnimationFrame(updateMobileScrollFocusCard);
       }
+      updateCompactHead();
     }, { passive: true });
+    // 手機往下捲：頂部只留天數列和日照條，旅程列表、當日主題、天氣先收起來（2026-12 試用調查：頂部佔掉約 4 成畫面）
+    // 往上捲回頂端再展開；上下門檻不同，避免收合後版面變短又馬上展開
+    function updateCompactHead() {
+      if (window.innerWidth >= 900) { if (document.body.classList.contains("head-compact")) { document.body.classList.remove("head-compact"); syncStickyHeaderOffset(); } return; }
+      const card = document.getElementById("stickyWeatherCard");
+      if (card && card.contains(document.activeElement)) return;   // 正在打當日主題時不要收
+      const y = window.scrollY, on = document.body.classList.contains("head-compact");
+      if (!on && y > 180) { document.body.classList.add("head-compact"); syncStickyHeaderOffset(); }
+      else if (on && y < 60) { document.body.classList.remove("head-compact"); syncStickyHeaderOffset(); }
+    }
 
     // #15 AI Health-Check Markdown Export
     function exportTripMarkdownForAI() {
@@ -15090,11 +15270,15 @@ function initSupabaseClient() {
       ["US$", ["us$", "usd", "$", "美金", "美元"]],
       ["¥", ["¥", "￥", "jpy", "日圓", "日幣", "日元", "円", "yen"]],
       ["€", ["€", "eur", "歐元"]],
-      ["₩", ["₩", "krw", "韓元", "韓幣", "韓圜"]]
+      ["₩", ["₩", "krw", "韓元", "韓幣", "韓圜"]],
+      ["฿", ["฿", "thb", "泰銖", "泰幣"]],
+      ["S$", ["s$", "sgd", "新幣", "新加坡幣"]],
+      ["£", ["£", "gbp", "英鎊"]],
+      ["CN¥", ["cn¥", "cny", "rmb", "人民幣"]]
     ];
 
     const CSV_TZ_DEFAULT_CURRENCY = {
-      "Asia/Tokyo": "¥", "Asia/Seoul": "₩", "Asia/Hong_Kong": "HK$", "Pacific/Honolulu": "US$",
+      "Asia/Tokyo": "¥", "Asia/Seoul": "₩", "Asia/Hong_Kong": "HK$", "Pacific/Honolulu": "US$", "Asia/Bangkok": "฿", "Asia/Singapore": "S$", "Europe/London": "£",
       "America/Los_Angeles": "US$", "America/New_York": "US$", "Europe/Paris": "€"
     };
 
@@ -16281,6 +16465,9 @@ function initSupabaseClient() {
       ctx.textAlign = "left";
       // 限動安全區：上方約 270px 會被頭像與帳號名稱蓋住、下方約 300px 會被回覆列蓋住
       ctx.fillText("TabigrAm", 84, 330);
+      ctx.font = "700 24px 'JetBrains Mono', monospace";
+      ctx.fillText(TG_SITE, 84, 368);
+      ctx.font = "700 34px 'JetBrains Mono', monospace";
       ctx.textAlign = "right";
       ctx.fillText(cdLocalDateStr().replace(/-/g, "."), W - 84, 330);
       ctx.globalAlpha = 1;
@@ -17069,6 +17256,9 @@ function initSupabaseClient() {
       ctx.font = "700 34px 'JetBrains Mono', monospace";
       ctx.textAlign = "left";
       ctx.fillText("TabigrAm", 84, 330);
+      ctx.font = "700 24px 'JetBrains Mono', monospace";
+      ctx.fillText(TG_SITE, 84, 368);
+      ctx.font = "700 34px 'JetBrains Mono', monospace";
       ctx.textAlign = "right";
       ctx.fillText(formatMemoryRange(trip), W - 84, 330);
       ctx.globalAlpha = 1;
@@ -18649,8 +18839,51 @@ function initSupabaseClient() {
     }
     function dayLabel(trip, di) { return trip.startDate ? `第 ${di + 1} 天・${shiftDateStr(trip.startDate, di).slice(5).replace("-", "/")}` : `第 ${di + 1} 天`; }
     function dayTzFor(trip, di) {
-      for (let i = di; i >= 0; i--) { const its = trip.days[i].items || []; const last = its[its.length - 1]; if (last) return last.endTz || last.startTz || trip.homeTz; }
-      return trip.homeTz || "Asia/Taipei";
+      const its = (trip.days[di] && trip.days[di].items) || [];
+      const last = its[its.length - 1];
+      if (last) return last.endTz || last.startTz || trip.homeTz || "Asia/Taipei";
+      return guessDayTz(trip, di);
+    }
+    // 座標 → 時區：台灣旅人常去的城市，700 公里內找最近的（找不到回傳 null）
+    const TZ_ANCHORS = [
+      ["Asia/Taipei", 25.04, 121.56], ["Asia/Taipei", 22.63, 120.30], ["Asia/Taipei", 24.15, 120.67],
+      ["Asia/Tokyo", 35.68, 139.77], ["Asia/Tokyo", 34.69, 135.50], ["Asia/Tokyo", 35.18, 136.91], ["Asia/Tokyo", 33.59, 130.40],
+      ["Asia/Tokyo", 43.06, 141.35], ["Asia/Tokyo", 38.27, 140.87], ["Asia/Tokyo", 26.21, 127.68],
+      ["Asia/Seoul", 37.57, 126.98], ["Asia/Seoul", 35.18, 129.08], ["Asia/Seoul", 33.50, 126.53],
+      ["Asia/Hong_Kong", 22.32, 114.17], ["Asia/Singapore", 1.29, 103.85], ["Asia/Bangkok", 13.75, 100.50], ["Asia/Bangkok", 18.79, 98.98],
+      ["Pacific/Honolulu", 21.31, -157.86], ["America/Los_Angeles", 34.05, -118.24], ["America/Los_Angeles", 37.77, -122.42],
+      ["America/New_York", 40.71, -74.01], ["Europe/London", 51.51, -0.13], ["Europe/Paris", 48.86, 2.35],
+    ];
+    function tzFromCoord(lat, lng) {
+      if (!isFinite(lat) || !isFinite(lng)) return null;
+      const r = Math.PI / 180;
+      let best = null;
+      TZ_ANCHORS.forEach(([tz, a, b]) => {
+        const m = 6371000 * Math.hypot((b - lng) * r * Math.cos((a + lat) * r / 2), (a - lat) * r);
+        if (m < 700000 && (!best || m < best.m)) best = { tz, m };
+      });
+      return best ? best.tz : null;
+    }
+    // 這一天還沒有行程時，猜當地時區（2026-12 試用調查：景點卡預設台北時區、交通卡是東京時區，順序就亂了）
+    // 依序看：這天設的城市 → 前面幾天最後一個行程 → 整趟旅程裡第一張不是家鄉時區的卡片 → 想去清單地點多數在哪 → 家鄉時區
+    function guessDayTz(trip, di) {
+      const home = trip.homeTz || "Asia/Taipei";
+      const day = trip.days[di];
+      const city = day && day.location ? parseCsvTz(day.location) : null;
+      if (city) return city;
+      for (let i = di - 1; i >= 0; i--) {
+        const its = (trip.days[i] && trip.days[i].items) || [];
+        const last = its[its.length - 1];
+        if (last) return last.endTz || last.startTz || home;
+      }
+      for (const d of trip.days) for (const it of (d.items || [])) {
+        const tz = it.type === "flight" ? it.endTz : (it.startTz || it.endTz);
+        if (tz && tz !== home) return tz;
+      }
+      const counts = {};
+      (trip.wishlist || []).forEach(w => { const tz = tzFromCoord(w.lat, w.lng); if (tz) counts[tz] = (counts[tz] || 0) + 1; });
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+      return top ? top[0] : home;
     }
     function minsToHHMM(m) { m = Math.max(0, Math.min(23 * 60 + 59, Math.round(m))); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
     // 排進某一天：接在那天最後一個行程後面（至少 10:00），每個地方 1.5 小時，中間留 30 分鐘移動
@@ -18659,9 +18892,17 @@ function initSupabaseClient() {
       const its = day.items || [];
       let t = Math.max(10 * 60, ...its.map(it => hhmmToMinutes(it.endTime || it.startTime || "00:00") + (Number(it.endDayOffset) || 0) * 1440).filter(x => x < 1440).map(x => x + 30));
       const tz = dayTzFor(trip, di);
+      // 排進「今天」：從現在之後的整點半點開始（2026-12 試用調查：晚上排進去的都是已經過去的時間）
+      if (tripDayDateStr(trip, di) === cdLocalDateStr()) {
+        try {
+          const [h, m] = new Date().toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":").map(Number);
+          t = Math.max(t, Math.ceil((h * 60 + m + 15) / 30) * 30);
+        } catch (e) {}
+      }
       wishes.forEach(w => {
         const start = Math.min(t, 21 * 60), end = Math.min(start + 90, 23 * 60 + 30);
-        its.push({ id: "item_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: "spot", title: w.title, subtitle: "", mood: "", startTz: tz, endTz: tz,
+        const wtz = tzFromCoord(w.lat, w.lng) || tz;
+        its.push({ id: "item_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: "spot", title: w.title, subtitle: "", mood: "", startTz: wtz, endTz: wtz, autoTz: true,
           startTime: minsToHHMM(start), endTime: minsToHHMM(end), currency: "", cost: "", costLabel: "", extraExpenses: [], note: w.note || "", url: "", urlLabel: "",
           mapUrl: w.mapUrl || (isFinite(w.lat) ? `https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.title)}`),
           photos: [], status: "normal", endDayOffset: 0, isPrivate: false, createdBy: currentCloudUser ? currentCloudUser.id : "" });
@@ -19376,8 +19617,10 @@ function initSupabaseClient() {
       // 「已到達」＝完成（2026-12 起沒有獨立的「完成」鈕）；有沒有記位置都算
       if (item.checkin || item.status === "done") {
         const ts = (item.checkin && item.checkin.t) || item.doneAt || 0;
-        const t = new Date(ts);
-        const hm = isNaN(t) || !ts ? "" : ` ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+        // 用行程的時區顯示（手機沒有自動換時區時，才不會出現半夜 03:21）
+        const tz = item.endTz || item.startTz || (getActiveTrip() || {}).homeTz || "Asia/Taipei";
+        let hm = "";
+        if (ts && isFinite(ts)) { try { hm = " " + new Date(ts).toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { const t = new Date(ts); hm = ` ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`; } }
         checkin = `<button type="button" class="card-chip checkin-chip done" onclick="checkInItem('${item.id}')" title="${item.checkin ? "已記下位置，會畫在足跡地圖上；點一下可以取消" : "點一下可以取消「已到達」"}">${PIN_SVG}<span>已到達${hm}</span></button>`;
       } else if (!isCancel && isActiveDayToday()) {
         checkin = `<button type="button" class="card-chip checkin-chip${isNow ? " now" : ""}" onclick="checkInItem('${item.id}')" title="記下現在的位置，旅程結束後畫成足跡地圖">${PIN_SVG}<span>我到了</span>${isNow ? `<small>記下足跡</small>` : ""}</button>`;
@@ -19660,6 +19903,7 @@ function initSupabaseClient() {
         if (logo) g.drawImage(logo, L, Y + CH - 130, 76, 76);
       } catch (e) {}
       g.fillStyle = INK; g.font = `900 40px ${SANS}`; g.fillText("TabigrAm", L + 96, Y + CH - 80);
+      drawSiteUrl(g, X + CW - 64, Y + CH - 80, SUB);
       return c;
     }
     // 先畫在看不到的畫布，畫完再一次貼到預覽，拖曳時不會閃
@@ -20172,7 +20416,7 @@ function initSupabaseClient() {
       return 6371000 * Math.hypot(x, y);
     }
     // 路線資料改過（例如 tools/rail/tidy_names.py 整理站名）就換這個版本號，手機才不會用到舊的
-    const RAIL_DATA_VER = "20261201";
+    const RAIL_DATA_VER = "20261209b";
     async function fetchRailRaw(id) {
       const res = await fetch(`rail/${id}.json?v=${RAIL_DATA_VER}`, { cache: "default" });
       if (!res.ok) throw new Error("no data");
@@ -20781,24 +21025,114 @@ function initSupabaseClient() {
       return opts;
     }
     // 用站名找車站（不用先知道在哪條線）：中文、日文、英文、韓文都比對
+    // 只在搜尋用的寫法整理（不改 railNorm，轉乘判斷才不會變）：去掉「車站」、多幾個繁體字對到日文寫法、機場↔空港
+    const RAIL_SEARCH_KANJI = { "參": "参", "橫": "横", "灣": "湾", "靜": "静", "藝": "芸", "雙": "双", "歲": "歳", "藥": "薬", "傳": "伝", "莊": "荘", "醫": "医", "寶": "宝", "德": "徳", "瀧": "滝", "總": "総", "輕": "軽", "淨": "浄", "曉": "暁", "鄰": "隣", "繪": "絵", "續": "続", "獨": "独", "姬": "姫", "經": "経", "狹": "狭", "齊": "斉", "讚": "讃", "齋": "斎", "齒": "歯", "觀": "観", "禮": "礼", "燈": "灯", "峯": "峰", "栢": "柏" };
+    function railQNorm(n) {
+      const s = railNorm(String(n || "").trim().replace(/(車站|车站)$/, ""));
+      return s.replace(/[㐀-鿿]/g, ch => RAIL_SEARCH_KANJI[ch] || ch);
+    }
+    // 台灣旅人常用的說法（景點、俗稱）→ 最近的車站。站名用資料裡的原文；這個地區沒有那一站就略過
+    const RAIL_NICK = [
+      // 東京
+      [["迪士尼", "迪士尼樂園", "迪士尼海洋", "東京迪士尼", "disney"], ["舞浜"]],
+      [["晴空塔", "天空樹", "skytree"], ["とうきょうスカイツリー", "押上〈スカイツリー前〉"]],
+      [["淺草寺", "雷門"], ["浅草"]],
+      [["明治神宮", "竹下通"], ["明治神宮前〈原宿〉", "原宿"]],
+      [["築地市場", "築地場外市場"], ["築地", "築地市場"]],
+      [["澀谷sky", "忠犬八公", "八公"], ["渋谷"]],
+      [["御台場", "台場"], ["お台場海浜公園", "台場"]],
+      [["成田機場"], ["成田空港", "空港第2ビル"]],
+      [["羽田機場"], ["羽田空港第3ターミナル", "羽田空港第1・第2ターミナル"]],
+      // 大阪、京都、奈良、神戶
+      [["環球影城", "日本環球影城", "usj"], ["ユニバーサルシティ"]],
+      [["道頓堀", "黑門市場"], ["なんば", "日本橋"]],
+      [["通天閣", "新世界"], ["恵美須町", "動物園前"]],
+      [["大阪城", "大阪城天守閣"], ["大阪城公園", "森ノ宮"]],
+      [["伏見稻荷", "伏見稻荷大社", "千本鳥居"], ["伏見稲荷", "稲荷"]],
+      [["清水寺"], ["清水五条", "祇園四条"]],
+      [["祇園", "花見小路", "八坂神社"], ["祇園四条"]],
+      [["嵐山竹林", "渡月橋"], ["嵐山", "嵯峨嵐山"]],
+      [["奈良公園", "東大寺", "奈良鹿"], ["近鉄奈良"]],
+      [["關西機場", "關空"], ["関西空港"]],
+      [["伊丹機場", "大阪機場"], ["大阪空港"]],
+      // 台灣
+      [["桃園機場", "桃機", "第一航廈", "第二航廈"], ["機場第一航廈", "機場第二航廈"]],
+      [["台北101", "101"], ["臺北101/世貿"]],
+      [["西門町"], ["西門"]],
+      [["士林夜市"], ["劍潭"]],
+      [["饒河夜市", "饒河街"], ["松山"]],
+      [["故宮", "故宮博物院"], ["士林"]],
+      [["貓空", "貓空纜車"], ["動物園"]],
+      [["九份", "十分", "平溪"], ["瑞芳"]],
+      [["淡水老街"], ["淡水"]],
+      [["北投溫泉"], ["新北投"]],
+      [["駁二", "駁二藝術特區"], ["駁二大義", "駁二蓬萊"]],
+      // 首爾
+      [["明洞"], ["명동"]],
+      [["弘大", "弘益大學"], ["홍대입구"]],
+      [["景福宮"], ["경복궁(정부서울청사)"]],
+      [["光化門"], ["광화문"]],
+      [["北村", "北村韓屋村", "仁寺洞"], ["안국"]],
+      [["南大門", "南大門市場", "南山塔", "n首爾塔"], ["회현(남대문시장)", "명동"]],
+      [["東大門", "東大門設計廣場", "ddp"], ["동대문역사문화공원", "동대문"]],
+      [["廣藏市場"], ["종로5가"]],
+      [["益善洞"], ["종로3가"]],
+      [["梨泰院"], ["이태원"]],
+      [["新村"], ["신촌"]],
+      [["梨大", "梨花女大"], ["이대"]],
+      [["汝矣島", "漢江公園"], ["여의도"]],
+      [["江南"], ["강남"]],
+      [["樂天世界", "樂天塔"], ["잠실"]],
+      [["coex", "星空圖書館"], ["삼성"]],
+      [["聖水", "聖水洞"], ["성수"]],
+      [["望遠", "望遠市場"], ["망원"]],
+    ];
+    function railNickHits(d, q) {
+      const nq = railQNorm(q);
+      if (!nq) return [];
+      const out = [];
+      RAIL_NICK.forEach(([keys, names]) => {
+        // 完全一樣、或打的字裡有這個說法（伏見稻荷大社）＝很確定；只打了開頭（迪士）＝可能是
+        let k = keys.find(x => { const nk = railQNorm(x); return nk === nq || (nk.length >= 2 && nq.includes(nk)); }), sure = !!k;
+        if (!k && nq.length >= 2) k = keys.find(x => railQNorm(x).startsWith(nq));
+        if (!k) return;
+        names.forEach(nm => out.push({ nm, sure, key: k, why: `${k} 附近的車站` }));
+      });
+      return out;
+    }
     function railSearchHtml(d, q, role) {
       q = String(q || "").trim();
       if (!q) return "";
-      const nq = railNorm(q), lq = q.toLowerCase();
+      const qs = [...new Set(railNameVariants(q).map(railQNorm).filter(Boolean))], lq = q.toLowerCase();
       const seen = new Set(), hits = [];
+      const skip = s => seen.has(s.cl) || (role === "to" && RP.from && s.cl === RP.from.s.cl);
+      // 打的就是站名（東京車站、台北車站）：不要再用俗稱的開頭去猜（「東京」不是「東京迪士尼」）
+      const isStation = d.lines.some(L => L.st.some(s => qs.includes(railQNorm(s.n)) || (s.alt && qs.includes(railQNorm(s.alt)))));
+      // 先放俗稱對到的車站（例如：迪士尼 → 舞浜）
+      railNickHits(d, q).forEach(({ nm, sure, key, why }) => {
+        if (!sure && isStation) return;
+        d.lines.some((L, li) => L.st.some((s, si) => {
+          if (s.n !== nm || skip(s)) return false;
+          seen.add(s.cl);
+          // 說法本身就是站名（明洞、關西機場）：不用再寫「附近的車站」
+          const own = railNameVariants(key).map(railQNorm).some(x => x === railQNorm(s.n) || (s.alt && x === railQNorm(s.alt)));
+          hits.push({ s, li, si, score: sure ? -1 : 1.5, why: own ? "" : why });
+          return true;
+        }));
+      });
       d.lines.forEach((L, li) => L.st.forEach((s, si) => {
-        if (seen.has(s.cl)) return;
-        const names = [railNorm(s.n), railNorm(s.alt || ""), String(s.en || "").toLowerCase()];
-        const exact = names[0] === nq || names[1] === nq || names[2] === lq;
-        const part = names[0].includes(nq) || (names[1] && names[1].includes(nq)) || (names[2] && names[2].includes(lq));
+        if (skip(s)) return;
+        const names = [railQNorm(s.n), railQNorm(s.alt || ""), String(s.en || "").toLowerCase()];
+        const exact = qs.some(nq => names[0] === nq || names[1] === nq) || names[2] === lq;
+        const part = qs.some(nq => names[0].includes(nq) || (names[1] && names[1].includes(nq))) || (names[2] && names[2].includes(lq));
         if (!exact && !part) return;
-        if (role === "to" && RP.from && s.cl === RP.from.s.cl) return;
         seen.add(s.cl);
-        hits.push({ s, li, si, score: exact ? 0 : names[0].startsWith(nq) || names[2].startsWith(lq) ? 1 : 2 });
+        const starts = qs.some(nq => names[0].startsWith(nq) || (names[1] && names[1].startsWith(nq))) || names[2].startsWith(lq);
+        hits.push({ s, li, si, score: exact ? 0 : starts ? 1 : 2, why: "" });
       }));
       hits.sort((a, b) => a.score - b.score);
-      if (!hits.length) return `<div class="rp-msg" style="padding:8px 2px;">找不到「${escapeHtml(q)}」。可以換個寫法，或用「照路線找」。</div>`;
-      return `<div class="rp-sugs">${hits.slice(0, 8).map(x => railPlaceCard(d, x.s, "", false, `RP.q='';railPickStation(${x.li}, ${x.si}, '${role}')`)).join("")}</div>`;
+      if (!hits.length) return `<div class="rp-msg" style="padding:8px 2px;">找不到「${escapeHtml(q)}」。試試只打站名（例如：新宿、渋谷、西門），或用下面的「照路線找」。</div>`;
+      return `<div class="rp-sugs">${hits.slice(0, 8).map(x => railPlaceCard(d, x.s, x.why, false, `RP.q='';railPickStation(${x.li}, ${x.si}, '${role}')`)).join("")}</div>`;
     }
     function railSearchUpdate(role) {
       const d = railData[RP.region], box = document.getElementById("rpSearchRes");

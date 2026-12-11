@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=47144021"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=c154602c"><\/script>');
     })();
   </script>
   <script>
@@ -372,6 +372,7 @@
       background: #FFFFFF;
       font-size: 12.5px;
       font-weight: 700;
+      font-family: inherit;   /* 按鈕不會自動繼承網站字型，不設會變成 Arial（2026-12-11） */
       color: var(--sub);
       cursor: pointer;
     }
@@ -1497,6 +1498,20 @@
     }
     /* 試算表匯入 */
     .csv-step-title { font-size: 14px; font-weight: 900; margin-bottom: 6px; }
+    /* 匯入視窗的兩種樣子：試算表匯入／貼上 AI 回覆（2026-12-11） */
+    #csvImportModal.csv-ai .csv-sheet-only, #csvImportModal:not(.csv-ai) .csv-ai-only { display: none !important; }
+    /* 請 AI 幫忙排行程 */
+    #aiHelpModal .ai-step { display: grid; gap: 8px; }
+    #aiHelpModal .ai-step .csv-step-title { margin-bottom: 0; }
+    #aiHelpModal .csv-hint { margin: 0; }
+    .ai-presets, .ai-open { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ai-presets .mini-btn, .ai-open .mini-btn { font-family: inherit; }   /* 按鈕不會自動繼承網站字型 */
+    .ai-open a { text-decoration: none; color: inherit; min-height: 36px; display: inline-flex; align-items: center; }
+    .ai-big { width: 100%; justify-content: center; padding: 13px; }
+    .ai-scope { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; }
+    .ai-scope label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .ai-scope input { accent-color: var(--accent); margin: 0; }
+    .ai-more { display: flex; justify-content: center; padding: 2px 0 6px; }
     .csv-hint { font-size: 12px; color: var(--sub); line-height: 1.6; }
     .csv-guide { font-size: 12px; border: 1px dashed var(--border); border-radius: 10px; padding: 8px 10px; background: rgba(255,255,255,0.5); }
     .csv-guide summary { cursor: pointer; font-weight: 800; }
@@ -1521,9 +1536,21 @@
     .csv-prev-title { font-weight: 800; min-width: 0; word-break: break-word; }
     .csv-prev-title small { display: block; font-weight: 500; color: var(--sub); font-size: 11.5px; }
     .csv-prev-money { font-family: var(--mono); font-size: 11.5px; color: var(--sub); white-space: nowrap; }
+    /* 逐筆勾選（2026-12-11 低摩擦第二批）：取消勾選的那筆變淡，不會匯入 */
+    .csv-prev-item.pick { grid-template-columns: 22px 92px 20px 1fr auto; cursor: pointer; }
+    .csv-prev-item.pick input { margin: 1px 0 0; width: 18px; height: 18px; accent-color: var(--accent); }
+    .csv-prev-item.off > :not(input) { opacity: .38; }
+    .csv-prev-item .csv-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font: 700 11px var(--sans); vertical-align: 1px; background: #FFE2CF; color: #A33300; }
+    .csv-prev-item .csv-tag.del { background: #F6D5D0; color: #9A1F12; }
+    .csv-prev-item.del:not(.off) .csv-prev-title { text-decoration: line-through; text-decoration-color: #C0392B; }
+    .csv-wish-row { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 2px; font-size: 13px; cursor: pointer; }
+    .csv-wish-row input { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+    .csv-pick-all { border: 0; background: none; padding: 0; font: 700 12px var(--sans); color: var(--ui-sub, var(--sub)); text-decoration: underline; cursor: pointer; }
     @media (max-width: 480px) {
       .csv-prev-item { grid-template-columns: 78px 18px 1fr; }
       .csv-prev-money { grid-column: 3; }
+      .csv-prev-item.pick { grid-template-columns: 22px 70px 18px 1fr; }
+      .csv-prev-item.pick .csv-prev-money { grid-column: 4; }
       .csv-guide-row { grid-template-columns: 82px 1fr; }
     }
     /* 倒數計時卡片 */
@@ -1859,17 +1886,50 @@
     html.landing-open, html.landing-open body { overflow: hidden; }
     .landing { position: fixed; inset: 0; z-index: 15000; background: var(--bg); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: none; }
     html.landing-open .landing { display: block; }
-    .landing-inner { max-width: 520px; margin: 0 auto; padding: 0 20px; }
-    .ld-hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding: max(env(safe-area-inset-top, 0px), 14px) 6px max(env(safe-area-inset-bottom, 0px), 14px); }
-    .ld-top { display: flex; justify-content: flex-end; gap: 8px; }
+    /* 首頁五張卡（2026-12-11）：一張一個畫面，往左滑；字只有一行標題＋一行說明 */
+    .landing { overflow: hidden; }
+    .ld-deck { height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; padding: max(calc(env(safe-area-inset-top, 0px) + 12px), 16px) 0 max(calc(env(safe-area-inset-bottom, 0px) + 8px), 16px); }
+    .ld-top { display: flex; align-items: center; gap: 8px; padding: 0 20px; }
+    .ld-word { font-family: var(--display); font-size: 24px; line-height: 1; margin: 0 auto 0 0; font-weight: 400; }
+    .ld-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; outline: none; }
+    .ld-track::-webkit-scrollbar { display: none; }
+    .ld-track:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+    .ld-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; padding: 16px 24px 8px; overflow-y: auto; }
+    .ld-vis { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .ld-vis .ldd-phone { width: 100%; max-width: 320px; }
+    .ld-stage { position: relative; flex: none; width: 100%; height: 100%; max-height: 400px; }
+    .ld-txt { text-align: center; padding: 24px 0 0; }
+    .ld-t { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.35; color: var(--ink); text-wrap: balance; }
+    .ld-d { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--sub); text-wrap: balance; }
+    .ld-slide .ld-btns { margin-top: 24px; }
+    .ld-foot { text-align: center; font-size: 12px; line-height: 2; color: var(--sub); padding-top: 12px; }
+    .ld-foot a { color: var(--sub); }
+    .ld-foot .ld-all { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    /* 下緣：只留圓點，往左滑就好；「略過」放右邊、小字淡色（創辦人 2026-12-11） */
+    .ld-nav { position: relative; display: flex; justify-content: center; align-items: center; min-height: 44px; padding: 4px 20px 0; }
+    .ld-dots { display: flex; }
+    .ld-dots button { width: 22px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+    .ld-dots button::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--ui-grey, #CFCAC1); }
+    .ld-dots button.on::before { width: 16px; background: var(--ui-ink, var(--ink)); }
+    .ld-skip { position: absolute; right: 12px; top: 4px; min-height: 44px; padding: 0 8px; border: 0; background: none; font: 400 13px var(--sans); color: var(--ui-mute, #7A746B); cursor: pointer; }
+    .ld-deck.last .ld-skip { visibility: hidden; }
+    @media (max-height: 700px) { .ld-t { font-size: 19px; } .ld-txt { padding-top: 16px; } .ld-slide .ld-btns { margin-top: 16px; } }
+    /* 矮的手機：第 5 張拿掉「播放時可以存成影片分享」這行，卡帶和章不會頂到上面的列 */
+    @media (max-height: 700px) { #ldSlide5 .ldd-ai { display: none; } #ldSlide5 .ldd-tape { margin-top: 2px; } }
+    @media (prefers-reduced-motion: reduce) { .ld-ring { animation: none; } }
+    /* 首頁示意畫面跟著 V19：色塊、不框線、不加陰影、7px 小圓角 */
+    body.ui26 .ld-vis .ldd-phone { border: 0; box-shadow: none; border-radius: var(--ui-radius, 7px); padding: 12px; background: var(--ui-card, #fff); }
+    body.ui26 .ld-vis :is(.ldd-card, .ldd-step, .ldd-code, .ldd-route) { border-radius: var(--ui-radius-sm, 5px); }
+    body.ui26 .ld-vis .ldd-route { border: 0; }
+    body.ui26 .ld-vis .ldd-tags i { border-radius: 4px; }
+    body.ui26 #ldSlide2 .ldd-ai { justify-self: center; padding: 6px 12px; border-radius: var(--ui-radius-sm, 5px); background: var(--ui-charcoal, #6B6661); color: #fff; font-size: 12px; font-weight: 600; }
+    body.ui26 .ld-vis .ldd-x { padding-left: 0; text-align: center; }
+    .ld-vis .ldd-step { gap: 12px; } .ld-vis .ldd-step span { white-space: nowrap; } .ld-vis .ldd-step b { text-align: right; }
     .ld-lang { border-color: var(--border); color: var(--sub); }
     html[lang="en"] .ld-lang .l-zh, html:not([lang="en"]) .ld-lang .l-en { display: none; }
     html[lang="en"] .zh-only, html.lang-en .zh-only { display: none !important; }
     .ld-link { background: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 14px; font-family: var(--sans); font-weight: 700; font-size: 13px; color: var(--ink); cursor: pointer; min-height: 36px; }
-    .ld-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 0; }
     .ld-ring { width: min(104px, 28vw); aspect-ratio: 1; color: var(--ink); animation: tgSpin 18s linear infinite; }
-    .ld-word { font-family: var(--display); font-size: 32px; letter-spacing: .01em; margin: 14px 0 6px; line-height: 1.1; }
-    .ld-stage { position: relative; flex: none; width: 100%; height: 320px; height: min(44svh, 360px); }
     .ld-stage > * { position: absolute; left: 50%; top: 50%; transition: opacity .8s ease, transform .9s cubic-bezier(.2, .9, .3, 1), scale .8s ease; }
     .ld-stage .ld-ring { width: min(190px, 48vw); height: auto; margin: 0; translate: -50% -50%; }
     .ld-card { height: 100%; top: 0; width: auto; aspect-ratio: 9 / 16; translate: -50% 0; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.2); opacity: 0; will-change: transform; }
@@ -1878,40 +1938,15 @@
     .ld-card.out { transition: opacity .6s ease, transform .6s ease; }
     .ld-stage[data-step="0"] .ld-ring { opacity: 1; scale: 1; }
     .ld-stage:not([data-step="0"]) .ld-ring { opacity: 0; scale: .6; }
-    .ld-cap { font-size: 12.5px; color: var(--sub); margin: 8px 0 0; min-height: 1.4em; transition: opacity .5s; }
-    .ld-word { margin-top: 18px; }
     @media (prefers-reduced-motion: reduce) {
       .ld-stage > * { transition: opacity .4s; }
       .ld-stage .ld-ring { animation: none; }
     }
-    .ld-tag { color: var(--ink); font-size: 19px; font-weight: 900; letter-spacing: .04em; margin: 2px 0 0; text-wrap: balance; }
     .ld-btns { display: grid; gap: 10px; }
     .ld-btn { display: block; width: 100%; border-radius: 999px; padding: 14px; min-height: 50px; font-family: var(--sans); font-weight: 900; font-size: 16px; cursor: pointer; }
     .ld-btn.dark { background: var(--ink); color: #fff; border: 0; }
     .ld-btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
-    .ld-more { margin-top: 14px; text-align: center; font-size: 13px; color: var(--sub); background: none; border: 0; cursor: pointer; font-family: var(--sans); width: 100%; }
-    .ld-more i { display: inline-block; font-style: normal; animation: ldBob 1.6s ease-in-out infinite; }
-    @keyframes ldBob { 50% { transform: translateY(4px); } }
-    .ld-sec { padding: 40px 6px 10px; }
-    .ld-sec h2 { font-family: var(--display); font-weight: 400; font-size: 32px; line-height: 1.22; margin: 0 0 10px; }
-    .ld-sec > p { color: var(--sub); margin: 0 0 6px; text-wrap: pretty; }
-    .ld-cd { background: var(--card); border-radius: 20px; margin: 20px 0 6px; padding: 16px 18px; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
-    .ld-cd .row { display: flex; gap: 14px; align-items: center; }
-    .ld-cd .big { font-family: var(--display); color: var(--accent); font-size: 34px; line-height: 1; }
-    .ld-cd .l1 { font-weight: 900; font-size: 14px; } .ld-cd .l2 { color: var(--sub); font-size: 12.5px; }
-    .ld-cd .bar { height: 6px; border-radius: 9px; background: #E2E0DA; margin-top: 12px; overflow: hidden; }
-    .ld-cd .bar i { display: block; height: 100%; width: 62%; background: var(--accent); border-radius: 9px; }
-    .ld-list { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 0; }
-    .ld-list li { display: grid; grid-template-columns: 36px 1fr; gap: 10px; padding: 16px 0; border-top: 1px solid var(--border); font-size: 14px; color: var(--sub); line-height: 1.65; }
-    .ld-list li:last-child { border-bottom: 1px solid var(--border); }
-    .ld-list .n { font-family: var(--mono); font-weight: 800; font-size: 13px; color: var(--accent); padding-top: 2px; }
-    .ld-list b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 2px; }
-    .ld-guide-link { display: block; margin: 18px auto 0; background: none; border: 0; color: var(--ink); font-family: var(--sans); font-weight: 900; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 8px; }
 
-    .ld-end { padding: 28px 6px 0; }
-    .ld-foot { text-align: center; font-size: 12.5px; color: var(--sub); padding: 22px 0 max(env(safe-area-inset-bottom, 0px), 26px); }
-    .ld-foot a { color: var(--sub); font-weight: 700; }
-    @media (prefers-reduced-motion: reduce) { .ld-ring, .ld-more i { animation: none; } }
 
     .ts-link { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--accent); font-family: var(--sans); font-weight: 900; font-size: 14px; cursor: pointer; padding: 6px; }
 
@@ -2255,7 +2290,6 @@
 
     /* 封測標示：主標題右上方的 .beta（點一下打開意見回饋） */
     .beta-tag { display: inline-block; vertical-align: super; margin-left: 1px; padding: 0; border: 0; background: none; font-family: var(--mono); font-weight: 800; font-size: 10.5px; letter-spacing: .02em; line-height: 1; color: var(--accent); cursor: pointer; position: relative; top: -2px; }
-    .beta-tag.ld-beta { font-size: 13px; top: -10px; cursor: default; }
     .app-header .beta-tag { margin-left: -9px; align-self: flex-start; margin-top: 2px; vertical-align: baseline; top: 0; }
 
     /* 地圖按鈕：已設定地圖連結時，文字變品牌色＋右上角小圓點（不加字，避免擁擠） */
@@ -2348,13 +2382,6 @@
     .pp-empty b { color: var(--ink); font-size: 16px; }
 
     /* 首頁功能介紹：點開看示意畫面 */
-    .ld-list li.ld-feat { display: block; padding: 0; }
-    .ld-feat-h { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; padding: 16px 0; cursor: pointer; font-size: 14px; color: var(--sub); line-height: 1.65; }
-    .ld-feat-h:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-    .ld-feat-more { align-self: center; font-size: 12px; font-weight: 800; color: var(--accent); border: 1.5px solid currentColor; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
-    .ld-feat-h[aria-expanded="true"] .ld-feat-more { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .ld-demo { padding: 0 0 18px 46px; animation: lddIn .35s ease; }
-    @keyframes lddIn { from { opacity: 0; transform: translateY(-6px); } }
     .ldd-cards { display: flex; gap: 10px; }
     .ldd-cards img { width: min(200px, 56vw); aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.16); display: block; }
     .ldd-cards.two img { width: calc(50% - 5px); max-width: 170px; }
@@ -2390,7 +2417,6 @@
     .ldd-bubble.me { justify-self: end; background: var(--ink); color: var(--card); border-bottom-right-radius: 4px; }
     .ldd-bubble.ai { background: var(--bg); border-bottom-left-radius: 4px; }
     .ldd-ai { font-size: 11.5px; color: var(--sub); text-align: center; }
-    @media (max-width: 420px) { .ld-demo { padding-left: 0; } }
     /* 新增行程：更多選項 */
     .tz-hint { font-size: 11.5px; color: var(--sub); margin: 6px 2px 0; line-height: 1.5; }
     .tz-hint button { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); font-weight: 800; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
@@ -2428,6 +2454,8 @@
     .hd-prefs { margin: 6px 6px 0; padding: 8px 4px 2px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
     .hd-pref { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; color: var(--sub); }
     .hd-pref .theme-select-pill { padding: 5px 24px 5px 10px; font-size: 12px; background-color: var(--card); }
+    /* 今日回顧的下拉：跟旁邊「中文／Paper／自動」的未選字一樣，不用粗體（B5） */
+    .hd-pref #recapHourSelect { font-family: var(--sans); font-size: 13px; font-weight: 500; }
     .hd-legal { display: flex; justify-content: center; gap: 6px; padding: 10px 4px 4px; font-size: 11.5px; color: var(--sub); }
     .hd-legal a { color: var(--sub); text-decoration: none; font-weight: 700; }
     .hd-legal a:hover { color: var(--ink); text-decoration: underline; }
@@ -2812,14 +2840,25 @@
     .tape-how { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--card2, #EBE9E4); font-size: 12.5px; line-height: 1.7; } .tape-how p { margin: 4px 0 0; color: var(--sub); }
 
     /* 入口頁副標、迷你卡帶 */
-    .ld-sub { margin: 6px 0 0; font-size: 13px; color: var(--sub); text-align: center; letter-spacing: .02em; }
-    .ldd-tape { position: relative; width: 150px; aspect-ratio: 1.567; margin: 4px auto 10px; border-radius: 9px; background: linear-gradient(#94623A, #583822); padding: 8px 8px 0; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
-    .ldd-tape::before { content: ""; position: absolute; left: 8px; right: 8px; top: 8px; height: 48px; border-radius: 4px; background: #FBF6EA; }
-    .ldd-tape::after { content: ""; position: absolute; left: 8px; right: 8px; top: 26px; height: 7px; background: linear-gradient(#2E3F73 0 25%, #5EC4C6 25% 50%, #F7B955 50% 75%, #F29BB0 75%); }
-    .ldd-tape span { position: relative; z-index: 1; font: 800 14px var(--mono); color: #1E1C1A; }
-    .ldd-tape b { position: relative; z-index: 1; display: block; margin: -17px 0 0 18px; font-size: 11px; color: #1E1C1A; }
-    .ldd-tape i { position: absolute; z-index: 1; top: 52px; width: 18px; height: 18px; border-radius: 50%; background: #F4F0E8; border: 5px solid #3A3631; }
-    .ldd-tape i:first-of-type { left: 40px; } .ldd-tape i:last-of-type { right: 40px; }
+    /* 首頁第 5 張：B「一條線」卡帶（炭灰殼）。只有滑到這一張才轉，捲盤粗細慢慢互換＝播放進度 */
+    .ldd-tape { position: relative; width: 62%; max-width: 190px; margin: 6px 0 12px 2px; }
+    .ldd-tape svg { display: block; width: 100%; height: auto; }
+    .ldd-tape .ldd-tt { position: absolute; left: 7.5%; right: 7.5%; top: 7%; display: flex; gap: 6px; align-items: baseline; font: 700 12px var(--sans); color: #F5F2EC; white-space: nowrap; overflow: hidden; }
+    .ldd-tape .ldd-tt span { font: 800 12px var(--mono); color: #FF4F00; }
+    .ldd-tape .ldc-reel, .ldd-tape .ldc-hub { transform-box: fill-box; transform-origin: center; }
+    .ldd-tape .ldc-r { transform: scale(.48); }
+    .ld-deck.last .ldd-tape .ldc-l { animation: ldcL 9s ease-in-out infinite alternate; }
+    .ld-deck.last .ldd-tape .ldc-r { animation: ldcR 9s ease-in-out infinite alternate; }
+    .ld-deck.last .ldd-tape .ldc-hub { animation: ldcSpin 2.4s linear infinite; }
+    @keyframes ldcL { to { transform: scale(.48); } }
+    @keyframes ldcR { from { transform: scale(.48); } to { transform: none; } }
+    @keyframes ldcSpin { to { transform: rotate(360deg); } }
+    /* 機場章：用 App 裡真正的章（桃園出境），滑到第 5 張時「咚」一聲蓋在卡帶右上角 */
+    .ldd-tape .ld-stamp { position: absolute; left: calc(100% - 6px); top: 10px; width: 94px; line-height: 0; opacity: 0; transform: rotate(-11deg); pointer-events: none; }
+    .ldd-tape .ld-stamp svg { display: block; width: 100%; height: auto; }
+    .ld-deck.last .ldd-tape .ld-stamp { animation: ldStampIn .45s .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+    @keyframes ldStampIn { 0% { opacity: 0; transform: rotate(-11deg) scale(1.9); } 60% { opacity: 1; } 100% { opacity: 1; transform: rotate(-11deg) scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .ld-deck.last .ldd-tape :is(.ldc-l, .ldc-r, .ldc-hub) { animation: none; } .ld-deck.last .ldd-tape .ld-stamp { animation: none; opacity: 1; } }
 
     /* ===== 開始的四步 ===== */
     .start-guide { background: var(--card); border: 1.5px solid var(--ink); border-radius: 18px; padding: 14px 16px 10px; margin-bottom: 14px; }
@@ -3666,7 +3705,7 @@ body.ui26 .drag-ph { border: 0; border-radius: var(--ui-radius, 7px); background
 body.ui26 #timelineView .card-top-bar { margin-bottom: 2px; gap: 8px; }
 body.ui26 #timelineView .card-time-group { gap: 8px; }
 body.ui26 #timelineView .step-circle { width: 20px; height: 20px; background: var(--ui-line, #ECE9E3); color: var(--ui-ink, #2A2724); font-family: var(--sans); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
-body.ui26 #timelineView .time-text { color: var(--ui-ink, #2A2724); font-family: var(--sans); font-size: 15px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+body.ui26 #timelineView .time-text { color: var(--ui-ink, #2A2724); font-family: var(--sans); font-size: 15px; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 body.ui26 #timelineView .card-title { font-size: 15px; font-weight: 700; margin-top: 2px; }
 body.ui26 #timelineView .card-full-body { margin-top: 0; }
 body.ui26 #timelineView .card-subtitle { font-size: 12px; color: var(--ui-sub, #5B564F); }
@@ -4049,6 +4088,13 @@ body.ui26 .modal-backdrop { background: rgba(42, 39, 36, .42); backdrop-filter: 
   body.ui26[data-view="budget"] :is(#stickyWeatherCard, #tripCountdownCard, #nowPinCard) { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { body.ui26 .app-header, body.ui26 .day-weather-card { transition: none; } }
+/* 頂部列（創辦人 2026-12-11 iPhone 實測）：整列往下 10px，避開 iOS 頂端的柔焦；
+   字標列 → 旅程列 → 當日卡 三段間距一樣都是 16px，上鎖（沒有旅程列）時字標列 → 當日卡也是 16px */
+@media (max-width: 899px) {
+  body.ui26 .app-header { padding-top: max(calc(env(safe-area-inset-top, 20px) + 22px), 52px); padding-bottom: 6px; }
+  body.ui26 .app-header > div:first-child { margin-bottom: 0 !important; }
+  body.ui26 .app-header .trip-tabs-bar { margin-top: 14px; padding-bottom: 0; }
+}
 
 /* 頂部圖示：鎖定、選單開啟時也不加底色塊 */
 body.ui26 .app-header .icon-btn.active, body.ui26 .app-header .icon-btn[aria-pressed="true"] { background: none !important; color: var(--ui-accent, #FF4F00) !important; }
@@ -4293,6 +4339,9 @@ body.ui26 .sg-list li:not(.next):not(.done) .sg-t small { color: var(--ui-mute, 
 
 /* ---------- 當日回顧：白色色塊 ---------- */
 body.ui26 .day-recap { border: 0; border-radius: var(--ui-radius, 7px); background: var(--ui-card, #fff); box-shadow: none; }
+/* 今日回顧還沒到時間：在回顧的位置留一行小字入口（2026-12-11） */
+.dr-early { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: -2px 2px 10px; font-size: 12.5px; color: var(--ui-sub, var(--sub)); }
+.dr-early-btn { min-height: 32px; padding: 4px 2px; border: 0; background: none; color: var(--ui-accent, #FF4F00); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- 底部導覽＋新增鈕 ---------- */
 @media (max-width: 1023px) {
@@ -5075,63 +5124,46 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.33 2q2 0 3.67-1v11q-1.67 1-3.67 1C13 15 11 13 8 13a6 6 0 0 0-4 1.5"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol><symbol id="i-pass" viewBox="0 0 24 24"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/></symbol><symbol id="i-tape" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><circle cx="15.5" cy="11" r="2"/><path d="M10.5 11h3M6 19l1.5-3h9L18 19"/></symbol><symbol id="i-stamp" viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"/></symbol><symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></symbol><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16M12 3v8M8 19l-2 3M18 22l-2-3M8 15h.01M16 15h.01"/></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4"/></symbol><symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol><symbol id="i-luggage" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4h6v3M9 11v5M15 11v5M8 20v2M16 20v2"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol><symbol id="i-ship" viewBox="0 0 24 24"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6M12 10v4M12 2v3"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.95 12.65a4 4 0 0 0-5.93-4.13"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></symbol><symbol id="i-fog" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24M16 17H7M17 21H9"/></symbol><symbol id="i-rain" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24M16 14v6M8 14v6M12 16v6"/></symbol><symbol id="i-drizzle" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24M8 19v1M8 14v1M16 19v1M16 14v1M12 21v1M12 16v1"/></symbol><symbol id="i-snow" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></symbol><symbol id="i-storm" viewBox="0 0 24 24"><path d="M6 16.33A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.97M13 11l-4 6h6l-4 6"/></symbol></svg>
   <!-- 入口頁：新訪客看到品牌與功能介紹；熟客自動跳過 -->
   <div class="landing" id="landingScreen" role="region" aria-label="Tabigram 介紹">
-    <div class="landing-inner">
-      <section class="ld-hero">
-        <div class="ld-top">
-          <button type="button" class="ld-link ld-lang" data-notr onclick="setAppLanguage(window.TG_LANG === 'en' ? 'zh' : 'en')" aria-label="切換語言 / Language"><span class="l-zh">English</span><span class="l-en">中文</span></button>
-          <button type="button" class="ld-link" onclick="landingAction('login')">登入</button>
-        </div>
-        <div class="ld-mid">
-          <!-- 開場：轉動的 LOGO → 地鐵路線卡 → 登機證，輪流播放 -->
-          <div class="ld-stage" id="ldStage" data-step="0">
-            <div class="tg-ring ld-ring" role="img" aria-label="Tabigram 圓形標誌"></div>
-            <img class="ld-card" src="sample-route-card.jpg" width="450" height="800" alt="路線圖分享卡範例：從松山機場搭捷運到西門" decoding="async" />
-            <img class="ld-card" src="sample-flight-card.jpg" width="450" height="800" alt="登機證分享卡範例：台北飛紐約甘迺迪機場" decoding="async" />
-            <img class="ld-card" src="sample-stamp-card.jpg" width="450" height="800" alt="旅程完成章範例：東京五日遊" decoding="async" />
-            <img class="ld-card" src="sample-memory-card.jpg" width="450" height="800" alt="旅程回憶紀念卡範例：天數、公里、照片" decoding="async" />
-            <img class="ld-card" src="sample-recap-card.jpg" width="450" height="800" alt="當日回顧範例：當天里程與路線地圖" decoding="async" />
+    <div class="ld-deck">
+      <div class="ld-top">
+        <h1 class="ld-word">Tabigram</h1>
+        <button type="button" class="ld-link ld-lang" data-notr onclick="setAppLanguage(window.TG_LANG === 'en' ? 'zh' : 'en')" aria-label="切換語言 / Language"><span class="l-zh">English</span><span class="l-en">中文</span></button>
+        <button type="button" class="ld-link" onclick="landingAction('login')">登入</button>
+      </div>
+      <!-- 首頁五張卡（2026-12-11 創辦人定案順序）：成果 → 排行程不費力 → 旅途中不慌 → 旅伴 → 機場章與卡帶＋開始 -->
+      <div class="ld-track" id="ldTrack" tabindex="0" aria-label="Tabigram 亮點" onscroll="ldOnScroll()" onkeydown="ldKey(event)">
+        <section class="ld-slide" id="ldSlide1" aria-label="1 / 5">
+          <div class="ld-vis">
+            <div class="ld-stage" id="ldStage" data-step="0">
+              <div class="tg-ring ld-ring" role="img" aria-label="Tabigram 圓形標誌"></div>
+              <img class="ld-card" src="sample-route-card.jpg" width="450" height="800" alt="路線圖分享卡範例：從松山機場搭捷運到西門" decoding="async" />
+              <img class="ld-card" src="sample-flight-card.jpg" width="450" height="800" alt="登機證分享卡範例：台北飛紐約甘迺迪機場" decoding="async" />
+              <img class="ld-card" src="sample-countdown-card.jpg" width="450" height="800" alt="出發倒數分享卡範例：秋天的京都，27 天後出發" decoding="async" />
+              <img class="ld-card" src="sample-memory-card.jpg" width="450" height="800" alt="旅程回憶紀念卡範例：天數、公里、照片" decoding="async" />
+            </div>
           </div>
-          <h1 class="ld-word">Tabigram<span class="beta-tag ld-beta" aria-label="封測版">.beta</span></h1>
-          <p data-cms="landing.tag" data-cms-label="入口頁・標語" class="ld-tag">從想去，到下次還要去。</p>
-          <p data-cms="landing.sub" data-cms-label="入口頁・副標" class="ld-sub">排行程、在機場蓋章、錄一卷旅行卡帶。</p>
-          <p class="ld-cap" id="ldCap" aria-live="polite">&nbsp;</p>
-        </div>
-        <div class="ld-btns">
-          <button type="button" class="ld-btn dark" data-cms="landing.cta_start" data-cms-label="入口頁・主要按鈕" onclick="landingAction('start')">開始規劃旅程</button>
-          <button type="button" class="ld-btn ghost" data-cms="landing.cta_join" data-cms-label="入口頁・次要按鈕" onclick="landingAction('join')">我有邀請碼</button>
-        </div>
-        <button type="button" class="ld-more" onclick="document.getElementById('landingFeatures').scrollIntoView({behavior:'smooth'})">看看能做什麼 <i>↓</i></button>
-      </section>
-
-      <section class="ld-sec" id="landingFeatures">
-        <h2>一趟旅行，<br>從頭到尾都在這裡。</h2>
-        <p data-cms="landing.intro" data-cms-label="功能介紹・開頭說明">先把想去的地方丟進來，排進天數；出發那天在機場蓋章、錄一卷卡帶；回家後，沒去成的地方收進「下次還要去」。</p>
-        <div class="ld-cd" aria-hidden="true">
-          <div class="row"><div class="big">D-12</div><div><div class="l1">東京五日遊</div><div class="l2">12/01 出發 · 桃園機場</div></div></div>
-          <div class="bar"><i></i></div>
-        </div>
-        <ol class="ld-list">
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">01</span><div><b data-cms="landing.f01.t" data-cms-label="功能 01・標題">想去清單，自動排進天數</b><span data-cms="landing.f01.d" data-cms-label="功能 01・說明">看到喜歡的店、景點，先丟進來就好，貼 Google 地圖連結也可以。按一下，依距離幫你分好每一天。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
+          <div class="ld-txt">
+            <h2 class="ld-t" data-cms="landing.tag" data-cms-label="入口頁・第 1 張標題">從想去，到下次還要去</h2>
+            <p class="ld-d" data-cms="landing.c1.d" data-cms-label="入口頁・第 1 張說明">一趟旅行，收成一張張可以發限動的卡片</p>
+          </div>
+        </section>
+        <section class="ld-slide" id="ldSlide2" aria-label="2 / 5">
+          <div class="ld-vis">
               <div class="ldd-phone">
                 <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><b>南禪寺水路閣</b><em>有位置</em></div></div>
                 <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><b>一保堂茶舖</b><em>有位置</em></div></div>
                 <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><b>嵐山竹林</b><em>有位置</em></div></div>
-                <div class="ldd-ai">✦ 依距離幫我排進天數</div>
+                <div class="ldd-ai">依距離排進天數</div>
                 <div class="ldd-x">第 1 天：嵐山竹林 → 金閣寺　第 2 天：南禪寺 → 一保堂</div>
               </div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">02</span><div><b data-cms="landing.f02.t" data-cms-label="功能 02・標題">一天一天排清楚</b><span data-cms="landing.f02.d" data-cms-label="功能 02・說明">時間、地點、交通、花費一目了然。用電腦也能編輯，還能用試算表一次匯入整趟行程。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
-              <div class="ldd-phone">
-                <div class="ldd-pills"><span class="on">第 1 天</span><span>第 2 天</span><span>第 3 天</span><span class="add">＋</span></div>
-                <div class="ldd-card"><i class="dot" style="--c:#3E7CB1"></i><div><small>08:50 → 12:55</small><b><svg class="ic" aria-hidden="true"><use href="#i-plane"/></svg> 長榮 BR198 去程</b><em>TPE → NRT · 飛行 3 小時 5 分</em></div></div>
-                <div class="ldd-card"><i class="dot" style="--c:#16A34A"></i><div><small>14:15 → 15:10</small><b><svg class="ic" aria-hidden="true"><use href="#i-train"/></svg> 成田特快進市區</b><em>成田空港 → 東京 · ¥3,070</em></div></div>
-                <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><small>16:00 → 17:00</small><b><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg> 飯店 Check-in</b><em>秋葉原</em></div></div>
-              </div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">03</span><div><b data-cms="landing.f03.t" data-cms-label="功能 03・標題">點車站，不用打字</b><span data-cms="landing.f03.d" data-cms-label="功能 03・說明">從前後行程猜你在哪一站上車、要去哪，轉乘自動排好，連要不要出站轉乘都標清楚。台灣捷運、高鐵、台鐵，東京、大阪京都、首爾、舊金山、紐約都能用。機場也是點一下就好。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
+          </div>
+          <div class="ld-txt">
+            <h2 class="ld-t" data-cms="landing.c2.t" data-cms-label="入口頁・第 2 張標題">想去的地方先丟進來</h2>
+            <p class="ld-d" data-cms="landing.c2.d" data-cms-label="入口頁・第 2 張說明">按一下，依距離排進每一天</p>
+          </div>
+        </section>
+        <section class="ld-slide" id="ldSlide3" aria-label="3 / 5">
+          <div class="ld-vis">
               <div class="ldd-phone">
                 <div class="ldd-step"><span>上車</span><b>松山機場</b></div>
                 <div class="ldd-step"><span>下車</span><b>西門</b></div>
@@ -5141,76 +5173,55 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
                   <div class="ldd-leg"><span class="sg" style="--c:#008659">G</span><span>南京復興 → 西門</span><small>松山新店線・4 站</small></div>
                 </div>
               </div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">04</span><div><b data-cms="landing.f04.t" data-cms-label="功能 04・標題">和旅伴一起編</b><span data-cms="landing.f04.d" data-cms-label="功能 04・說明">輸入邀請碼就能加入。大家看同一份行程，私人筆記和照片各自保存。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
+          </div>
+          <div class="ld-txt">
+            <h2 class="ld-t" data-cms="landing.c3.t" data-cms-label="入口頁・第 3 張標題">點車站，轉乘幫你排好</h2>
+            <p class="ld-d" data-cms="landing.c3.d" data-cms-label="入口頁・第 3 張說明">東京、大阪京都、首爾、台灣都能用</p>
+          </div>
+        </section>
+        <section class="ld-slide" id="ldSlide4" aria-label="4 / 5">
+          <div class="ld-vis">
               <div class="ldd-phone">
                 <div class="ldd-code"><small>旅伴邀請碼</small><b>K7Q2MX</b><em>傳給朋友，輸入就能加入</em></div>
                 <div class="ldd-mates"><span style="--c:#3E7CB1">小</span><span style="--c:#E0A100">阿</span><span style="--c:#16A34A">Y</span><em>3 位旅伴一起編輯</em></div>
                 <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><small>19:00 → 20:30</small><b>一蘭拉麵</b><em><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> 我的私人筆記：記得點加麵</em></div></div>
               </div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">05</span><div><b data-cms="landing.f05.t" data-cms-label="功能 05・標題">旅行憑證，在機場一點就開</b><span data-cms="landing.f05.d" data-cms-label="功能 05・說明">登機證、入境 QR Code、簽證、訂房確認，原檔存在你的手機，不上傳。到了現場全螢幕白底出示，畫面不會熄滅。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
+          </div>
+          <div class="ld-txt">
+            <h2 class="ld-t" data-cms="landing.c4.t" data-cms-label="入口頁・第 4 張標題">分頭出發，也是同一份行程</h2>
+            <p class="ld-d" data-cms="landing.c4.d" data-cms-label="入口頁・第 4 張說明">輸入邀請碼一起編，私人筆記各自保存</p>
+          </div>
+        </section>
+        <section class="ld-slide" id="ldSlide5" aria-label="5 / 5">
+          <div class="ld-vis">
               <div class="ldd-phone">
-                <div class="ldd-card"><i class="dot" style="--c:#2E3F73"></i><div><small>簽證／入境</small><b>Visit Japan Web QR</b><em>原檔 · 只存在這台手機</em></div></div>
-                <div class="ldd-card"><i class="dot" style="--c:#2E3F73"></i><div><small>登機證</small><b>BR198 TPE → NRT</b><em>原檔 · 只存在這台手機</em></div></div>
-                <div class="ldd-off">沒有網路也打得開</div>
-              </div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">06</span><div><b data-cms="landing.f06.t" data-cms-label="功能 06・標題">旅途中不用再翻</b><span data-cms="landing.f06.d" data-cms-label="功能 06・說明">現在在哪個行程、下一站幾點，打開就知道。沒有網路也看得到行程。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
-              <div class="ldd-phone">
-                <div class="ldd-now"><small>第 3 天 / 共 5 天</small><b>進行中：淺草寺</b><em>還剩 35 分鐘</em><div class="bar"><i style="width:62%"></i></div><em>下一個：晴空塔 · 1 小時 10 分後（14:30）</em></div>
-                <div class="ldd-card now"><i class="dot" style="--c:var(--accent)"></i><div><small>● 進行中 · 12:30 → 14:00</small><b>淺草寺</b><em>雷門集合</em></div></div>
-                <div class="ldd-off">沒有網路也看得到行程</div>
-              </div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">07</span><div><b data-cms="landing.f07.t" data-cms-label="功能 07・標題">機場戳章，和一卷旅行卡帶</b><span data-cms="landing.f07.d" data-cms-label="功能 07・說明">人在機場才蓋得到的出入境章。出發那天錄一段 30 秒的聲音當 A 面，最後一段航班落地時播放；回程錄 B 面，等下一趟回到同一座機場才聽得到。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
-              <div class="ldd-phone">
-                <div class="ldd-tape" aria-hidden="true"><span>A</span><b>秋天的京都</b><i></i><i></i></div>
+                <div class="ldd-tape" aria-hidden="true">
+                  <svg viewBox="0 0 320 204"><rect width="320" height="204" rx="12" fill="#2A2724"/><path d="M100 102 L84 172 H236 L220 102" fill="none" stroke="#FF4F00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="151" y="166" width="18" height="12" rx="4" fill="#A8A29A"/><circle class="ldc-reel ldc-l" cx="100" cy="102" r="41" fill="#FF4F00"/><circle class="ldc-reel ldc-r" cx="220" cy="102" r="41" fill="#FF4F00"/><circle cx="100" cy="102" r="16" fill="#2A2724"/><circle cx="220" cy="102" r="16" fill="#2A2724"/><g class="ldc-hub"><circle cx="100" cy="102" r="11.5" fill="#F5F2EC"/><rect x="98.5" y="92" width="3" height="5" fill="#2A2724"/><rect x="98.5" y="107" width="3" height="5" fill="#2A2724"/></g><g class="ldc-hub"><circle cx="220" cy="102" r="11.5" fill="#F5F2EC"/><rect x="218.5" y="92" width="3" height="5" fill="#2A2724"/><rect x="218.5" y="107" width="3" height="5" fill="#2A2724"/></g></svg>
+                  <div class="ldd-tt"><span>A</span><b>秋天的京都</b></div>
+                  <span class="ld-stamp" id="ldStamp"></span>
+                </div>
                 <div class="ldd-step"><span>A 面</span><b>出發・TPE　落地時播放</b></div>
                 <div class="ldd-step"><span>B 面</span><b>歸途・KIX　下次回來才播放</b></div>
                 <div class="ldd-ai">播放時可以存成影片分享</div>
               </div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">08</span><div><b data-cms="landing.f08.t" data-cms-label="功能 08・標題">路線圖分享卡</b><span data-cms="landing.f08.d" data-cms-label="功能 08・說明">把搭過的地鐵、電車路線，用真實的路線顏色做成可以發限動的路線圖卡片。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
-              <div class="ldd-cards"><img src="sample-route-card.jpg" alt="路線圖分享卡範例" loading="lazy"></div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">09</span><div><b data-cms="landing.f09.t" data-cms-label="功能 09・標題">足跡、當日回顧與完成章</b><span data-cms="landing.f09.d" data-cms-label="功能 09・說明">按「我到了」記下走過的地方，每天結束有一張回顧。旅程結束蓋一枚章，收進旅程回憶。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
-              <div class="ldd-cards two"><img src="sample-recap-card.jpg" alt="當日回顧範例" loading="lazy"><img src="sample-stamp-card.jpg" alt="完成章範例" loading="lazy"></div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">10</span><div><b data-cms="landing.f10.t" data-cms-label="功能 10・標題">下次還要去</b><span data-cms="landing.f10.d" data-cms-label="功能 10・說明">這趟取消、沒去成的地方，自動收進一份清單。下次再去同一座城市，提醒你上次錯過了什麼。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
-              <div class="ldd-phone">
-                <div class="ldd-x">上次在 京都 有 2 個地方沒去成</div>
-                <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><b>南禪寺水路閣</b><em>01 秋天的京都</em></div></div>
-                <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><b>惠文社一乘寺店</b><em>01 秋天的京都</em></div></div>
-                <div class="ldd-ai">全部放進想去清單</div>
-              </div>
-            </div></li>
-          <li class="ld-feat"><button type="button" class="ld-feat-h" aria-expanded="false" onclick="toggleLandingFeature(this)"><span class="n">11</span><div><b data-cms="landing.f11.t" data-cms-label="功能 11・標題">請 AI 幫你檢查</b><span data-cms="landing.f11.d" data-cms-label="功能 11・說明">一鍵匯出行程，交給 ChatGPT、Claude 或 Gemini 檢查轉乘時間和動線。</span></div><span class="ld-feat-more" aria-hidden="true">看看</span></button>
-            <div class="ld-demo" hidden>
-              <div class="ldd-phone">
-                <div class="ldd-bubble me">（貼上 Tabigram 匯出的行程）幫我檢查轉乘時間夠不夠？</div>
-                <div class="ldd-bubble ai">第 2 天 15:10 到東京站、15:20 要搭新幹線，只有 10 分鐘，東京站很大，建議改搭 15:40 那班。其他轉乘時間都充足。</div>
-                <div class="ldd-ai">ChatGPT・Claude・Gemini 都可以</div>
-              </div>
-            </div></li>
-        </ol>
-        <button type="button" class="ld-guide-link" onclick="openGuide()">第一次用？看使用教學 →</button>
-      </section>
-
-      <section class="ld-end">
-        <div class="ld-btns">
-          <button type="button" class="ld-btn dark" onclick="landingAction('start')">開始規劃旅程</button>
-          <button type="button" class="ld-btn ghost" onclick="landingAction('join')">我有邀請碼</button>
+          </div>
+          <div class="ld-txt">
+            <h2 class="ld-t" data-cms="landing.c5.t" data-cms-label="入口頁・第 5 張標題">在機場蓋一枚章</h2>
+            <p class="ld-d" data-cms="landing.c5.d" data-cms-label="入口頁・第 5 張說明">出發錄一卷卡帶，回家才能播放</p>
+          </div>
+          <div class="ld-btns">
+            <button type="button" class="ld-btn dark" data-cms="landing.cta_start" data-cms-label="入口頁・主要按鈕" onclick="landingAction('start')">開始規劃旅程</button>
+            <button type="button" class="ld-btn ghost" data-cms="landing.cta_join" data-cms-label="入口頁・次要按鈕" onclick="landingAction('join')">我有邀請碼</button>
+          </div>
+          <div class="ld-foot"><a href="highlights/" class="ld-all">看全部功能</a><br><span>不放廣告・不賣資料</span><br><a href="terms.html">服務條款</a>　·　<a href="privacy.html">隱私權政策</a></div>
+        </section>
+      </div>
+      <div class="ld-nav">
+        <div class="ld-dots" role="group" aria-label="選擇第幾張">
+          <button type="button" class="on" aria-current="true" aria-label="第 1 張" onclick="ldGo(0)"></button><button type="button" aria-label="第 2 張" onclick="ldGo(1)"></button><button type="button" aria-label="第 3 張" onclick="ldGo(2)"></button><button type="button" aria-label="第 4 張" onclick="ldGo(3)"></button><button type="button" aria-label="第 5 張" onclick="ldGo(4)"></button>
         </div>
-        <div class="ld-foot">不放廣告・不賣資料<br><a href="terms.html">服務條款</a>　·　<a href="privacy.html">隱私權政策</a><br><span style="font-size:11.5px;">© 2026 Tabigram. All rights reserved.</span></div>
-      </section>
+        <button type="button" class="ld-skip" id="ldSkip" onclick="ldGo(4)">略過</button>
+      </div>
     </div>
   </div>
   <script>
@@ -5277,7 +5288,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
 
             <div class="hd-sec">工具</div>
             <div class="u26-hd-card">
-            <button class="dropdown-item" onclick="exportTripMarkdownForAI(); toggleHeaderDropdown();">匯出給 AI 健檢</button>
+            <button class="dropdown-item" onclick="toggleHeaderDropdown(); openAiHelp();">請 AI 幫忙排行程</button>
+            <button class="dropdown-item" onclick="toggleHeaderDropdown(); pasteAiReply();">貼上 AI 回覆</button>
             <button class="dropdown-item a2hs-menu-item" onclick="openA2hsGuide(); toggleHeaderDropdown();">加到主畫面</button>
             <!-- 匯入、備份、還原收在第二層，選單不會一長串 -->
             <details class="hd-group">
@@ -5324,6 +5336,15 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
                   <button type="button" data-mode="light" onclick="setColorMode('light')">淺色</button>
                   <button type="button" data-mode="dark" onclick="setColorMode('dark')">深色</button>
                 </div>
+              </div>
+              <div class="hd-pref">
+                <span>今日回顧</span>
+                <select class="theme-select-pill" id="recapHourSelect" onchange="setRecapHourPref(this.value)" aria-label="今日回顧出現的時間">
+                  <option value="18">18:00 後</option>
+                  <option value="20">20:00 後</option>
+                  <option value="22">22:00 後</option>
+                  <option value="off">不自動出現</option>
+                </select>
               </div>
             </div>
             <div class="hd-legal">
@@ -5437,7 +5458,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         <button type="button" class="pill-btn primary" id="feedbackSubmitBtn" style="width:100%; justify-content:center; padding:11px; margin-top:10px;" onclick="sendFeedback()">送出</button>
       </div>
       <div class="fb-done" id="feedbackDone" style="display:none;">
-        <b>收到了，謝謝你！</b>
+        <b>收到了，謝謝你</b>
         <div style="font-size:13px; color:var(--sub);">每一則回饋都會仔細看。</div>
         <button type="button" class="pill-btn" style="margin-top:14px;" onclick="closeModalBackdrop('feedbackModal')">關閉</button>
       </div>
@@ -5499,7 +5520,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         <button type="button" class="guide-tab" data-g="rail" onclick="openGuide('rail')">選車站・機場</button>
         <button type="button" class="guide-tab" data-g="csv" onclick="openGuide('csv')">試算表匯入</button>
         <button type="button" class="guide-tab" data-g="backup" onclick="openGuide('backup')">備份資料</button>
-        <button type="button" class="guide-tab" data-g="ai" onclick="openGuide('ai')">AI 健檢</button>
+        <button type="button" class="guide-tab" data-g="ai" onclick="openGuide('ai')">請 AI 幫忙</button>
         <button type="button" class="guide-tab" data-g="desktop" onclick="openGuide('desktop')">電腦版</button>
         <button type="button" class="guide-tab" data-g="share" onclick="openGuide('share')">旅伴與分享</button>
         <button type="button" class="guide-tab" data-g="home" onclick="openGuide('home')">加到主畫面</button>
@@ -5560,12 +5581,12 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       </section>
 
       <section class="guide-panel" data-g="ai">
-        <h3>請 AI 幫你檢查行程</h3>
-        <p>把行程交給 AI，它會幫你看轉乘時間夠不夠、景點順不順路、哪一天太累。</p>
+        <h3>請 AI 幫你排行程</h3>
+        <p>AI 可以幫你從頭排一趟，也可以幫你看轉乘時間夠不夠、景點順不順路、哪一天太累，再把改好的行程帶回來。</p>
         <ol class="guide-steps">
-          <li><div><b>匯出行程</b><small>選單 →「匯出 AI 健檢 (.md)」，會下載一個文字檔。</small></div></li>
-          <li><div><b>打開 AI</b><small>ChatGPT、Claude 或 Gemini 都可以，網頁版或 App 都行。</small></div></li>
-          <li><div><b>上傳檔案，再貼上這段話</b><small>按迴紋針或「＋」上傳剛才的檔案。</small></div></li>
+          <li><div><b>複製</b><small>選單 →「請 AI 幫忙排行程」，寫一句想要什麼，按「複製給 AI 的內容」。</small></div></li>
+          <li><div><b>貼給 AI</b><small>ChatGPT、Claude 或 Gemini 都可以，網頁版或 App 都行。</small></div></li>
+          <li><div><b>貼回來</b><small>複製 AI 的整段回覆，按「貼上 AI 回覆」，看過一遍再加進行程。</small></div></li>
         </ol>
         <div class="guide-prompt" id="aiPromptText">請幫我檢查這份旅行行程：
 1. 每段轉乘、交通的時間夠不夠？
@@ -5574,8 +5595,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
 4. 有沒有需要提前預約或注意營業時間的地方？
 請用條列方式回答，並給我具體的調整建議。</div>
         <div class="guide-actions">
-          <button type="button" class="pill-btn" onclick="copyAiPrompt()">複製這段話</button>
-          <button type="button" class="pill-btn primary" onclick="exportTripMarkdownForAI()">匯出目前的行程</button>
+          <button type="button" class="pill-btn" onclick="copyAiPrompt()">只複製這段話</button>
+          <button type="button" class="pill-btn primary" onclick="closeModalBackdrop('guideModal'); openAiHelp();">請 AI 幫忙排行程</button>
         </div>
       </section>
 
@@ -5659,7 +5680,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       <div class="day-meta-bar">
         <div class="day-meta-input-wrap" title="當日主題或重要提醒">
           <span style="display:inline-flex; color:var(--sub);"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></span>
-          <input type="text" class="day-meta-input" id="dayThemeInput" placeholder="當日主題 / 重要提醒..." onchange="updateCurrentDayMeta('theme', this.value)" />
+          <input type="text" class="day-meta-input" id="dayThemeInput" placeholder="當日主題或提醒" onchange="updateCurrentDayMeta('theme', this.value)" />
         </div>
       </div>
 
@@ -5716,7 +5737,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       </div>
       <div class="mood-for" id="moodFor"></div>
       <div class="mood-grid" id="moodGrid" role="group" aria-label="心情章"></div>
-      <div class="mood-custom"><input type="text" class="form-input" id="moodCustomInp" placeholder="自訂 Emoji…" maxlength="8" /><button type="button" class="mini-btn" onclick="moodAddCustom()">加入</button></div>
+      <div class="mood-custom"><input type="text" class="form-input" id="moodCustomInp" placeholder="自訂 Emoji" maxlength="8" /><button type="button" class="mini-btn" onclick="moodAddCustom()">加入</button></div>
       <label class="form-label" for="moodText">寫一句心得 <small>只有你看得到，會出現在分享卡底部</small></label>
       <textarea class="form-input mood-text" id="moodText" rows="3" maxlength="140" placeholder="例如：排隊 40 分鐘，但湯頭值得。" oninput="moodCount()"></textarea>
       <div class="mood-foot"><span id="moodCnt">0 / 140</span><button type="button" class="mini-btn" onclick="moodClear()">清除</button><button type="button" class="pill-btn primary" onclick="saveMoodSheet()">完成</button></div>
@@ -5949,7 +5970,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         </div>
 
         <label class="form-label">備註</label>
-        <textarea class="form-textarea sharp-tl" id="fNote" placeholder="輸入記事內容..."></textarea>
+        <textarea class="form-textarea sharp-tl" id="fNote" placeholder="輸入記事內容"></textarea>
 
         <label class="form-label" style="margin-top:8px;">地圖連結</label>
         <input type="url" class="form-input" id="fMapUrl" placeholder="貼上地圖的分享連結（選填）" inputmode="url" />
@@ -6415,7 +6436,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
             <div class="card-photos-strip" id="sharePhotoThumbs" style="margin-top:0;"></div>
           </div>
 
-          <input type="text" class="form-input" id="sharePolaroidCaption" placeholder="拍立得白邊短註..." oninput="onPolaroidCaptionInput(this.value)" style="padding:6px 9px; font-size:12.5px; margin-bottom:8px;" />
+          <input type="text" class="form-input" id="sharePolaroidCaption" placeholder="拍立得白邊短註" oninput="onPolaroidCaptionInput(this.value)" style="padding:6px 9px; font-size:12.5px; margin-bottom:8px;" />
 
           <div style="font-size:11.5px; font-weight:800; margin-top:8px; margin-bottom:4px;">近期常用貼圖</div>
           <div id="recentEmojisContainer" style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:10px;"></div>
@@ -6481,7 +6502,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       </div>
 
       <div class="profile-welcome" id="profileWelcome" style="display:none;">
-        <b>歡迎！先花 10 秒設定一下</b>
+        <b>歡迎，先花 10 秒設定一下</b>
         <ul>
           <li><span>名字、大頭貼</span>和旅伴一起編行程時，大家看得出是誰排的。</li>
           <li><span>家鄉時區</span>選你住的地方。倒數、提醒都以這裡的時間為準。</li>
@@ -6650,7 +6671,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       <div class="u26-hide" style="font-family:var(--display); font-size:20px; margin-bottom:6px;">歡迎使用 Tabigram</div>
       <div class="u26-wm" hidden>Tabigram</div>
       <div id="onboardSubtitle" style="font-size:13px; color:var(--sub); line-height:1.55; margin-bottom:16px;">
-        雲端帳號已連線！<br>請選擇開始的方式：
+        雲端帳號已連線。<br>請選擇開始的方式：
       </div>
       
       <!-- Option 1: Create New Trip -->
@@ -6750,15 +6771,51 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
     </div>
   </div>
 
+  <!-- 請 AI 幫忙排行程（低摩擦第一批 2026-12-11）：寫需求 → 複製 → 貼給 AI → 貼回來 -->
+  <div class="modal-backdrop" id="aiHelpModal">
+    <div class="modal-sheet" style="max-width: 520px;">
+      <div class="modal-header">
+        <div class="modal-title">請 AI 幫忙排行程</div>
+        <button class="pill-btn" onclick="closeModalBackdrop('aiHelpModal')" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="form-card ai-step">
+        <div class="csv-step-title">① 想請 AI 做什麼</div>
+        <div class="ai-presets">
+          <button type="button" class="mini-btn" onclick="aiAskPreset('plan')">排完整的行程</button>
+          <button type="button" class="mini-btn" onclick="aiAskPreset('check')">檢查並調整</button>
+        </div>
+        <div class="ai-scope" id="aiScope"></div>
+        <textarea class="form-input" id="aiAskInput" rows="3" maxlength="600" style="resize:vertical;"></textarea>
+        <div class="csv-hint">不寫也可以。目前的行程和想去清單會一起帶過去。</div>
+      </div>
+      <div class="form-card ai-step">
+        <div class="csv-step-title">② 複製，貼到你常用的 AI</div>
+        <button type="button" class="pill-btn primary ai-big" id="aiCopyBtn" onclick="copyAiRequest()">複製給 AI 的內容</button>
+        <div class="ai-open">
+          <a class="mini-btn" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" data-notr>ChatGPT</a>
+          <a class="mini-btn" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" data-notr>Claude</a>
+          <a class="mini-btn" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" data-notr>Gemini</a>
+        </div>
+        <div class="csv-hint">Tabigram 不會把行程傳給 AI，內容是你自己貼過去的。</div>
+      </div>
+      <div class="form-card ai-step">
+        <div class="csv-step-title">③ AI 回覆後，複製整段回覆</div>
+        <button type="button" class="pill-btn primary ai-big" onclick="pasteAiReply()">貼上 AI 回覆</button>
+        <div class="csv-hint">加進行程前會先給你看過一遍。</div>
+      </div>
+      <div class="ai-more"><button type="button" class="mini-btn u26-lnk u26-lnk-ink" onclick="exportTripMarkdownForAI(true)"><span>下載成文字檔</span></button></div>
+    </div>
+  </div>
+
   <!-- Modal 9: 試算表 (CSV) 匯入與範本 -->
   <div class="modal-backdrop" id="csvImportModal">
     <div class="modal-sheet" style="max-width: 560px;">
       <div class="modal-header">
-        <div class="modal-title">試算表匯入</div>
+        <div class="modal-title"><span class="csv-sheet-only">試算表匯入</span><span class="csv-ai-only">貼上 AI 回覆</span></div>
         <button class="pill-btn" onclick="closeCsvImportModal()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
 
-      <div class="form-card">
+      <div class="form-card csv-sheet-only">
         <div class="csv-step-title">① 下載範本，用 Excel 或 Google 試算表填寫</div>
         <div class="csv-hint">
           一列就是一個行程。第 2 列是各欄的填寫說明（# 開頭，匯入時會自動略過）。不用的欄位可以留空或整欄刪掉，順序也可以調整。
@@ -6774,12 +6831,13 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       </div>
 
       <div class="form-card">
-        <div class="csv-step-title">② 匯入</div>
-        <label class="form-label">直接從試算表複製貼上（最簡單）</label>
+        <div class="csv-step-title csv-sheet-only">② 匯入</div>
+        <label class="form-label csv-sheet-only">直接從試算表複製貼上（最簡單）</label>
+        <label class="form-label csv-ai-only">AI 的回覆貼在這裡，會先給你看過一遍再加進行程</label>
         <textarea class="form-input" id="csvPasteInput" rows="3" style="resize:vertical; font-size:12px;" placeholder="在 Excel 或 Google 試算表選取「含第一列欄位名稱」的範圍，複製後貼在這裡" oninput="onCsvPasteInput()"></textarea>
-        <label class="form-label" style="margin-top:10px;">或選擇 .csv 檔案</label>
-        <input type="file" class="form-input" id="csvImportFileInput" accept=".csv,.tsv,.txt,text/csv,text/plain" onchange="handleCsvFileImport(event)" />
-        <div class="csv-hint" style="margin-top:4px;">Excel：另存新檔 →「CSV UTF-8」；Google 試算表：檔案 → 下載 →「逗號分隔值 (.csv)」。</div>
+        <label class="form-label csv-sheet-only" style="margin-top:10px;">或選擇 .csv 檔案</label>
+        <input type="file" class="form-input csv-sheet-only" id="csvImportFileInput" accept=".csv,.tsv,.txt,text/csv,text/plain" onchange="handleCsvFileImport(event)" />
+        <div class="csv-hint csv-sheet-only" style="margin-top:4px;">Excel：另存新檔 →「CSV UTF-8」；Google 試算表：檔案 → 下載 →「逗號分隔值 (.csv)」。</div>
 
         <div class="csv-target-row">
           <label><input type="radio" name="csvTarget" value="new" checked onchange="onCsvSettingsChange()" /> 建立新旅行</label>
@@ -6798,7 +6856,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         <div id="csvMergeInfo" class="csv-hint" style="display:none; margin-top:6px;"></div>
         <div id="csvDupModeBox" style="display:none; margin-top:8px; font-size:13px;">
           <div style="font-weight:800; margin-bottom:4px;">已經有的行程</div>
-          <label style="display:flex; gap:6px; align-items:flex-start; margin-bottom:4px;"><input type="radio" name="csvDupMode" value="update" checked onchange="runCsvAnalysis()" style="margin-top:3px;" /><span>用檔案的內容更新（備註、費用等改過的會換成新的；照片、打卡、心情保留）</span></label>
+          <label style="display:flex; gap:6px; align-items:flex-start; margin-bottom:4px;"><input type="radio" name="csvDupMode" value="update" checked onchange="runCsvAnalysis()" style="margin-top:3px;" /><span>用新的內容更新（備註、費用等改過的會換成新的；照片、打卡、心情保留）</span></label>
           <label style="display:flex; gap:6px; align-items:flex-start;"><input type="radio" name="csvDupMode" value="skip" onchange="runCsvAnalysis()" style="margin-top:3px;" /><span>略過，不動原本的行程</span></label>
         </div>
 
@@ -8675,6 +8733,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
              <button type="button" role="menuitem" onclick="closeDayMenu(); removeSegmentHere()">${ic("x")}<span>移除這個段落<small>天數和行程都會保留</small></span></button>`
           : `<button type="button" role="menuitem" onclick="closeDayMenu(); startSegmentHere()">${ic("flag")}<span>從這天開始新段落<small>${seg ? `把「${escapeHtml(seg.title)}」從這天切開` : "長途旅行分成幾段，比較好找"}</small></span></button>`;
       m.innerHTML = `<button type="button" role="menuitem" onclick="closeDayMenu(); openAddDaySheet()"><b class="dm-plus" aria-hidden="true">＋</b><span>加一天<small>加在這天前面或後面</small></span></button>
+        ${(trip.days[di] && (trip.days[di].items || []).length) ? `<button type="button" role="menuitem" onclick="closeDayMenu(); openAiHelp({ day: ${di} })">${ic("shuffle")}<span>請 AI 調整這一天<small>只帶這天的行程過去</small></span></button>` : ""}
         ${segBtns}
         ${canShareSection(trip) ? `<button type="button" role="menuitem" onclick="closeDayMenu(); openShareSection(${seg ? seg.startDay : di}, ${seg ? seg.endDay : di})">${ic("users")}<span>${seg ? "分享這一段給旅伴" : "分享一段日子給旅伴"}<small>${seg ? `<span data-notr>${escapeHtml(seg.title)}</span>・第 ${seg.startDay + 1}～${seg.endDay + 1} 天` : "朋友只會看到你選的那幾天"}</small></span></button>` : ""}
         ${trip.days.length > 1 ? `<button type="button" role="menuitem" class="danger" onclick="closeDayMenu(); deleteCurrentDay()">${ic("trash")}<span>刪除這一天<small>這天的行程會一起刪掉</small></span></button>` : ""}`;
@@ -9569,6 +9628,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
             <div class="u26-empty-t" style="font-size:15px; font-weight:800; margin-bottom:6px;">此日尚無行程卡片</div>
             <div class="u26-empty-d" style="font-size:13px;">點擊底部「＋」加入新行程</div>
             <div class="u26-empty-acts" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:14px;">
+              <button type="button" class="mini-btn u26-lnk" onclick="openAiHelp()"><span>請 AI 幫忙排</span>${u26Ar(0)}</button>
+              <button type="button" class="mini-btn u26-lnk" onclick="pasteAiReply()"><span>貼上 AI 回覆</span>${u26Ar(0)}</button>
               <button type="button" class="mini-btn u26-lnk" onclick="openCsvImportModal()"><span>用試算表一次匯入</span>${u26Ar(0)}</button>
               <button type="button" class="mini-btn u26-lnk u26-lnk-ink" onclick="openGuide('csv')"><span>看使用教學</span>${u26Ar(0)}</button>
             </div>
@@ -9736,7 +9797,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
               `).join("")}
             </div>
             <div style="display:flex; gap:5px; margin-bottom:6px;">
-              <input type="text" class="form-input" id="customEmojiInp_${item.id}" placeholder="自訂 Emoji..." style="padding:5px 8px; font-size:13px;" />
+              <input type="text" class="form-input" id="customEmojiInp_${item.id}" placeholder="自訂 Emoji" style="padding:5px 8px; font-size:13px;" />
               <button type="button" class="mini-btn" style="background:var(--ink); color:#fff; white-space:nowrap;" onclick="addCustomEmojiAndStamp('${item.id}')">蓋章</button>
             </div>
             <button type="button" class="mini-btn" style="width:100%; justify-content:center;" onclick="setCardMoodStamp('${item.id}', '')">清除印章</button>
@@ -12487,7 +12548,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
           const photos = (currentShareItem.photos || []);
           h = `<div class="ed-row">${photos.map((p, i) => `<button type="button" class="ed-photo${i === selectedSharePhotoIndex ? " on" : ""}" onclick="selectedSharePhotoIndex=${i};onShareTemplateChange();edRender()"><img src="${safeImgSrc(p.dataUrl)}" alt=""></button>`).join("")}
             <button type="button" class="ed-photo add" onclick="triggerQuickPhotoUpload(currentShareItem.id, true)">＋</button></div>
-            <div class="ed-wrap"><input class="form-input ed-input" placeholder="白邊短註…" value="${escapeHtml((photos[selectedSharePhotoIndex] || {}).caption || "")}" oninput="document.getElementById('sharePolaroidCaption').value=this.value;onPolaroidCaptionInput(this.value)">${moodChip}<button type="button" class="ed-chip on" onclick="openPolaroidEditor('main')">編輯照片</button></div>`;
+            <div class="ed-wrap"><input class="form-input ed-input" placeholder="白邊短註" value="${escapeHtml((photos[selectedSharePhotoIndex] || {}).caption || "")}" oninput="document.getElementById('sharePolaroidCaption').value=this.value;onPolaroidCaptionInput(this.value)">${moodChip}<button type="button" class="ed-chip on" onclick="openPolaroidEditor('main')">編輯照片</button></div>`;
         } else if (tpl === "roadtrip") {
           const st = roadtripEditorialState;
           h = `<div class="ed-wrap"><span class="ed-seg">${[["sans", "黑體"], ["serif", "明體"]].map(([v, n]) => `<button type="button" class="${st.font === v ? "on" : ""}" onclick="setRoadtripEditorialOpt('font','${v}');edRender()">${n}</button>`).join("")}</span>
@@ -12702,7 +12763,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       } else {
         ids.push(id);
         track("sticker_collect", id);
-        showToast("收藏好了！做分享卡時按「貼圖」就找得到");
+        showToast("收藏好了。做分享卡時按「貼圖」就找得到");
       }
       appState.stickerCollection = ids;
       if (edStickerPack && !ids.includes(edStickerPack)) edStickerPack = null;
@@ -13144,7 +13205,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
             } else path = i0 < i1 ? L.st.slice(i0, i1 + 1) : L.st.slice(i1, i0 + 1).reverse();
             if (path.some(s => s.lat == null)) continue;
             transitRailGeo.legs[i] = path.map(s => ({ lat: s.lat, lng: s.lng, n: s.n, no: s.no }));
-            transitRailGeo.meta[i] = { L: { c: L.c, sg: L.sg, g: L.g, code: L.code, n: L.n }, region: L.src || reg };
+            transitRailGeo.meta[i] = { L: { c: L.c, sg: L.sg, g: L.g, code: L.code, n: L.n, en: L.en }, region: L.src || reg };
             break;
           }
         });
@@ -13596,7 +13657,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         const meta = geo.meta[i] || {};
         const line = meta.L || {};
         const color = getLineBrandColor(leg.line, i, leg.customColor || line.c, lineColorHint(item, legs));
-        return { leg, st: geo.legs[i], region: meta.region, color, sg: { c: color, sg: line.sg, g: line.g, code: line.code, n: line.n || leg.line } };
+        return { leg, st: geo.legs[i], region: meta.region, color, lineEn: line.en, sg: { c: color, sg: line.sg, g: line.g, code: line.code, n: line.n || leg.line } };
       }));
       // 圖例
       let legendY = cardY + 54 * k;
@@ -13607,7 +13668,10 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         else { ctx.beginPath(); ctx.roundRect(cardX + 46 * k, legendY - 22 * k, 18 * k, 28 * k, 6 * k); ctx.fillStyle = l.color; ctx.fill(); }
         ctx.fillStyle = innerSwatch.text; ctx.textBaseline = "alphabetic";
         const lx = cardX + (showSigns ? 46 + 30 * 1.32 + 12 : 76) * k, lh = 34 * k;
-        const nl = fillWrappedText(ctx, window.TG_LANG === "en" ? `${l.leg.line || "Line"} (${l.leg.from} → ${l.leg.to})` : `${l.leg.line || "路線"}（${l.leg.from} ➔ ${l.leg.to}）`, lx, legendY, cardX + cardW - 46 * k - lx, lh, 3);
+        // 英文版：整句拼好再翻譯會查不到（圖例曾整行顯示中文），所以線名用路線資料的英文名、站名逐個翻（2026-12-11）
+        const trw = x => (typeof window.tr === "function" ? window.tr(x) : x);
+        const enLine = l.leg.line === "TRA" ? "TRA" : (l.lineEn || trw(l.leg.line || "Line"));
+        const nl = fillWrappedText(ctx, window.TG_LANG === "en" ? `${enLine} (${trw(l.leg.from)} → ${trw(l.leg.to)})` : `${l.leg.line || "路線"}（${l.leg.from} ➔ ${l.leg.to}）`, lx, legendY, cardX + cardW - 46 * k - lx, lh, 3);
         legendY += 44 * k + (nl - 1) * lh;
       });
       ctx.strokeStyle = "rgba(0,0,0,0.08)"; ctx.lineWidth = 2;
@@ -13857,7 +13921,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         ctx.fillStyle = innerSwatch.text;
         ctx.font = "700 24px 'Noto Sans TC', sans-serif";
         const trainBadge = leg.trainNo ? ` · ${leg.trainNo}` : "";
-        const nl = fillWrappedText(ctx, `${leg.line || "路線"}${trainBadge} (${leg.from} ➔ ${leg.to})`, cardX + 76, legendY, cardW - 76 - 46, 32, 3);
+        const trw = x => (window.TG_LANG === "en" && typeof window.tr === "function" ? window.tr(x) : x);   // 英文版：線名、站名分開翻（整句拼好會查不到）
+        const nl = fillWrappedText(ctx, `${trw(leg.line || "路線")}${trainBadge} (${trw(leg.from)} ➔ ${trw(leg.to)})`, cardX + 76, legendY, cardW - 76 - 46, 32, 3);
         legendY += 40 + (nl - 1) * 32;
       });
 
@@ -15606,7 +15671,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         <div class="u26-ck-card">
           <div class="u26-ck-hd"><b>行前準備清單</b>${(trip.checklist || []).length ? `<span class="u26-ck-n">${doneN} / ${trip.checklist.length}</span>` : ""}</div>
           <div class="u26-ck-add">
-            <input type="text" class="form-input" id="newCheckItemInput" placeholder="新增攜帶物品或待辦事項..." onkeydown="if(event.key==='Enter'&&!event.isComposing)addChecklistItem()" />
+            <input type="text" class="form-input" id="newCheckItemInput" placeholder="新增物品或待辦" onkeydown="if(event.key==='Enter'&&!event.isComposing)addChecklistItem()" />
             <button class="pill-btn accent-outline" onclick="addChecklistItem()">新增</button>
           </div>
           <div>${(trip.checklist || []).map((c, idx) => `<div class="u26-ck${c.done ? " done" : ""}">
@@ -15633,7 +15698,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
           <button type="button" class="vault-entry" onclick="openVault()">${ic("pass")}<span><b>旅行憑證</b><small>登機證、入境 QR Code、簽證、訂房確認，原檔存在這台手機</small></span><span class="vault-entry-n" id="vaultEntryN"></span></button>
           <div style="font-size:16px; font-weight:900; margin-bottom:10px; display:flex; align-items:center; gap:6px;">${ic("luggage")} 行前準備清單</div>
           <div style="display:flex; gap:8px; margin-bottom:10px;">
-            <input type="text" class="form-input" id="newCheckItemInput" placeholder="新增攜帶物品或待辦事項..." />
+            <input type="text" class="form-input" id="newCheckItemInput" placeholder="新增物品或待辦" />
             <button class="pill-btn primary" onclick="addChecklistItem()">新增</button>
           </div>
           <div>${checklistHtml}</div>
@@ -17185,7 +17250,7 @@ function initSupabaseClient() {
       const trip = tripArg || getActiveTrip();
       if (trip && trip.cloudStatus) return silent ? undefined : void u26Toast("這是你的個人副本（已不在共享旅程中），不會再同步到雲端。");
       if (!isUserTripAdmin(trip, currentCloudUser)) {
-        return silent ? undefined : void u26Toast("只有管理員或共同管理員可以修改共用主行程喔！");
+        return silent ? undefined : void u26Toast("只有管理員或共同管理員可以修改共用主行程");
       }
 
       const btn = document.getElementById("adminPublishTripBtn") || { textContent: "", innerHTML: "" };
@@ -17226,8 +17291,8 @@ function initSupabaseClient() {
       renderCloudModalUI();
       if (silent) return !jErr;
       if (!silent) {
-        if (trip.ownerId === currentCloudUser.id) await u26Alert(`已發佈到雲端！\n旅伴邀請碼：${trip.shareCode}\n同行友人輸入此邀請碼即可同步行程。`);
-        else u26Toast("已更新共用行程！");
+        if (trip.ownerId === currentCloudUser.id) await u26Alert(`已發佈到雲端。\n旅伴邀請碼：${trip.shareCode}\n同行友人輸入此邀請碼即可同步行程。`);
+        else u26Toast("已更新共用行程");
       }
       // 要和旅伴一起用了：還沒取名字的話，現在請他取（旅伴只看得到名稱）
       if (!silent && !appState.userDisplayName) { appState.profileSetupSeen = true; saveAppState(); setTimeout(() => { openProfileModal(true); showToast("取個名字吧：旅伴只看得到你的名稱，不會看到 Email", 5000); }, 450); }
@@ -17253,7 +17318,7 @@ function initSupabaseClient() {
 
       noteCloudSync(!error, error && error.message);
       if (error) { if (!silent) u26Alert("手札同步失敗：" + error.message); return false; }
-      if (!silent) u26Toast("你的私人備註、心情印章、拍立得與額外消費已安全備份至雲端！");
+      if (!silent) u26Toast("你的私人備註、心情印章、拍立得與額外消費已安全備份至雲端");
     }
 
     // Companion joins a shared trip using 6-char invite code
@@ -17307,7 +17372,7 @@ function initSupabaseClient() {
       renderAll();
       renderCloudModalUI();
       resolveMissingCloudPhotos();
-      u26Toast(`成功加入「${mergedTrip.title}」！`);
+      u26Toast(`成功加入「${mergedTrip.title}」`);
       // 成員之間只看得到名稱：還沒設定名稱的人，加入後請他填一個，旅伴才認得出來
       if (!appState.userDisplayName) { appState.profileSetupSeen = true; saveAppState(); setTimeout(() => { openProfileModal(true); showToast("取個名字吧：旅伴只看得到你的名稱，不會看到 Email", 5000); }, 450); }
       else maybeShowProfileSetup();
@@ -17429,7 +17494,7 @@ function initSupabaseClient() {
           const obDate = document.getElementById("onboardTripDateInput");
           if (obDate) obDate.value = cdLocalDateStr();
           const obSub = document.getElementById("onboardSubtitle");
-          if (obSub) obSub.innerHTML = "雲端帳號已連線！<br>請選擇開始的方式：";
+          if (obSub) obSub.innerHTML = "雲端帳號已連線。<br>請選擇開始的方式：";
           openModalBackdrop("onboardingModal");
         }
 
@@ -17468,7 +17533,7 @@ function initSupabaseClient() {
       const menu = document.getElementById("headerDropdownMenu");
       if (!menu) return;
       const open = menu.style.display !== "block";
-      if (open) u26PlaceHeaderMenu(menu);
+      if (open) { u26PlaceHeaderMenu(menu); syncRecapHourSelect(); }
       menu.style.display = open ? "block" : "none";
       document.body.classList.toggle("u26-menu-open", open);
       const btn = document.getElementById("menuToggleBtn");
@@ -18356,19 +18421,38 @@ function initSupabaseClient() {
     function anyModalOpen() { return !!document.querySelector(".modal-backdrop.open"); }
 
     // #15 AI Health-Check Markdown Export
-    function exportTripMarkdownForAI() {
-      const trip = getActiveTrip();
+    // 行程內容（給 AI 看的文字）：「複製給 AI」和「下載成文字檔」共用
+    // 行程代號：給 AI 對照用（修改、刪除時填這個），由行程 id 算出來，同一筆行程每次都一樣
+    function itemAiCode(id) {
+      // FNV-1a 再打散：id 只差一個字，代號也會差很多，AI 比較不會抄錯成另一筆
+      let h = 2166136261;
+      const str = "ai|" + id;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+      return ((h >>> 0) % 1679616).toString(36).toUpperCase().padStart(4, "0");
+    }
+    function tripAiCodeMap(trip) {
+      const m = new Map(), dup = new Set();
+      (trip.days || []).forEach(d => (d.items || []).forEach(it => { const c = itemAiCode(it.id); if (m.has(c)) dup.add(c); m.set(c, it.id); }));
+      dup.forEach(c => m.delete(c));   // 極少數撞號：兩筆都不用代號，退回用「天＋標題」比對
+      return m;
+    }
+    function tripAiLines(trip, withAsk, o) {
+      o = o || {};
       const lines = [];
       lines.push(`# ${trip.title} — 行程健檢完整清單`);
       lines.push(`- **出發日期**：${trip.startDate || "未設定"}`);
       lines.push(`- **總天數**：${trip.days.length} 天`);
       lines.push(`- **基準時區**：${trip.homeTz || "Asia/Taipei"}`);
       lines.push("");
-      lines.push("> 請協助審查以下行程的交通動線順暢度、轉乘預留時間是否合理、景點順路程度與每日體力負荷，並提供具體優化建議。");
-      lines.push("");
+      if (withAsk !== false) {
+        lines.push("> 請協助審查以下行程的交通動線順暢度、轉乘預留時間是否合理、景點順路程度與每日體力負荷，並提供具體優化建議。");
+        lines.push("");
+      }
 
       const totals = {};
       trip.days.forEach((day, dIdx) => {
+        if (o.onlyDay != null && dIdx !== o.onlyDay) return;
         const dateLabel = getDayFormattedDateString(trip.startDate, dIdx);
         const locStr = day.location ? `｜📍 地區：${day.location}` : "";
         const themeStr = day.theme ? `｜📌 主題提醒：${day.theme}` : "";
@@ -18386,9 +18470,10 @@ function initSupabaseClient() {
           const crossDay = item.endDayOffset > 0 ? ` (+${item.endDayOffset}日)` : "";
           const tzInfo = item.startTz ? ` [${item.startTz}]` : "";
           const sub = formatItemSubtitle(item);
+          const code = o.codes ? `〔${itemAiCode(item.id)}〕` : "";
           lines.push(isUntimedItem(item)
-            ? `${idx + 1}. **（未排時間，照這個順序）**${tzInfo} **${item.title}**${statusTag}`
-            : `${idx + 1}. **${item.startTime || "09:00"} → ${item.endTime || "10:00"}${crossDay}**${tzInfo} **${item.title}**${statusTag}`);
+            ? `${idx + 1}. ${code}**（未排時間，照這個順序）**${tzInfo} **${item.title}**${statusTag}`
+            : `${idx + 1}. ${code}**${item.startTime || "09:00"} → ${item.endTime || "10:00"}${crossDay}**${tzInfo} **${item.title}**${statusTag}`);
           if (sub) lines.push(`   - 路線／地點：${sub}`);
           if (item.type === "transit" && Array.isArray(item.transitLegs) && item.transitLegs.length > 0) {
             item.transitLegs.forEach((leg, lIdx) => {
@@ -18409,6 +18494,7 @@ function initSupabaseClient() {
         lines.push("");
       });
 
+      if (o.onlyDay != null) return lines;   // 只調整一天：總花費、行前清單不用帶
       if (Object.keys(totals).length > 0) {
         lines.push("## 💰 預估總花費統計");
         Object.entries(totals).forEach(([cur, sum]) => {
@@ -18424,15 +18510,183 @@ function initSupabaseClient() {
         });
       }
 
-      const mdContent = lines.join("\n");
+      return lines;
+    }
+
+    function exportTripMarkdownForAI(fromAiSheet) {
+      const trip = getActiveTrip();
+      const mdContent = tripAiLines(trip).join("\n");
       const blob = new Blob([mdContent], { type: "text/markdown;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       const safeTitle = (trip.title || "Tabigram").replace(/[\\/:*?"<>|]/g, "_");
       a.download = `${safeTitle}_AI健檢行程.md`;
       a.click();
-      // 下載後直接告訴使用者下一步怎麼做
-      setTimeout(() => openGuide("ai"), 400);
+      // 下載後直接告訴使用者下一步怎麼做（從「請 AI 幫忙」面板下載時，面板本身就是說明，不再跳教學）
+      if (!fromAiSheet) setTimeout(() => openGuide("ai"), 400);
+    }
+
+    /*************************************************************************
+     * 請 AI 幫忙排行程（低摩擦第一批，2026-12-11）
+     * 流程：寫一句需求 → 複製（行程＋回覆格式）→ 貼到自己常用的 AI → 複製 AI 的回覆 → 「貼上 AI 回覆」→ 預覽 → 匯入
+     * Tabigram 不經手、不傳送任何內容給 AI：全部由使用者自己複製貼上
+     *************************************************************************/
+    const AI_ASK_PRESETS = {
+      plan: { zh: "幫我排完整的行程。我喜歡：", en: "Plan the whole trip for me. I like: " },
+      check: { zh: "幫我檢查轉乘時間夠不夠、景點順不順路、哪一天太累，直接改好。", en: "Check transfer times, whether the order of places makes sense and which days are too packed, then fix them." }
+    };
+    let aiHelpDay = null;   // null＝整趟；數字＝只調整這一天（從天的選單打開）
+    function openAiHelp(o) {
+      if (document.documentElement.classList.contains("landing-open")) hideLanding();
+      const trip = getActiveTrip();
+      const has = !!(trip && trip.days.some(d => (d.items || []).length));
+      aiHelpDay = o && Number.isInteger(o.day) ? o.day : null;
+      aiRenderScope();
+      const box = document.getElementById("aiAskInput");
+      if (box && !box.value.trim()) box.placeholder = tr(has ? "例如：第 2 天想多排咖啡廳，晚上不要太晚回飯店" : "例如：東京 4 天，喜歡咖啡廳和古著，不想太早起");
+      const btn = document.getElementById("aiCopyBtn");
+      if (btn) btn.textContent = tr("複製給 AI 的內容");
+      openModalBackdrop("aiHelpModal");
+      track("ai_help_open", has ? "has_items" : "empty");
+    }
+    // 範圍：整趟／只有這一天（旅行已經有行程才顯示）
+    function aiRenderScope() {
+      const box = document.getElementById("aiScope");
+      if (!box) return;
+      const trip = getActiveTrip();
+      const has = trip.days.some(d => (d.items || []).length);
+      const di = aiHelpDay != null ? aiHelpDay : (appState.activeDayIndex || 0);
+      box.style.display = has ? "" : "none";
+      box.innerHTML = `<label><input type="radio" name="aiScope" value="all" ${aiHelpDay == null ? "checked" : ""} onchange="aiHelpDay = null"> ${tr("整趟旅行")}</label>
+        <label><input type="radio" name="aiScope" value="day" ${aiHelpDay != null ? "checked" : ""} onchange="aiHelpDay = ${di}"> ${tr(`只有第 ${di + 1} 天`)}</label>`;
+    }
+    function aiAskPreset(k) {
+      const box = document.getElementById("aiAskInput");
+      if (!box) return;
+      box.value = AI_ASK_PRESETS[k][window.TG_LANG === "en" ? "en" : "zh"];
+      box.focus();
+      try { box.setSelectionRange(box.value.length, box.value.length); } catch (e) {}
+    }
+    // 組出要貼給 AI 的整段文字：需求 → 旅行資料 → 目前的行程 → 想去清單 → 回覆格式
+    function buildAiRequestText() {
+      const en = window.TG_LANG === "en";
+      const trip = getActiveTrip();
+      const ask = ((document.getElementById("aiAskInput") || {}).value || "").trim();
+      const has = trip.days.some(d => (d.items || []).length);
+      const oneDay = has && aiHelpDay != null && trip.days[aiHelpDay] ? aiHelpDay : null;
+      const H = k => ({ code: en ? "Code" : "代號", action: en ? "Action" : "動作" })[k] || (en ? CSV_HEADERS_EN[k] : CSV_COLUMNS.find(x => x.key === k).header);
+      const cols = (has ? ["code", "action"] : []).concat(["day", "type", "title", "start", "end", "from", "to", "route", "subtitle", "cost", "currency", "note"]).map(H);
+      const out = [];
+      const fallbackAsk = oneDay != null
+        ? (en ? `Adjust day ${oneDay + 1} only: check timing and order, and make it less rushed if needed.` : `只調整第 ${oneDay + 1} 天：看時間和順序合不合理，太趕的話幫我調鬆一點。`)
+        : has ? (en ? AI_ASK_PRESETS.check.en : AI_ASK_PRESETS.check.zh) : (en ? "Plan the whole trip for me." : "排完整的行程。");
+      out.push(en ? "I'm planning a trip in the Tabigram app. Please help me with this:" : "我在用 Tabigram 排旅行，請幫我：");
+      out.push(ask || fallbackAsk);
+      if (ask && oneDay != null) out.push(en ? `(Only day ${oneDay + 1}.)` : `（只調整第 ${oneDay + 1} 天）`);
+      out.push("");
+      out.push(en ? `Trip: ${trip.title}｜first day ${trip.startDate || "not set"}｜${trip.days.length} days` : `旅行：${trip.title}｜第一天 ${trip.startDate || "未設定"}｜共 ${trip.days.length} 天`);
+      if (has) {
+        out.push("");
+        out.push(oneDay != null ? (en ? `Day ${oneDay + 1} right now (the 〔code〕 before each plan is its code):` : `第 ${oneDay + 1} 天目前的行程（每個行程前面〔〕裡的是代號）：`)
+          : (en ? "My current plan (the 〔code〕 before each plan is its code):" : "目前的行程（每個行程前面〔〕裡的是代號）："));
+        out.push(...tripAiLines(trip, false, { codes: true, onlyDay: oneDay }).slice(4).map(l => en ? tr(l) : l));
+        if (oneDay != null) {
+          // 前後一個行程：讓 AI 知道前一天怎麼結束、隔天怎麼開始
+          const prev = ((trip.days[oneDay - 1] || {}).items || []).slice(-1)[0];
+          const next = ((trip.days[oneDay + 1] || {}).items || [])[0];
+          if (prev) out.push((en ? "The day before ends with: " : "前一天最後一個行程：") + `${prev.startTime || ""} ${prev.title}`.trim());
+          if (next) out.push((en ? "The day after starts with: " : "隔天第一個行程：") + `${next.startTime || ""} ${next.title}`.trim());
+        }
+      }
+      const wish = (trip.wishlist || []).map(w => w.title).filter(Boolean).slice(0, 60);
+      if (wish.length) {
+        out.push("");
+        out.push((en ? "Places I want to go (fit them in if they make sense): " : "我想去的地方（順路的話排進去）：") + wish.join("、"));
+      }
+      out.push("");
+      out.push("---");
+      if (en) out.push("How to reply: first a few sentences on what you suggest. Then put " + (has ? "only the plans to add, change or remove (leave out the ones that stay the same)" : "the whole plan") + " in ONE table with these columns, in this order:");
+      else out.push("回覆方式：先用幾句話說明你的建議，再把" + (has ? "「要新增、修改或刪除的行程」（沒有變動的不用列）" : "完整的行程") + "整理成「一個」表格，欄位依序是：");
+      out.push(cols.join(" | "));
+      const rules = en
+        ? [`${H("type")}: one of Spot, Transit, Flight, Drive`, "Times in 24-hour format, e.g. 09:30", `Flights: put airport codes in ${H("from")} and ${H("to")}, e.g. TPE, NRT`, "One row per plan; leave a cell empty if you don't know"]
+        : [`${H("type")}只能填：景點、交通、航班、自駕`, "時間用 24 小時制，例如 09:30", `航班的${H("from")}、${H("to")}填機場代碼，例如 TPE、NRT`, "一列就是一個行程；不知道的欄位留空"];
+      if (has) rules.unshift(...(en
+        ? [`${H("action")}: Add, Change or Remove. For Change and Remove, put the plan's ${H("code")} (the letters in 〔〕); leave ${H("code")} empty for new plans`,
+           `To move a plan to another day, use Change and put the new day in ${H("day")}`,
+           `For Remove, only ${H("code")} and ${H("action")} are needed`]
+        : [`${H("action")}填：新增、修改、刪除。修改和刪除要填原本的${H("code")}（〔〕裡的字），新增的${H("code")}留空`,
+           `要把行程搬到別天，用「修改」，${H("day")}填新的那一天`,
+           `刪除只要填${H("code")}和${H("action")}`]));
+      if (oneDay != null) rules.push(en ? `Keep ${H("day")} as ${oneDay + 1} unless a plan moves to another day` : `${H("day")}都填 ${oneDay + 1}，除非要搬到別天`);
+      out.push(rules.map(r => "- " + r).join("\n"));
+      return out.join("\n");
+    }
+    async function copyAiRequest() {
+      const text = buildAiRequestText();
+      let ok = false;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true; } } catch (e) {}
+      if (!ok) {
+        // 舊瀏覽器：用隱藏的文字框複製
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed; top:-1000px; opacity:0;";
+        document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (e) {}
+        ta.remove();
+      }
+      const btn = document.getElementById("aiCopyBtn");
+      if (ok) {
+        if (btn) { btn.textContent = tr("已複製"); clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = tr("複製給 AI 的內容"); }, 2400); }
+        showA2hsToast("已複製，貼到 AI 的對話框就好");
+        track("ai_copy", text.length > 4000 ? "long" : "short");
+      } else {
+        u26Toast("無法自動複製，改用下面的「下載成文字檔」");
+      }
+    }
+    // 「貼上 AI 回覆」：要使用者點按鈕才能讀剪貼簿（iPhone 會跳出「貼上」確認）；讀不到就打開視窗讓他自己貼
+    async function pasteAiReply() {
+      let text = "";
+      try { if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText(); } catch (e) {}
+      if (document.getElementById("aiHelpModal").classList.contains("open")) closeModalBackdrop("aiHelpModal");
+      if (document.documentElement.classList.contains("landing-open")) hideLanding();
+      openCsvImportModal({ ai: true });
+      const paste = document.getElementById("csvPasteInput");
+      if (!paste) return;
+      if (text && text.trim()) { paste.value = text; onCsvPasteInput(); }
+      else setTimeout(() => paste.focus(), 300);
+      track("ai_paste", text && text.trim() ? "clipboard" : "manual");
+    }
+    // 看得懂 AI 回覆：「|」分隔的表格（可以有多個表格、前後有說明文字）、或包在 ``` 裡的試算表內容
+    function aiReplyRows(text) {
+      const src = String(text || "").replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+      const clean = c => c.replace(/<br\s*\/?>/gi, " ").replace(/\*\*|__|`/g, "").replace(/\u0001/g, "|").trim();
+      const lines = src.split("\n");
+      let header = null, hasDay = false, day = "";
+      const rows = [];
+      const dayRe = /(?:第\s*(\d{1,2})\s*天|day\s*0?(\d{1,2})\b)/i;
+      for (const raw of lines) {
+        const line = raw.trim();
+        const isRow = (line.match(/\|/g) || []).length >= 2;
+        if (!isRow) { const m = dayRe.exec(line.replace(/^[#>*\-\s]+/, "")); if (m && line.length < 80) day = m[1] || m[2]; continue; }
+        if (/^\|?[\s:|\-]+\|?$/.test(line)) continue;   // 表格的分隔線 |---|---|
+        // 舊版 iPhone 不支援「往回看」的正規表示式，所以先把跳脫的 \| 換成暫代字元再切
+        const cells = line.replace(/\\\|/g, "\u0001").replace(/^\|/, "").replace(/\|$/, "").split("|").map(clean);
+        if (!header) {
+          header = cells;
+          hasDay = cells.some(c => /^(天數|天|第幾天|day|days|日次)$/i.test(c.replace(/\s/g, "")));
+          continue;
+        }
+        if (cells.join("|") === header.join("|")) continue;   // 每一天一個表格：重複的表頭略過
+        if (cells.every(c => !c)) continue;
+        rows.push(hasDay ? cells : [day, ...cells]);
+      }
+      if (header && rows.length) return [hasDay ? header : [window.TG_LANG === "en" ? CSV_HEADERS_EN.day : "天數", ...header], ...rows];
+      const fence = /```[^\n]*\n([\s\S]*?)```/.exec(src);
+      if (fence && fence[1].trim()) return parseCsvRows(fence[1]);
+      return null;
+    }
+    function parseImportText(text) {
+      return aiReplyRows(text) || parseCsvRows(text);
     }
 
     /*************************************************************************
@@ -18496,6 +18750,9 @@ function initSupabaseClient() {
       private: ["私人行程", "私人", "private"],
       dayTheme: ["當日主題", "主題", "重要提醒", "theme", "daytheme"],
       dayCity: ["所在城市", "城市", "city", "location"],
+      // 貼上 AI 回覆用（低摩擦第三批）：代號＝要修改或刪除的是哪一筆；動作＝新增／修改／刪除。不放進試算表範本
+      code: ["代號", "編號", "行程代號", "code", "id"],
+      action: ["動作", "操作", "變動", "action", "change"],
       // 舊版 V2 格式的合併欄位，依類型拆開
       routeOrSubtitle: ["路線或副標題"],
       trainOrNote: ["車次或備註"]
@@ -18601,9 +18858,14 @@ function initSupabaseClient() {
     let csvImportState = { rows: null, sourceName: "", encoding: "UTF-8", analysis: null };
     let csvPasteTimer = null;
 
-    function openCsvImportModal() {
+    function openCsvImportModal(opts) {
+      const aiMode = !!(opts && opts.ai);
       clearTimeout(csvPasteTimer);
-      csvImportState ={ rows: null, sourceName: "", encoding: "UTF-8", analysis: null };
+      // off：取消勾選的那幾筆（用「天＋類型＋標題＋時間」記住，改設定重新分析也不會跑掉）
+      // toWish：新的景點先放進「想去」（AI 模式、而且目前的旅行已經有行程時預設打開）
+      const tripNow = getActiveTrip();
+      const hasItems = !!(tripNow && tripNow.days.some(d => (d.items || []).length));
+      csvImportState ={ rows: null, sourceName: "", encoding: "UTF-8", analysis: null, off: new Set(), toWish: !!(opts && opts.ai) && hasItems, ai: !!(opts && opts.ai) };
       const fileInp = document.getElementById("csvImportFileInput");
       if (fileInp) fileInp.value = "";
       const paste = document.getElementById("csvPasteInput");
@@ -18612,8 +18874,12 @@ function initSupabaseClient() {
       if (titleInp) titleInp.value = "";
       const dateInp = document.getElementById("csvStartDate");
       if (dateInp) { dateInp.value = cdLocalDateStr(); dateInp.dataset.auto = "1"; }
-      const newRadio = document.querySelector('input[name="csvTarget"][value="new"]');
+      // AI 模式：預設加到目前的旅行，畫面只留「貼上」；試算表模式維持原樣
+      const newRadio = document.querySelector(`input[name="csvTarget"][value="${aiMode ? "merge" : "new"}"]`);
       if (newRadio) newRadio.checked = true;
+      const modal = document.getElementById("csvImportModal");
+      if (modal) modal.classList.toggle("csv-ai", aiMode);
+      if (paste) paste.placeholder = tr(aiMode ? "把 AI 的整段回覆貼在這裡，前後的說明文字不用刪" : "在 Excel 或 Google 試算表選取「含第一列欄位名稱」的範圍，複製後貼在這裡");
       renderCsvGuide();
       onCsvSettingsChange();
       openModalBackdrop("csvImportModal");
@@ -18855,6 +19121,22 @@ function initSupabaseClient() {
     }
 
     // ---------- 分析：把試算表的每一列轉成行程卡片，並記下所有看不懂的地方 ----------
+    // AI 回覆的「動作」欄：新增／修改／刪除（看不懂就當空白，照原本的規則比對）
+    function parseCsvAction(v) {
+      const n = csvNormValue(v);
+      if (!n) return "";
+      if (/刪|移除|取消|delete|remove|drop|del/.test(n)) return "del";
+      if (/改|修|調整|搬|移到|edit|change|update|modify|move/.test(n)) return "edit";
+      if (/新增|加|add|new|insert/.test(n)) return "add";
+      return "";
+    }
+    function csvFindItem(trip, id) {
+      for (let i = 0; i < ((trip && trip.days) || []).length; i++) {
+        const it = (trip.days[i].items || []).find(x => x.id === id);
+        if (it) return { dayIdx: i, item: it };
+      }
+      return null;
+    }
     function analyzeCsvImport(rows, opts) {
       const warnings = [];
       const warn = (rowNo, msg) => warnings.push({ rowNo, msg });
@@ -18909,10 +19191,14 @@ function initSupabaseClient() {
 
       // 同一天、同開始時間、同標題 = 同一筆行程。可以選「用檔案更新」或「略過」
       const existingKeys = new Map();
+      // 貼上 AI 回覆時另外加一條：同一天、同標題，而且那天只有一筆同名的，也算同一筆（AI 常常只改時間）
+      const titleKeys = new Map(), usedIds = new Set();
       if (opts.mode === "merge" && opts.targetTrip) {
         (opts.targetTrip.days || []).forEach((d, i) => (d.items || []).forEach(it => {
           const k = `${i + 1}|${it.startTime}|${String(it.title || "").trim()}`;
           if (!existingKeys.has(k)) existingKeys.set(k, it.id);
+          const tk = `${i + 1}|${String(it.title || "").trim()}`;
+          titleKeys.set(tk, (titleKeys.get(tk) || []).concat(it.id));
         }));
       }
       let updates = 0;
@@ -18952,6 +19238,26 @@ function initSupabaseClient() {
         }
         if (day > 60) { warn(rowNo, `天數 ${day} 太大（上限 60 天），已略過這一列`); continue; }
         lastDay = day;
+
+        // ---- AI 回覆：代號、動作 ----
+        const act = opts.ai ? parseCsvAction(get(cols, "action")) : "";
+        const codeRaw = opts.ai ? get(cols, "code").replace(/[^A-Za-z0-9]/g, "").toUpperCase() : "";
+        let codeId = codeRaw && opts.codeMap ? (opts.codeMap.get(codeRaw) || null) : null;
+        if (codeId && usedIds.has(codeId)) codeId = null;
+        if (codeRaw && !codeId && act !== "add" && opts.codeMap) warn(rowNo, `代號 ${codeRaw} 對不到目前的行程，改用天數和標題比對`);
+        if (act === "del") {
+          if (opts.companion) { warn(rowNo, "旅伴不能刪除共用行程，已略過"); continue; }
+          let id = codeId;
+          if (!id) {
+            const ids = titleKeys.get(`${day}|${get(cols, "title")}`) || [];
+            if (ids.length === 1 && !usedIds.has(ids[0])) id = ids[0];
+          }
+          const found = id && csvFindItem(opts.targetTrip, id);
+          if (!found) { warn(rowNo, `要刪除的「${get(cols, "title") || codeRaw}」找不到，已略過`); continue; }
+          usedIds.add(id);
+          entries.push({ day: found.dayIdx + 1, item: found.item, rowNo, replaceId: id, del: true });
+          continue;
+        }
 
         // ---- 每日主題、城市 ----
         const theme = get(cols, "dayTheme");
@@ -19055,11 +19361,26 @@ function initSupabaseClient() {
 
         let replaceId = null;
         const dupKey = `${day}|${startTime}|${String(title).trim()}`;
-        if (opts.mode === "merge" && existingKeys.has(dupKey)) {
+        if (codeId && act !== "add" && !opts.companion) {
+          // AI 指定了代號：就是那一筆（可能換了時間、標題，或搬到別天）
+          if (opts.dupMode === "skip") { duplicates++; continue; }
+          replaceId = codeId;
+          usedIds.add(codeId);
+          updates++;
+        } else if (opts.mode === "merge" && existingKeys.has(dupKey) && !usedIds.has(existingKeys.get(dupKey))) {
           if (opts.dupMode === "skip") { duplicates++; continue; }
           replaceId = existingKeys.get(dupKey);
           existingKeys.delete(dupKey); // 檔案裡同一筆出現兩次時，第二筆當新的
+          usedIds.add(replaceId);
           updates++;
+        } else if (opts.mode === "merge" && opts.ai && act !== "add") {
+          const ids = titleKeys.get(`${day}|${String(title).trim()}`) || [];
+          if (ids.length === 1 && !usedIds.has(ids[0])) {
+            if (opts.dupMode === "skip") { duplicates++; continue; }
+            replaceId = ids[0];
+            usedIds.add(replaceId);
+            updates++;
+          }
         }
 
         // ---- 幣別、費用 ----
@@ -19146,7 +19467,9 @@ function initSupabaseClient() {
         homeTz: (targetTrip && targetTrip.homeTz) || "Asia/Taipei",
         companion: mode === "merge" && isTripCompanionView(targetTrip),
         userId: uid,
-        dupMode: (document.querySelector('input[name="csvDupMode"]:checked') || {}).value || "update"
+        dupMode: (document.querySelector('input[name="csvDupMode"]:checked') || {}).value || "update",
+        ai: !!csvImportState.ai,
+        codeMap: mode === "merge" && csvImportState.ai && targetTrip ? tripAiCodeMap(targetTrip) : null
       };
     }
 
@@ -19190,14 +19513,15 @@ function initSupabaseClient() {
         return;
       }
       const byType = {};
-      result.entries.forEach(e => { byType[e.item.type] = (byType[e.item.type] || 0) + 1; });
-      const typeChips = Object.keys(byType).map(t => `<span class="csv-chip">${CSV_TYPE_ICON[t]} ${CSV_TYPE_LABEL[t]} ${byType[t]}</span>`).join("");
+      result.entries.forEach(e => { if (!e.del) byType[e.item.type] = (byType[e.item.type] || 0) + 1; });
+      const typeChips = Object.keys(byType).map(t => `<span class="csv-chip">${CSV_TYPE_ICON[t]} ${tr(CSV_TYPE_LABEL[t])} ${byType[t]}</span>`).join("");
       const notes = [];
       if (csvImportState.encoding !== "UTF-8") notes.push(`檔案編碼是 ${csvImportState.encoding}，已自動轉換`);
       if (result.legacy) notes.push("偵測到舊版格式，已自動對應欄位");
       if (result.unknownHeaders.length) notes.push(`這些欄位看不懂，已略過：${result.unknownHeaders.join("、")}`);
       if (result.duplicates) notes.push(`${result.duplicates} 筆跟目前旅行重複，已略過`);
-      if (result.updates) notes.push(`${result.updates} 筆是已經有的行程，會用檔案的內容更新`);
+      if (result.updates) notes.push(`${result.updates} 筆是已經有的行程，會用新的內容更新`);
+      { const nd = result.entries.filter(e => e.del).length; if (nd) notes.push(`AI 建議刪除 ${nd} 筆，預設不勾，要刪再自己勾`); }
 
       const warnHtml = result.warnings.length ? `
         <div class="csv-warn-box">
@@ -19208,6 +19532,11 @@ function initSupabaseClient() {
 
       const days = {};
       result.entries.forEach(e => { (days[e.day] = days[e.day] || []).push(e.item); });
+      const entOf = new Map(result.entries.map(e => [e.item, e]));
+      const off = csvImportState.off = csvImportState.off || new Set();
+      const seen = csvImportState.seenDel = csvImportState.seenDel || new Set();
+      result.entries.forEach(e => { if (e.del) { const k = csvEntryKey(e); if (!seen.has(k)) { seen.add(k); off.add(k); } } });
+      const wishOn = csvWishAllowed(opts) && csvImportState.toWish;
       let shown = 0;
       const dayHtml = Object.keys(days).map(Number).sort((a, b) => a - b).map(d => {
         const meta = result.dayMeta[d] || {};
@@ -19222,31 +19551,99 @@ function initSupabaseClient() {
           else if (it.type === "roadtrip") detail = `${it.roadFrom} → ${it.roadTo}${it.roadStops ? "（經 " + it.roadStops + "）" : ""}`;
           else detail = it.subtitle;
           const money = it.cost ? `${it.currency} ${Number(it.cost).toLocaleString()}` : "";
-          return `<div class="csv-prev-item">
-            <span class="csv-prev-time">${isUntimedItem(it) ? "有空去" : `${it.startTime}–${it.endTime}${it.endDayOffset > 0 ? "+1" : ""}`}</span>
+          const e = entOf.get(it), k = csvEntryKey(e), on = !off.has(k);
+          const toWish = wishOn && csvEntryToWish(e);
+          const tag = e.del ? `<span class="csv-tag del">${tr("會刪除")}</span>` : e.replaceId ? `<span class="csv-tag">${tr("會更新")}</span>` : toWish ? `<span class="csv-tag">${tr("放進想去")}</span>` : "";
+          // 修改：列出原本的天、時間、標題（有變的才寫）；刪除：提醒照片和心情會一起刪掉
+          if (e.del) {
+            const lost = (it.photos || []).length || it.mood;
+            detail = lost ? tr("這張卡的照片、心情會一起刪掉") : (detail || "");
+          } else if (e.replaceId) {
+            const was = csvFindItem(opts.targetTrip, e.replaceId);
+            if (was) {
+              const o = was.item, diff = [];
+              if (was.dayIdx + 1 !== e.day) diff.push(tr(`第 ${was.dayIdx + 1} 天`));
+              if ((o.startTime || "") !== (it.startTime || "") || (o.endTime || "") !== (it.endTime || "")) diff.push(isUntimedItem(o) ? tr("沒排時間") : `${o.startTime}–${o.endTime}`);
+              if (String(o.title || "").trim() !== String(it.title || "").trim()) diff.push(o.title);
+              if (diff.length) detail = tr("原本：") + diff.join(" ") + (detail ? "・" + detail : "");
+            }
+          }
+          return `<label class="csv-prev-item pick${on ? "" : " off"}${e.del ? " del" : ""}">
+            <input type="checkbox" ${on ? "checked" : ""} data-k="${escapeHtml(k)}" onchange="csvTogglePick(this)" aria-label="${escapeHtml(it.title)}">
+            <span class="csv-prev-time">${toWish ? tr("想去") : isUntimedItem(it) ? "有空去" : `${it.startTime}–${it.endTime}${it.endDayOffset > 0 ? "+1" : ""}`}</span>
             <span>${CSV_TYPE_ICON[it.type]}</span>
-            <span class="csv-prev-title">${escapeHtml(it.title)}${it.isPrivate ? " " + ic("lock") : ""}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>
+            <span class="csv-prev-title">${escapeHtml(it.title)}${tag}${it.isPrivate ? " " + ic("lock") : ""}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>
             <span class="csv-prev-money">${escapeHtml(money)}</span>
-          </div>`;
+          </label>`;
         }).join("");
         const dateLabel = result.baseDate ? getDayFormattedDateString(result.baseDate, d - 1) : "";
         return `<div class="csv-prev-day">第 ${d} 天 ${dateLabel ? "· " + dateLabel : ""}${meta.city ? " · " + escapeHtml(meta.city) : ""}${meta.theme ? " · " + escapeHtml(meta.theme) : ""}</div>${rowsHtml}`;
       }).join("");
 
       const count = result.entries.length;
+      const nAddEdit = result.entries.filter(e => !e.del).length;
+      const nNewSpot = result.entries.filter(csvEntryToWish).length;
       box.innerHTML = `
         <div class="csv-preview">
           <div class="csv-summary">
-            <b>將匯入 ${count} 筆行程，共 ${result.maxDay} 天</b>${result.baseDate ? `（${result.baseDate.replace(/-/g, "/")} 起）` : ""}
+            <b>${nAddEdit ? `將匯入 ${nAddEdit} 筆行程，共 ${result.maxDay} 天` : "沒有要新增的行程"}</b>${result.baseDate ? `（${result.baseDate.replace(/-/g, "/")} 起）` : ""}
             <div style="margin-top:6px;">${typeChips}</div>
-            ${notes.map(n => `<div class="csv-note">ℹ️ ${escapeHtml(n)}</div>`).join("")}
+            ${notes.map(n => `<div class="csv-note">ℹ️ ${escapeHtml(tr(n))}</div>`).join("")}
           </div>
           ${warnHtml}
-          <div class="csv-prev-list">${dayHtml}${shown > 120 ? `<div class="csv-note">…只顯示前 120 筆</div>` : ""}</div>
-          <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:11px; margin-top:10px;" ${count ? "" : "disabled"} onclick="commitCsvImport()">
-            ${count ? `確認匯入 ${count} 筆` : "沒有可匯入的行程"}
-          </button>
+          ${csvWishAllowed(opts) && nNewSpot ? `<label class="csv-wish-row"><input type="checkbox" ${csvImportState.toWish ? "checked" : ""} onchange="csvToggleWish(this.checked)"><span>${tr("沒排時間的新景點先放進「想去」，之後再自己排進天數")}</span></label>` : ""}
+          <div class="csv-prev-list">${count ? `<div style="text-align:right; margin-top:8px;"><button type="button" class="csv-pick-all" onclick="csvPickAll()">${tr(off.size ? "全部勾選" : "全部取消")}</button></div>` : ""}${dayHtml}${shown > 120 ? `<div class="csv-note">…只顯示前 120 筆</div>` : ""}</div>
+          <button type="button" class="pill-btn primary" id="csvCommitBtn" style="width:100%; justify-content:center; padding:11px; margin-top:10px;" onclick="commitCsvImport()"></button>
         </div>`;
+      csvUpdateCommitBtn();
+    }
+    // ---- 逐筆勾選、放進想去（低摩擦第二批）----
+    function csvEntryKey(e) { return `${e.del ? "del|" : ""}${e.day}|${e.item.type}|${e.item.title}|${e.item.startTime || ""}`; }
+    // 只有「沒排時間的新景點」可以放進想去；AI 排了時間的、要修改原本行程的、交通、航班都照常排進天數（創辦人 2026-12-11）
+    function csvEntryToWish(e) { return !!e && !e.replaceId && !e.del && e.item.type === "spot" && isUntimedItem(e.item); }
+    function csvWishAllowed(opts) { return !!(opts && opts.mode === "merge") && csvImportState.ai; }
+    function csvPicked() {
+      const r = csvImportState.analysis;
+      if (!r || r.error) return [];
+      const off = csvImportState.off || new Set();
+      return r.entries.filter(e => !off.has(csvEntryKey(e)));
+    }
+    function csvUpdateCommitBtn() {
+      const btn = document.getElementById("csvCommitBtn");
+      if (!btn) return;
+      const picked = csvPicked();
+      const wishOn = csvWishAllowed(getCsvImportOptions()) && csvImportState.toWish;
+      const nWish = wishOn ? picked.filter(csvEntryToWish).length : 0;
+      const nDel = picked.filter(e => e.del).length;
+      const nDay = picked.length - nWish - nDel;
+      btn.disabled = !picked.length;
+      const parts = [nDay ? `加入 ${nDay} 筆` : "", nWish ? `想去 ${nWish} 個` : "", nDel ? `刪除 ${nDel} 筆` : ""].filter(Boolean);
+      btn.textContent = !picked.length ? tr("沒有勾選要匯入的行程")
+        : parts.length === 1 && nDay ? tr(`確認匯入 ${nDay} 筆`)
+        : parts.length === 1 && nWish ? tr(`放進想去 ${nWish} 個`)
+        : parts.map(x => tr(x)).join("・");
+      const all = document.querySelector("#csvPreview .csv-pick-all");
+      if (all) all.textContent = tr((csvImportState.off || new Set()).size ? "全部勾選" : "全部取消");
+    }
+    function csvTogglePick(cb) {
+      const k = cb.dataset.k, off = csvImportState.off = csvImportState.off || new Set();
+      if (cb.checked) off.delete(k); else off.add(k);
+      const row = cb.closest(".csv-prev-item");
+      if (row) row.classList.toggle("off", !cb.checked);
+      csvUpdateCommitBtn();
+    }
+    function csvPickAll() {
+      const r = csvImportState.analysis;
+      if (!r || r.error) return;
+      const off = csvImportState.off = csvImportState.off || new Set();
+      const turnOn = off.size > 0;
+      r.entries.forEach(e => { const k = csvEntryKey(e); if (turnOn) off.delete(k); else off.add(k); });
+      document.querySelectorAll("#csvPreview .csv-prev-item.pick input").forEach(cb => { cb.checked = turnOn; cb.closest(".csv-prev-item").classList.toggle("off", !turnOn); });
+      csvUpdateCommitBtn();
+    }
+    function csvToggleWish(on) {
+      csvImportState.toWish = !!on;
+      renderCsvPreview(csvImportState.analysis, getCsvImportOptions());
     }
 
     function handleCsvFileImport(e) {
@@ -19256,7 +19653,8 @@ function initSupabaseClient() {
       reader.onload = (ev) => {
         try {
           const { text, encoding } = decodeCsvBuffer(ev.target.result);
-          csvImportState.rows = parseCsvRows(text);
+          csvImportState.rows = parseImportText(text);
+          csvImportState.off = new Set(); csvImportState.seenDel = new Set();
           csvImportState.sourceName = file.name.replace(/\.(csv|tsv|txt)$/i, "");
           csvImportState.encoding = encoding;
           const paste = document.getElementById("csvPasteInput");
@@ -19276,7 +19674,8 @@ function initSupabaseClient() {
       csvPasteTimer = setTimeout(() => {
         const text = (document.getElementById("csvPasteInput") || {}).value || "";
         if (!text.trim()) { csvImportState.rows = null; runCsvAnalysis(); return; }
-        csvImportState.rows = parseCsvRows(text);
+        csvImportState.rows = parseImportText(text);
+        csvImportState.off = new Set(); csvImportState.seenDel = new Set();
         csvImportState.sourceName = "";
         csvImportState.encoding = "UTF-8";
         const fileInp = document.getElementById("csvImportFileInput");
@@ -19286,10 +19685,19 @@ function initSupabaseClient() {
     }
 
     function commitCsvImport() {
-      const result = csvImportState.analysis;
-      if (!result || result.error || !result.entries.length) return;
-      { const n = result.entries.length; track("csv_import", n <= 20 ? "1_20" : n <= 50 ? "21_50" : "51_"); }
+      const result0 = csvImportState.analysis;
+      if (!result0 || result0.error || !result0.entries.length) return;
       const opts = getCsvImportOptions();
+      // 只匯入勾選的那幾筆；「放進想去」打開時，新的景點改放進想去清單
+      const picked = csvPicked();
+      if (!picked.length) return;
+      const wishOn = csvWishAllowed(opts) && csvImportState.toWish;
+      const toWish = wishOn ? picked.filter(csvEntryToWish) : [];
+      const toDel = picked.filter(e => e.del);
+      const toDays = picked.filter(e => !toWish.includes(e) && !e.del);
+      const result = Object.assign({}, result0, { entries: toDays, maxDay: toDays.length ? Math.max(...toDays.map(e => e.day)) : 0 });
+      { const n = picked.length; track("csv_import", n <= 20 ? "1_20" : n <= 50 ? "21_50" : "51_"); }
+      if (csvImportState.ai) track("ai_import", `${toDays.length}_${toWish.length}_${result0.entries.length - picked.length}`);
       let trip;
       if (opts.mode === "new") {
         const num = String(appState.trips.length + 1).padStart(2, "0");
@@ -19319,11 +19727,19 @@ function initSupabaseClient() {
             if (old) {
               Object.keys(item).forEach(k => { if (!KEEP_ON_UPDATE.includes(k)) old[k] = item[k]; });
               item.id = old.id;
+              // AI 把這筆搬到別天：整張卡（照片、心情）一起搬
+              const target = trip.days[day - 1];
+              if (target && target !== d) { d.items.splice(d.items.indexOf(old), 1); (target.items = target.items || []).push(old); }
               return;
             }
           }
         }
         trip.days[day - 1].items.push(item);
+      });
+      // 刪除（預設不勾，使用者自己勾了才會到這裡）
+      let nDeleted = 0;
+      toDel.forEach(({ replaceId }) => {
+        trip.days.forEach(d => { const n = (d.items || []).length; d.items = (d.items || []).filter(it => it.id !== replaceId); nDeleted += n - d.items.length; });
       });
       Object.keys(result.dayMeta).forEach(d => {
         const day = trip.days[Number(d) - 1];
@@ -19332,11 +19748,29 @@ function initSupabaseClient() {
         if (meta.theme && !day.theme) day.theme = meta.theme;
         if (meta.city && !day.location) day.location = meta.city;
       });
+      // 想去清單：同名的不重複加；景點的地點、備註一起帶過去
+      let nWishAdded = 0;
+      if (toWish.length) {
+        trip.wishlist = Array.isArray(trip.wishlist) ? trip.wishlist : [];
+        const have = new Set(trip.wishlist.map(w => String(w.title || "").trim()));
+        toWish.forEach(({ item }) => {
+          const title = String(item.title || "").replace(/[<>"'`&\\]/g, "").trim().slice(0, 80);
+          if (!title || have.has(title)) return;
+          have.add(title);
+          const w = { id: wishNewId(), title, addedAt: Date.now() };
+          const note = [item.subtitle, item.note].filter(Boolean).join("・").trim();
+          if (note) w.note = note.slice(0, 300);
+          if (item.mapUrl) w.mapUrl = item.mapUrl;
+          trip.wishlist.push(w);
+          nWishAdded++;
+          setTimeout(() => wishGeocode(trip, w), 1500 * nWishAdded);   // 背景補座標（每秒最多查一次）
+        });
+      }
       trip.days.forEach((d, di) => { (d.items || []).forEach(it => { const o = plausibleFlightOffset(trip, di, it); if (o !== null) it.endDayOffset = o; }); sortItemsByTime(trip, di, d.items); });
       sanitizeTripData(trip);
 
       appState.activeTripId = trip.id;
-      appState.activeDayIndex = Math.max(0, Math.min(...result.entries.map(e => e.day)) - 1);
+      if (result.entries.length) appState.activeDayIndex = Math.max(0, Math.min(...result.entries.map(e => e.day)) - 1);
       saveAppState();
       debouncedSyncToCloud();
       closeCsvImportModal();
@@ -19350,7 +19784,13 @@ function initSupabaseClient() {
         if (any) { saveAppState(); debouncedSyncToCloud(); renderAll(); }
       })();
       const nUpd = result.entries.filter(e => e.replaceId).length;
-      u26Toast(`已匯入 ${result.entries.length - nUpd} 筆新行程${nUpd ? `、更新 ${nUpd} 筆` : ""}到「${trip.title}」` + (result.warnings.length ? `\n有 ${result.warnings.length} 個地方用了預設值，可以打開卡片再確認。` : ""));
+      const msg = (!result.entries.length && !nDeleted
+        ? `已把 ${nWishAdded} 個地方放進「想去」，之後再排進天數`
+        : !result.entries.length ? `已從「${trip.title}」刪除 ${nDeleted} 筆`
+        : result.entries.length === nUpd ? `已更新「${trip.title}」的 ${nUpd} 筆行程` + (nWishAdded ? `\n${nWishAdded} 個地方放進了「想去」` : "")
+        : `已匯入 ${result.entries.length - nUpd} 筆新行程${nUpd ? `、更新 ${nUpd} 筆` : ""}到「${trip.title}」` + (nWishAdded ? `\n${nWishAdded} 個地方放進了「想去」` : ""))
+        + (nDeleted && result.entries.length ? `\n刪除了 ${nDeleted} 筆` : "");
+      u26Toast(msg + (result.warnings.length ? `\n有 ${result.warnings.length} 個地方用了預設值，可以打開卡片再確認。` : ""));
     }
 
     // 匯入後在背景補上地圖座標（OpenStreetMap 規定每秒最多查一次）
@@ -19572,7 +20012,7 @@ function initSupabaseClient() {
           return {
             mode: "pre", signature: "pre1",
             big: "D-1", bigUnit: "",
-            line1: `明天出發！${trip.title}`,
+            line1: `明天出發：${trip.title}`,
             line2: `${dateLabel} · 還有 ${formatCountdownSpan(msLeft)}`,
             pct: Math.min(1, Math.max(0, 1 - 1 / total)),
             share: { number: "1", unit: "天後出發" }
@@ -19620,7 +20060,7 @@ function initSupabaseClient() {
           mode: "post", signature: "post",
           big: "✓", bigUnit: "",
           line1: `${trip.title} 旅程結束`,
-          line2: `共 ${daysCount} 天，辛苦了！記得回顧照片和花費。`,
+          line2: `共 ${daysCount} 天，辛苦了，記得回顧照片和花費。`,
           pct: 1
         };
       }
@@ -20043,7 +20483,7 @@ function initSupabaseClient() {
       const date = formatStampDate(trip);
       document.getElementById("tsArcText").textContent = stampArcText(trip);
       document.getElementById("tsTitle").textContent = trip.title || defaultTripTitle();
-      document.getElementById("tsSub").textContent = `${days} 天的旅程完成了！已經收進「旅程回憶」，隨時可以回去看。` + (currentCloudUser ? "" : "記得登入或備份，回憶才不會因為換手機不見。");
+      document.getElementById("tsSub").textContent = `${days} 天的旅程完成了。已經收進「旅程回憶」，隨時可以回去看。` + (currentCloudUser ? "" : "記得登入或備份，回憶才不會因為換手機不見。");
       const stampEl = ov.querySelector(".ts-stamp");
       if (stampEl) stampEl.style.setProperty("--rot", `${stampParams(trip.id).rot}deg`);
       const card = ov.querySelector(".ts-card");
@@ -20069,6 +20509,9 @@ function initSupabaseClient() {
       if (!el) return;
       el.scrollTop = 0;
       document.documentElement.classList.add("landing-open");
+      const tr = document.getElementById("ldTrack");
+      if (tr) tr.scrollLeft = 0;
+      ldLastIdx = -1; ldOnScroll();
       startLandingStage();
     }
     function hideLanding() {
@@ -20077,15 +20520,8 @@ function initSupabaseClient() {
       try { localStorage.setItem("TABIGRAM_LANDING_DONE", "1"); } catch (e) {}
       if (/[?&]home\b/.test(location.search)) history.replaceState({}, document.title, location.pathname);
     }
-    // 入口頁開場：LOGO 轉 4 秒 → 卡片一張一張疊上來（第一張浮現，之後從上面掉下來）→ 回到 LOGO
+    // 首頁第 1 張卡：LOGO 轉 4 秒 → 分享卡一張一張疊上來（第一張浮現，之後從上面掉下來）→ 回到 LOGO
     let ldTimer = null;
-    const LD_CAPS = [
-      "搭過的路線，自動畫成可以發限動的卡片",
-      "航班變成登機證，連轉機路線都畫好",
-      "旅程結束，蓋一枚完成章",
-      "照片、天數、公里，收成一張回憶卡",
-      "每天走過的路線和里程，畫成當日回顧"
-    ];
     // 疊在下面的卡片：越舊越往兩側歪、越小
     const LD_FAN = [[0, 0, -2], [-22, 2, -8], [21, 3, 7], [-15, 5, -13], [14, 6, 12]];
     function ldPlace(card, depth, cls) {
@@ -20096,7 +20532,12 @@ function initSupabaseClient() {
     }
     document.addEventListener("DOMContentLoaded", () => { if (document.documentElement.classList.contains("landing-open")) startLandingStage(); });
     function startLandingStage() {
-      const st = document.getElementById("ldStage"), cap = document.getElementById("ldCap");
+      // 第 5 張的機場章：和 App 蓋出來的是同一枚（固定 seed，每次看起來一樣）
+      const lds = document.getElementById("ldStamp");
+      if (lds && !lds.firstChild && typeof airportStampSVG === "function") {
+        try { lds.innerHTML = airportStampSVG({ iata: "TPE", kind: "dep", t: new Date(2026, 9, 18).getTime(), seed: "landing-tpe" }); } catch (e) {}
+      }
+      const st = document.getElementById("ldStage");
       if (!st) return;
       const cards = [...st.querySelectorAll(".ld-card")];
       const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -20114,20 +20555,16 @@ function initSupabaseClient() {
         let wait;
         if (step === 0) {
           st.dataset.step = "0";
-          cap.style.opacity = "0";
           wait = 4000;
         } else if (step <= cards.length) {
           const n = step - 1;               // 這一次要放上來的卡
           st.dataset.step = String(step);
           for (let i = 0; i < n; i++) ldPlace(cards[i], n - i, "drop");
           ldPlace(cards[n], 0, n === 0 || calm ? "rise" : "drop");
-          cap.textContent = LD_CAPS[n] || "";
-          cap.style.opacity = "1";
           wait = n === 0 ? 3400 : (n === cards.length - 1 ? 4200 : 2900);
         } else {
           // 全部淡出，回到 LOGO
           cards.forEach(c => { c.classList.add("out"); c.style.opacity = "0"; });
-          cap.style.opacity = "0";
           setTimeout(reset, 650);
           step = -1;
           wait = 700;
@@ -20138,21 +20575,34 @@ function initSupabaseClient() {
       go();
     }
 
-    // 首頁功能介紹：點一下展開示意畫面（一次只開一個）
-    function toggleLandingFeature(btn) {
-      const open = btn.getAttribute("aria-expanded") !== "true";
-      document.querySelectorAll(".ld-feat-h[aria-expanded='true']").forEach(b => {
-        b.setAttribute("aria-expanded", "false");
-        b.querySelector(".ld-feat-more").textContent = "看看";
-        b.nextElementSibling.hidden = true;
+    // 首頁五張卡：圓點、略過、下一張、鍵盤左右鍵（2026-12-11）
+    const LD_COUNT = 5;
+    let ldLastIdx = -1;
+    function ldIndex() {
+      const t = document.getElementById("ldTrack");
+      return t ? Math.round(t.scrollLeft / Math.max(1, t.clientWidth)) : 0;
+    }
+    function ldGo(i) {
+      const t = document.getElementById("ldTrack");
+      if (!t) return;
+      i = Math.max(0, Math.min(LD_COUNT - 1, i));
+      const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      t.scrollTo({ left: i * t.clientWidth, behavior: calm ? "auto" : "smooth" });
+    }
+    function ldOnScroll() {
+      const i = ldIndex();
+      if (i === ldLastIdx) return;
+      ldLastIdx = i;
+      document.querySelectorAll(".ld-dots button").forEach((b, k) => {
+        b.classList.toggle("on", k === i);
+        if (k === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
       });
-      if (open) {
-        btn.setAttribute("aria-expanded", "true");
-        btn.querySelector(".ld-feat-more").textContent = "收起";
-        btn.nextElementSibling.hidden = false;
-        if (/日文|JP/.test(btn.textContent) || btn.nextElementSibling.querySelector(".ldd-leg")) ensureLocaleFont("ja");
-        setTimeout(() => btn.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-      }
+      const deck = document.querySelector(".ld-deck");
+      if (deck) deck.classList.toggle("last", i === LD_COUNT - 1);
+    }
+    function ldKey(e) {
+      if (e.key === "ArrowRight") { e.preventDefault(); ldGo(ldIndex() + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); ldGo(ldIndex() - 1); }
     }
 
     window.addEventListener("load", () => {
@@ -20181,7 +20631,7 @@ function initSupabaseClient() {
         const hasItems = (trip.days || []).some(d => (d.items || []).length > 0);
         if (hasItems) return; // 已經有行程的人直接回到 App
         const obSub = document.getElementById("onboardSubtitle");
-        if (obSub) obSub.innerHTML = "先幫第一趟旅程取個名字吧！<br>之後隨時可以修改。";
+        if (obSub) obSub.innerHTML = "先幫第一趟旅程取個名字吧<br>之後隨時可以修改。";
         const obDate = document.getElementById("onboardTripDateInput");
         if (obDate && !obDate.value) obDate.value = cdLocalDateStr();
         openModalBackdrop("onboardingModal");
@@ -20474,7 +20924,7 @@ function initSupabaseClient() {
       let nextHTML = "";
       if (upcoming) {
         const daysLeft = cdCalendarDaysBetween(cdLocalDateStr(), upcoming.startDate);
-        nextHTML = `<div class="mem-next">下一枚章<b>${escapeHtml(upcoming.title)}</b>${daysLeft > 0 ? `D-${daysLeft}，等你來蓋章` : "旅途中，加油！"}</div>`;
+        nextHTML = `<div class="mem-next">下一枚章<b>${escapeHtml(upcoming.title)}</b>${daysLeft > 0 ? `D-${daysLeft}，等你來蓋章` : "旅途中，加油"}</div>`;
       }
       if (!done.length) {
         body.innerHTML = `<div class="mem-empty"><div class="tg-ring"></div><b style="color:var(--ink); font-size:16px;">還沒有收藏的旅程</b><p>旅程的最後一天過完，就會自動蓋上一枚章，收進這裡。</p></div>${nextHTML}`;
@@ -20499,7 +20949,7 @@ function initSupabaseClient() {
       let next = "";
       if (upcoming) {
         const daysLeft = cdCalendarDaysBetween(cdLocalDateStr(), upcoming.startDate);
-        next = `<div class="u26-mem-next">下一枚章：${escapeHtml(upcoming.title)} ${daysLeft > 0 ? `D-${daysLeft}，等你來蓋章` : "旅途中，加油！"}</div>`;
+        next = `<div class="u26-mem-next">下一枚章：${escapeHtml(upcoming.title)} ${daysLeft > 0 ? `D-${daysLeft}，等你來蓋章` : "旅途中，加油"}</div>`;
       }
       if (!done.length) {
         body.innerHTML = `<div class="u26-mem-sum"><span><b>0</b> 枚章</span></div>${next}<div class="u26-mem-empty"><b>還沒有收藏的旅程</b><p>旅程的最後一天過完，就會自動蓋上一枚章，收進這裡。</p></div>`;
@@ -21646,166 +22096,110 @@ function initSupabaseClient() {
     const TapeArt = (() => {
       const W = 1080, H = 1920;
       const C = { paper: "#F2EBDD", ink: "#1E1C1A", sub: "#7A7266", aqua: "#5EC4C6", sky: "#9ED6E3", pink: "#F29BB0", peach: "#F7C3A3", sun: "#F7B955", navy: "#2E3F73", shell: "#ECE8E1", shellEdge: "#CFC8BC", tape: "#4B3A2C" };
-      const STRIPES = [C.navy, C.aqua, C.sun, C.pink];
       function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
       function off(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
-      function noise(g, w, h, alpha, seed) { let s = seed || 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < w * h / 160; i++) { g.fillStyle = `rgba(80,60,40,${rnd() * alpha})`; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); } }
-      // 沒選照片時的封面：粉色天空、太陽、海平線、棕櫚樹剪影（原創插畫）
-      function defaultCover(w, h) {
+      // 沒選照片時的封面：B「一條線」——一條國際橘的線從左上出發，來回彎兩次，像一段旅程也像一卷磁帶
+      // 線的粗細跟著尺寸走：卡帶架的小縮圖也看得清楚
+      function lineCover(w, h, bg) {
         const c = off(w, h), g = c.getContext("2d");
-        const sky = g.createLinearGradient(0, 0, 0, h * 0.68); sky.addColorStop(0, "#7FC9DD"); sky.addColorStop(0.55, "#BFE0E4"); sky.addColorStop(1, "#F7C9B5");
-        g.fillStyle = sky; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#F9D9A0"; g.beginPath(); g.arc(w * 0.62, h * 0.6, w * 0.17, 0, Math.PI * 2); g.fill();
-        const sea = g.createLinearGradient(0, h * 0.66, 0, h); sea.addColorStop(0, "#3FA7B8"); sea.addColorStop(1, "#22678A");
-        g.fillStyle = sea; g.fillRect(0, h * 0.66, w, h * 0.34);
-        g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = Math.max(2, h * 0.006);
-        for (let i = 0; i < 7; i++) { const y = h * (0.7 + i * 0.045); g.beginPath(); g.moveTo(w * (0.38 + i * 0.02), y); g.lineTo(w * (0.86 - i * 0.015), y); g.stroke(); }
-        // 棕櫚樹
-        g.strokeStyle = "#20323F"; g.fillStyle = "#20323F"; g.lineCap = "round";
-        // 棕櫚樹：樹幹微彎、葉子是有寬度的弧形葉片
-        const palm = (x, base, hh, lean) => {
-          const tx = x + lean, ty = base - hh;
-          g.beginPath(); g.moveTo(x - w * 0.014, base); g.quadraticCurveTo(x + lean * 0.4 - w * 0.01, base - hh * 0.5, tx - w * 0.006, ty);
-          g.lineTo(tx + w * 0.006, ty); g.quadraticCurveTo(x + lean * 0.4 + w * 0.01, base - hh * 0.5, x + w * 0.014, base); g.closePath(); g.fill();
-          for (let k = 0; k < 8; k++) {
-            const a = -Math.PI + 0.25 + k * (Math.PI - 0.5) / 7 + (k % 2 ? 0.08 : -0.06), len = w * (0.15 + (k % 3) * 0.025);
-            const ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * 0.55 + len * 0.42;
-            const mx = tx + Math.cos(a) * len * 0.55, my = ty + Math.sin(a) * len * 0.55 - len * 0.12;
-            const nx = -Math.sin(a) * w * 0.016, ny = Math.cos(a) * w * 0.016;
-            g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(mx + nx, my + ny, ex, ey); g.quadraticCurveTo(mx - nx, my - ny, tx, ty); g.fill();
-          }
-        };
-        palm(w * 0.18, h * 1.02, h * 0.72, w * 0.06); palm(w * 0.3, h * 1.02, h * 0.55, -w * 0.03);
+        g.fillStyle = bg || "#FFFFFF"; g.fillRect(0, 0, w, h);
+        const m = Math.min(w, h), lw = Math.max(2, m * 0.03), dot = Math.max(3, m * 0.045);
+        const r = Math.min(h * 0.15, w * 0.17), x0 = w * 0.12, x1 = w * 0.88, y1 = h * 0.5 - r * 2;
+        g.strokeStyle = "#FF4F00"; g.lineWidth = lw; g.lineCap = "round"; g.lineJoin = "round";
+        g.beginPath(); g.moveTo(x0, y1); g.lineTo(x1 - r, y1);
+        g.arc(x1 - r, y1 + r, r, -Math.PI / 2, Math.PI / 2);
+        g.lineTo(x0 + r, y1 + r * 2);
+        g.arc(x0 + r, y1 + r * 3, r, -Math.PI / 2, Math.PI / 2, true);
+        g.lineTo(x1, y1 + r * 4); g.stroke();
+        g.fillStyle = "#2A2724";
+        [[x0, y1], [x1, y1 + r * 4]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, dot, 0, Math.PI * 2); g.fill(); });
         return c;
       }
-      // 卡帶盒封面（J 卡）：照片＋細色條＋標題
+      const defaultCover = (w, h) => lineCover(w, h);
+      // 卡帶盒封面（J 卡）：照片或一條線＋標題；平面、沒有色條和陰影
       function jcard(w, h, o) {
         const c = off(w, h), g = c.getContext("2d");
-        const ph = h * 0.74;
-        if (o.cover) { const im = o.cover, s = Math.max(w / im.width, ph / im.height); g.drawImage(im, (w - im.width * s) / 2, (ph - im.height * s) / 2, im.width * s, im.height * s); }
-        else g.drawImage(defaultCover(w, ph), 0, 0);
-        // 照片下緣的四條細色條
-        const sh = h * 0.012;
-        STRIPES.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, ph + i * sh, w, sh); });
-        g.fillStyle = "#FBF7EF"; g.fillRect(0, ph + 4 * sh, w, h - ph - 4 * sh);
+        g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, w, h);
+        const ph = h * 0.7;
+        if (o.cover) { const im = o.cover, s = Math.max(w / im.width, ph / im.height); g.save(); g.beginPath(); g.rect(0, 0, w, ph); g.clip(); g.drawImage(im, (w - im.width * s) / 2, (ph - im.height * s) / 2, im.width * s, im.height * s); g.restore(); }
+        else g.drawImage(lineCover(w, ph), 0, 0);
+        const px = w * 0.06;
+        g.textBaseline = "alphabetic";
+        g.font = `800 ${h * 0.04}px 'JetBrains Mono', monospace`; g.fillStyle = "#FF4F00";
+        g.fillText(`SIDE ${o.side || "A"}`, px, ph + h * 0.085);
+        g.font = `700 ${h * 0.034}px 'JetBrains Mono', monospace`; g.fillStyle = "#7A746B"; g.textAlign = "right";
+        g.fillText(o.meta || "", w - px, ph + h * 0.085); g.textAlign = "left";
         const f = TAPE_FONTS[o.font] || TAPE_FONTS.sans;
-        g.fillStyle = C.ink; g.textBaseline = "alphabetic";
-        let size = h * 0.105; g.font = `${f.w} ${size}px ${f.css}`;
-        while (g.measureText(o.title).width > w * 0.84 && size > h * 0.05) { size -= 2; g.font = `${f.w} ${size}px ${f.css}`; }
-        g.fillText(o.title, w * 0.07, h * 0.93);
-        g.font = `700 ${h * 0.032}px 'JetBrains Mono', monospace`; g.fillStyle = C.sub;
-        g.textAlign = "right"; g.fillText(o.meta || "", w * 0.93, h * 0.835); g.textAlign = "left";
-        g.fillText("Tabigram TAPE", w * 0.07, h * 0.835);
-        // 右上角：SIDE A／B 小標
-        g.font = `800 ${h * 0.038}px 'JetBrains Mono', monospace`; g.fillStyle = "#fff";
-        g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 6; g.fillText(`SIDE ${o.side}`, w * 0.07, h * 0.1); g.shadowBlur = 0;
+        g.fillStyle = "#2A2724";
+        let size = h * 0.11; g.font = `${f.w} ${size}px ${f.css}`;
+        while (g.measureText(o.title || "").width > w - px * 2 && size > h * 0.05) { size -= 2; g.font = `${f.w} ${size}px ${f.css}`; }
+        g.fillText(o.title || "", px, h * 0.93);
         return c;
       }
-      // 透明卡帶盒（關起來的樣子）
+      // 卡帶盒（關起來的樣子）：一塊淺灰色塊包著封面，不畫塑膠光澤和陰影
+      const CASE_FILL = "#D6D1C9", CASE_INNER = "#C9C3BA";
       function caseArt(w, h, o) {
         const c = off(w, h), g = c.getContext("2d");
-        g.save(); g.shadowColor = "rgba(40,30,20,.28)"; g.shadowBlur = w * 0.05; g.shadowOffsetY = w * 0.025;
-        rr(g, 0, 0, w, h, w * 0.025); g.fillStyle = "rgba(255,255,255,.35)"; g.fill(); g.restore();
-        const pad = w * 0.04, jw = w - pad * 2, jh = h - pad * 2.3;
-        g.drawImage(jcard(jw, jh, o), pad, pad * 1.3);
-        // 塑膠光澤與邊框
-        rr(g, 0, 0, w, h, w * 0.025); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = w * 0.008; g.stroke();
-        rr(g, w * 0.006, w * 0.006, w - w * 0.012, h - w * 0.012, w * 0.02); g.strokeStyle = "rgba(0,0,0,.18)"; g.lineWidth = 2; g.stroke();
-        const gl = g.createLinearGradient(0, 0, w, h); gl.addColorStop(0, "rgba(255,255,255,.38)"); gl.addColorStop(0.35, "rgba(255,255,255,0)"); gl.addColorStop(0.62, "rgba(255,255,255,0)"); gl.addColorStop(0.7, "rgba(255,255,255,.22)"); gl.addColorStop(0.78, "rgba(255,255,255,0)");
-        rr(g, 0, 0, w, h, w * 0.025); g.fillStyle = gl; g.fill();
-        // 上緣的卡榫
-        g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(w * 0.08, w * 0.01, w * 0.84, pad * 0.6);
+        rr(g, 0, 0, w, h, w * 0.025); g.fillStyle = CASE_FILL; g.fill();
+        const pad = w * 0.035, jw = w - pad * 2, jh = h - pad * 2;
+        g.save(); rr(g, pad, pad, jw, jh, w * 0.012); g.clip(); g.drawImage(jcard(jw, jh, o), pad, pad); g.restore();
         return c;
       }
-      // 卡帶本體（不會動的部分）：外殼、螺絲、標籤、底部
-      // 卡帶外殼：白、黑、琥珀棕三種，每卷依編號固定一種
+      // 卡帶本體（不會動的部分）：B「一條線」（2026-12-11 創辦人選定）
+      // 平面色塊、沒有光澤陰影；整卷只畫一條國際橘磁帶：左捲盤 → 磁頭 → 右捲盤
+      // 外殼：白、炭灰兩種，每卷依編號固定一種（舊資料的 brown 視為炭灰）
+      const TAPE_ORANGE = "#FF4F00";
       const SHELLS = {
-        white: { top: "#F5F2EC", bot: "#DDD7CC", edge: "#CFC8BC", hi: "rgba(255,255,255,.8)", trapTop: "#D8D1C5", trapBot: "#C3BBAE", hole: "#2B2826", screwHi: "#F4F1EA", screwLo: "#A9A196", slot: "#7D766B", win: "rgba(40,38,40,.88)" },
-        black: { top: "#3A3633", bot: "#141312", edge: "#0A0908", hi: "rgba(255,255,255,.16)", trapTop: "#282522", trapBot: "#121110", hole: "#050505", screwHi: "#D8D3CA", screwLo: "#5E5A54", slot: "#2A2826", win: "rgba(14,13,12,.9)" },
-        brown: { top: "#94623A", bot: "#583822", edge: "#3A2414", hi: "rgba(255,226,190,.32)", trapTop: "#74492A", trapBot: "#4A2F1B", hole: "#1C120A", screwHi: "#EADCC8", screwLo: "#8C7A64", slot: "#5A4A38", win: "rgba(34,22,12,.86)" },
+        white: { body: "#FFFFFF", ink: "#2A2724", sub: "#7A746B", hub: "#2A2724", tick: "#FFFFFF", head: "#2A2724" },
+        black: { body: "#2A2724", ink: "#F5F2EC", sub: "#A8A29A", hub: "#F5F2EC", tick: "#2A2724", head: "#A8A29A" },
       };
+      SHELLS.brown = SHELLS.black;
+      const REEL = { y: 0.5, lx: 0.3125, rx: 0.6875, core: 0.05, max: 0.13 };   // 捲盤位置與大小（以卡帶寬為單位）
       function cassetteBody(w, o) {
         const h = Math.round(w / 1.567), c = off(w, h), g = c.getContext("2d"), S = SHELLS[o.shell] || SHELLS.white;
-        const sg = g.createLinearGradient(0, 0, 0, h); sg.addColorStop(0, S.top); sg.addColorStop(1, S.bot);
-        rr(g, 0, 0, w, h, w * 0.035); g.fillStyle = sg; g.fill();
-        // 外殼的細紋與光澤（塑膠的質感）
-        g.save(); rr(g, 0, 0, w, h, w * 0.035); g.clip();
-        g.strokeStyle = o.shell === "white" ? "rgba(0,0,0,.025)" : "rgba(255,255,255,.035)"; g.lineWidth = 1;
-        for (let y = 0; y < h; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-        const gl = g.createLinearGradient(0, 0, w, h); gl.addColorStop(0, "rgba(255,255,255,.18)"); gl.addColorStop(0.4, "rgba(255,255,255,0)"); gl.addColorStop(1, "rgba(255,255,255,.06)");
-        g.fillStyle = gl; g.fillRect(0, 0, w, h); g.restore();
-        rr(g, w * 0.008, w * 0.008, w - w * 0.016, h - w * 0.016, w * 0.03); g.strokeStyle = S.hi; g.lineWidth = w * 0.004; g.stroke();
-        rr(g, 0, 0, w, h, w * 0.035); g.strokeStyle = S.edge; g.lineWidth = w * 0.003; g.stroke();
-        // 標籤
-        const lx = w * 0.06, ly = h * 0.06, lw = w * 0.88, lh = h * 0.62;
-        rr(g, lx, ly, lw, lh, w * 0.012); g.fillStyle = "#FBF6EA"; g.fill();
-        g.save(); rr(g, lx, ly, lw, lh, w * 0.012); g.clip();
-        const sh = lh * 0.035, sy = ly + lh * 0.3;
-        STRIPES.forEach((col, i) => { g.fillStyle = col; g.fillRect(lx, sy + i * sh, lw, sh * 0.82); });
-        noise(g, w, h, 0.05, 11);
-        g.restore();
-        g.fillStyle = C.ink; g.font = `800 ${h * 0.13}px 'JetBrains Mono', monospace`; g.fillText(o.side, lx + lw * 0.03, ly + lh * 0.25);
-        const f = TAPE_FONTS[o.font] || TAPE_FONTS.sans;
-        let size = h * 0.085; g.font = `${f.w} ${size}px ${f.css}`;
-        while (g.measureText(o.title).width > lw * 0.66 && size > h * 0.04) { size -= 1; g.font = `${f.w} ${size}px ${f.css}`; }
-        g.fillText(o.title, lx + lw * 0.15, ly + lh * 0.23);
-        g.font = `700 ${h * 0.036}px 'JetBrains Mono', monospace`; g.fillStyle = C.sub;
-        g.textAlign = "right"; g.fillText(o.sideLabel || "", lx + lw * 0.97, ly + lh * 0.12); g.fillText("C-30", lx + lw * 0.97, ly + lh * 0.95); g.textAlign = "left";
-        g.fillText("Tabigram TAPE · NORMAL POSITION", lx + lw * 0.03, ly + lh * 0.95);
-        // 標籤上的書寫線
-        g.strokeStyle = "rgba(30,28,26,.18)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(lx + lw * 0.15, ly + lh * 0.27); g.lineTo(lx + lw * 0.97, ly + lh * 0.27); g.stroke();
-        // 窗口（磁帶看得見的地方）
-        rr(g, w * 0.27, h * 0.37, w * 0.46, h * 0.22, h * 0.11); g.fillStyle = S.win; g.fill();
-        // 底部梯形
-        g.beginPath(); g.moveTo(w * 0.2, h * 0.74); g.lineTo(w * 0.8, h * 0.74); g.lineTo(w * 0.86, h); g.lineTo(w * 0.14, h); g.closePath();
-        const bg = g.createLinearGradient(0, h * 0.74, 0, h); bg.addColorStop(0, S.trapTop); bg.addColorStop(1, S.trapBot); g.fillStyle = bg; g.fill();
-        g.fillStyle = S.hole;
-        [[0.29, 0.86, 0.022], [0.71, 0.86, 0.022]].forEach(([x, y, r]) => { g.beginPath(); g.arc(w * x, h * y, w * r, 0, Math.PI * 2); g.fill(); });
-        [[0.4, 0.84], [0.6, 0.84]].forEach(([x, y]) => g.fillRect(w * x - w * 0.012, h * y, w * 0.024, h * 0.09));
-        rr(g, w * 0.465, h * 0.8, w * 0.07, h * 0.12, 3); g.fill();
-        g.fillStyle = C.tape; g.fillRect(w * 0.16, h * 0.985, w * 0.68, h * 0.012);
-        // 五顆螺絲
-        [[0.04, 0.07], [0.96, 0.07], [0.04, 0.93], [0.96, 0.93], [0.5, 0.715]].forEach(([x, y]) => {
-          const cx = w * x, cy = h * y, r = w * 0.014;
-          const sgr = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 1, cx, cy, r); sgr.addColorStop(0, S.screwHi); sgr.addColorStop(1, S.screwLo);
-          g.fillStyle = sgr; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = S.slot; g.lineWidth = r * 0.28; g.beginPath(); g.moveTo(cx - r * 0.6, cy); g.lineTo(cx + r * 0.6, cy); g.moveTo(cx, cy - r * 0.6); g.lineTo(cx, cy + r * 0.6); g.stroke();
-        });
+        rr(g, 0, 0, w, h, w * 0.035); g.fillStyle = S.body; g.fill();
+        const px = w * 0.075, top = h * 0.175;
+        // 左上：A／B 面＋標題；右上：出發／回家（小字、跟標題同一條基線）
+        g.textBaseline = "alphabetic";
+        g.font = `700 ${h * 0.036}px 'JetBrains Mono', monospace`;
+        const sideW = g.measureText(o.sideLabel || "").width;
+        g.fillStyle = TAPE_ORANGE; g.font = `800 ${h * 0.078}px 'JetBrains Mono', monospace`;
+        g.fillText(o.side || "A", px, top);
+        const f = TAPE_FONTS[o.font] || TAPE_FONTS.sans, tx = px + g.measureText(o.side || "A").width + w * 0.028;
+        const maxW = w - px - tx - sideW - w * 0.05;
+        let size = h * 0.075; g.font = `${f.w} ${size}px ${f.css}`;
+        while (g.measureText(o.title || "").width > maxW && size > h * 0.045) { size -= 1; g.font = `${f.w} ${size}px ${f.css}`; }
+        let title = o.title || "";
+        while (title.length > 1 && g.measureText(title).width > maxW) title = title.slice(0, -2) + "…";
+        g.fillStyle = S.ink; g.fillText(title, tx, top);
+        g.font = `700 ${h * 0.036}px 'JetBrains Mono', monospace`; g.fillStyle = S.sub; g.textAlign = "right";
+        g.fillText(o.sideLabel || "", w - px, top); g.textAlign = "left";
+        // 磁帶：從兩個捲盤中心出發（捲盤會蓋住中間那段），往下經過磁頭
+        const cy = h * REEL.y, gy = h * 0.86, lx = w * REEL.lx, rx = w * REEL.rx;
+        g.strokeStyle = TAPE_ORANGE; g.lineWidth = Math.max(3, w * 0.009); g.lineJoin = "round"; g.lineCap = "round";
+        g.beginPath(); g.moveTo(lx, cy); g.lineTo(w * 0.27, gy); g.lineTo(w * 0.73, gy); g.lineTo(rx, cy); g.stroke();
+        // 磁頭：磁帶從它上面滑過（壓在線上，小而圓）
+        g.fillStyle = S.head; rr(g, w * 0.47, gy - h * 0.022, w * 0.06, h * 0.044, h * 0.012); g.fill();
         return c;
       }
-      // 會動的部分：兩個捲盤（磁帶厚度跟著進度變）
-      function reels(g, x, y, w, progress, angle) {
-        const h = w / 1.567;
-        g.save(); rr(g, x + w * 0.27, y + h * 0.37, w * 0.46, h * 0.22, h * 0.11); g.clip();
-        const cy = y + h * 0.48, rMin = w * 0.045, rMax = w * 0.115;
-        const rl = Math.sqrt(rMin * rMin + (rMax * rMax - rMin * rMin) * (1 - progress)), rrr = Math.sqrt(rMin * rMin + (rMax * rMax - rMin * rMin) * progress);
-        [[x + w * 0.355, rl], [x + w * 0.645, rrr]].forEach(([cx, r]) => {
-          const tg = g.createRadialGradient(cx, cy, rMin, cx, cy, r); tg.addColorStop(0, "#3D2E22"); tg.addColorStop(1, "#5A4433");
-          g.fillStyle = tg; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1; for (let k = rMin + 4; k < r; k += 5) { g.beginPath(); g.arc(cx, cy, k, 0, Math.PI * 2); g.stroke(); }
-        });
-        // 兩個捲盤之間的磁帶
-        g.fillStyle = "#4B3A2C"; g.fillRect(x + w * 0.355, cy + rMax * 0.98 - 2, w * 0.29, 3);
-        g.restore();
-        // 捲軸中心（白色、六個齒，會轉）
-        [x + w * 0.355, x + w * 0.645].forEach(cx => {
+      // 會動的部分：兩個捲盤。橘色圈的厚度＝這一邊還有多少磁帶（左邊播完會變細、右邊變粗）
+      function reels(g, x, y, w, progress, angle, shell) {
+        const h = w / 1.567, S = SHELLS[shell] || SHELLS.white;
+        const cy = y + h * REEL.y, rMin = w * REEL.core, rMax = w * REEL.max;
+        const rad = q => Math.max(rMin * 1.22, Math.sqrt(rMin * rMin + (rMax * rMax - rMin * rMin) * q));   // 面積守恆：磁帶總量不變；空的那邊也留一圈細細的磁帶頭
+        [[x + w * REEL.lx, rad(1 - progress)], [x + w * REEL.rx, rad(progress)]].forEach(([cx, r]) => {
+          g.fillStyle = TAPE_ORANGE; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+          g.fillStyle = S.body; g.beginPath(); g.arc(cx, cy, rMin, 0, Math.PI * 2); g.fill();
+          // 捲軸中心：會轉，兩個小缺口看得出在轉
           g.save(); g.translate(cx, cy); g.rotate(angle);
-          g.fillStyle = "#F4F0E8"; g.beginPath(); g.arc(0, 0, rMin * 0.92, 0, Math.PI * 2); g.fill();
-          g.fillStyle = "#3A3631"; g.beginPath(); g.arc(0, 0, rMin * 0.5, 0, Math.PI * 2); g.fill();
-          g.fillStyle = "#F4F0E8"; for (let k = 0; k < 6; k++) { g.save(); g.rotate(k * Math.PI / 3); g.fillRect(-rMin * 0.09, -rMin * 0.5, rMin * 0.18, rMin * 0.2); g.restore(); }
+          g.fillStyle = S.hub; g.beginPath(); g.arc(0, 0, rMin * 0.72, 0, Math.PI * 2); g.fill();
+          g.fillStyle = S.tick; [0, Math.PI].forEach(a => { g.save(); g.rotate(a); g.fillRect(-rMin * 0.1, -rMin * 0.62, rMin * 0.2, rMin * 0.3); g.restore(); });
           g.restore();
         });
-        // 窗口的反光
-        g.save(); rr(g, x + w * 0.27, y + h * 0.37, w * 0.46, h * 0.22, h * 0.11); g.clip();
-        g.fillStyle = "rgba(255,255,255,.08)"; g.beginPath(); g.moveTo(x + w * 0.3, y + h * 0.37); g.lineTo(x + w * 0.42, y + h * 0.37); g.lineTo(x + w * 0.34, y + h * 0.59); g.lineTo(x + w * 0.22, y + h * 0.59); g.fill();
-        g.restore();
       }
       function background(o) {
         const c = off(W, H), g = c.getContext("2d");
-        g.fillStyle = C.paper; g.fillRect(0, 0, W, H);
-        const sh = 14;
-        STRIPES.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, 150 + i * sh * 1.6, W, sh); g.fillRect(0, H - 230 + i * sh * 1.6, W, sh); });
-        noise(g, W, H, 0.06, 3);
+        g.fillStyle = "#E9E7E2"; g.fillRect(0, 0, W, H);
         g.fillStyle = C.ink; g.font = `700 30px 'JetBrains Mono', monospace`; g.fillText("Tabigram", 70, 110);
         g.textAlign = "right"; g.fillStyle = C.sub; g.fillText(`${o.airport || ""}  ${o.date || ""}`, W - 70, 110); g.textAlign = "left";
         return c;
@@ -21814,36 +22208,33 @@ function initSupabaseClient() {
       // 打開後的盒子底座：透明托盤、兩根卡榫，卡帶躺在裡面
       function trayArt(w, h, body) {
         const c = off(w, h), g = c.getContext("2d");
-        g.save(); g.shadowColor = "rgba(40,30,20,.22)"; g.shadowBlur = w * 0.04; g.shadowOffsetY = w * 0.02;
-        rr(g, 0, 0, w, h, w * 0.025); g.fillStyle = "rgba(236,230,220,.72)"; g.fill(); g.restore();
-        rr(g, w * 0.035, h * 0.06, w * 0.93, h * 0.88, w * 0.02); g.fillStyle = "rgba(210,202,190,.55)"; g.fill();
-        g.fillStyle = "rgba(255,255,255,.7)"; [0.355, 0.645].forEach(x => { g.beginPath(); g.arc(w * x, h * 0.5, w * 0.03, 0, Math.PI * 2); g.fill(); });
+        rr(g, 0, 0, w, h, w * 0.025); g.fillStyle = CASE_FILL; g.fill();
+        rr(g, w * 0.035, h * 0.06, w * 0.93, h * 0.88, w * 0.015); g.fillStyle = CASE_INNER; g.fill();
+        g.fillStyle = "#EFECE6"; [0.355, 0.645].forEach(x => { g.beginPath(); g.arc(w * x, h * 0.5, w * 0.03, 0, Math.PI * 2); g.fill(); });
         if (body) { const bw = w * 0.84, bh = bw / 1.567; g.drawImage(body, (w - bw) / 2, (h - bh) / 2 + h * 0.02, bw, bh); }
-        rr(g, 0, 0, w, h, w * 0.025); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = w * 0.007; g.stroke();
-        const gl = g.createLinearGradient(0, 0, w, h); gl.addColorStop(0, "rgba(255,255,255,.3)"); gl.addColorStop(0.3, "rgba(255,255,255,0)");
-        rr(g, 0, 0, w, h, w * 0.025); g.fillStyle = gl; g.fill();
         return c;
       }
       // 蓋子的內側：J 卡的背面（像曲目表）
       function lidBackArt(w, h, o) {
         const c = off(w, h), g = c.getContext("2d");
-        rr(g, 0, 0, w, h, w * 0.025); g.fillStyle = "rgba(240,236,228,.88)"; g.fill();
-        const px = w * 0.05, py = h * 0.07, pw = w * 0.9, ph = h * 0.86;
-        g.fillStyle = "#FBF7EF"; g.fillRect(px, py, pw, ph);
-        STRIPES.forEach((col, i) => { g.fillStyle = col; g.fillRect(px, py + i * h * 0.012, pw, h * 0.01); });
-        g.fillStyle = C.sub; g.font = `700 ${h * 0.045}px 'JetBrains Mono', monospace`;
-        g.fillText("SIDE A · DEPARTURE", px + pw * 0.05, py + ph * 0.25); g.fillText("SIDE B · HOMEWARD", px + pw * 0.55, py + ph * 0.25);
-        g.strokeStyle = "rgba(30,28,26,.15)"; g.lineWidth = 1.5;
-        for (let i = 0; i < 5; i++) [0.05, 0.55].forEach(x => { const y = py + ph * (0.38 + i * 0.11); g.beginPath(); g.moveTo(px + pw * x, y); g.lineTo(px + pw * (x + 0.4), y); g.stroke(); });
-        g.fillStyle = C.ink; g.font = `700 ${h * 0.04}px 'JetBrains Mono', monospace`; g.fillText(`${o.airport || ""}  ${o.date || ""}`, px + pw * 0.05, py + ph * 0.93);
-        rr(g, 0, 0, w, h, w * 0.025); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = w * 0.007; g.stroke();
+        rr(g, 0, 0, w, h, w * 0.025); g.fillStyle = CASE_FILL; g.fill();
+        const px = w * 0.035, py = w * 0.035, pw = w - px * 2, ph = h - py * 2;
+        rr(g, px, py, pw, ph, w * 0.012); g.fillStyle = "#FFFFFF"; g.fill();
+        g.font = `800 ${h * 0.042}px 'JetBrains Mono', monospace`; g.fillStyle = "#FF4F00";
+        g.fillText("SIDE A · DEPARTURE", px + pw * 0.06, py + ph * 0.2); g.fillText("SIDE B · HOMEWARD", px + pw * 0.54, py + ph * 0.2);
+        g.fillStyle = "#E9E7E2";
+        for (let i = 0; i < 5; i++) [0.06, 0.54].forEach(x => g.fillRect(px + pw * x, py + ph * (0.33 + i * 0.1), pw * 0.38, Math.max(2, h * 0.006)));
+        g.fillStyle = "#2A2724"; g.font = `700 ${h * 0.04}px 'JetBrains Mono', monospace`; g.fillText(`${o.airport || ""}  ${o.date || ""}`, px + pw * 0.06, py + ph * 0.9);
         return c;
       }
       function prepare(o) {
         const caseW = 820, caseH = Math.round(caseW / 1.57 * 1.02);
         const meta = `${o.airport || ""} · ${o.date || ""}`;
         const body = cassetteBody(900, o);
-        return { o, bg: background(o), caseImg: caseArt(caseW, caseH, { ...o, meta }), lidBack: lidBackArt(caseW, caseH, o), trayFull: trayArt(caseW, caseH, body), trayEmpty: trayArt(caseW, caseH, null), caseW, caseH, body, bodyW: 900 };
+        // 托盤裡的卡帶要連捲盤一起畫：盒蓋一打開就看得到橘色磁帶（捲盤原本只在升起後才畫）
+        const bodyFull = off(900, body.height), bg2 = bodyFull.getContext("2d");
+        bg2.drawImage(body, 0, 0); reels(bg2, 0, 0, 900, 0, 0, o.shell);
+        return { o, bg: background(o), caseImg: caseArt(caseW, caseH, { ...o, meta }), lidBack: lidBackArt(caseW, caseH, o), trayFull: trayArt(caseW, caseH, bodyFull), trayEmpty: trayArt(caseW, caseH, null), caseW, caseH, body, bodyW: 900 };
       }
       const ease = t => t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3);
       // 時間軸（毫秒）：0 盒子 → 2.4s 盒子打開 → 3.6s 卡帶取出 → 6s 開始播放 → 播完 → 收尾
@@ -21866,10 +22257,10 @@ function initSupabaseClient() {
           const lw = caseW * squeeze, lx = caseX + (caseW - lw) / 2;
           if (sy > 0.01) {
             g.drawImage(caseImg, lx, hingeY - caseH * sy, lw, caseH * sy);
-            g.fillStyle = `rgba(30,20,10,${(1 - sy) * 0.35})`; g.fillRect(lx, hingeY - caseH * sy, lw, caseH * sy);
+            g.fillStyle = `rgba(42,39,36,${(1 - sy) * 0.25})`; g.fillRect(lx, hingeY - caseH * sy, lw, caseH * sy);
           } else if (sy < -0.01) {
             g.drawImage(lidBack, lx, hingeY, lw, caseH * -sy);
-            g.fillStyle = `rgba(30,20,10,${(1 + sy) * 0.25})`; g.fillRect(lx, hingeY, lw, caseH * -sy);
+            g.fillStyle = `rgba(42,39,36,${(1 + sy) * 0.18})`; g.fillRect(lx, hingeY, lw, caseH * -sy);
           }
           g.restore();
         }
@@ -21882,11 +22273,10 @@ function initSupabaseClient() {
           const rot = Math.sin(lift * Math.PI) * -0.11;
           g.save();
           g.translate(fromCx, ccy); g.rotate(rot); g.scale(scale, scale); g.translate(-W / 2, -bodyH / 2);
-          g.shadowColor = "rgba(40,30,20,.28)"; g.shadowBlur = 20 + lift * 30; g.shadowOffsetY = 6 + lift * 16;
-          g.drawImage(body, cx, 0); g.shadowBlur = 0; g.shadowOffsetY = 0;
+          g.drawImage(body, cx, 0);
           const p = t < tl.play0 ? 0 : Math.min(1, (t - tl.play0) / (tl.play1 - tl.play0));
           const spin = t < tl.play0 ? 0 : (Math.min(t, tl.play1) - tl.play0) / 1000 * 2.4 + (t > tl.play1 ? (1 - Math.exp(-(t - tl.play1) / 400)) * 1 : 0);
-          reels(g, cx, 0, bodyW, p, spin);
+          reels(g, cx, 0, bodyW, p, spin, o.shell);
           g.restore();
         }
         // 播放中：音量條、計時器
@@ -21904,7 +22294,7 @@ function initSupabaseClient() {
           for (let i = 0; i < n; i++) {
             const v = playing && peaks ? (peaks[Math.max(0, idx - (n - 1 - i))] || 0) : 0.04;
             const hh = 8 + v * 150;
-            g.fillStyle = i > n - 6 ? C.pink : C.aqua; g.globalAlpha = a * (0.35 + 0.65 * (i / n));
+            g.fillStyle = i > n - 6 ? TAPE_ORANGE : "#6B6661"; g.globalAlpha = a * (0.35 + 0.65 * (i / n));
             rr(g, x0 + i * (bw + gap), baseY + 150 - hh / 2, bw, hh, 5); g.fill();
           }
           g.restore();
@@ -21983,7 +22373,7 @@ function initSupabaseClient() {
       const player = { ac, dest, done, stop() { stopped = true; cancelAnimationFrame(raf); try { src.stop(); } catch (e) {} try { src.disconnect(); } catch (e) {} } };
       return player;
     }
-    const SHELL_KEYS = ["white", "black", "brown"];
+    const SHELL_KEYS = ["white", "black"];
     function shellFor(seed) { let h = 0; for (const ch of String(seed || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return SHELL_KEYS[h % SHELL_KEYS.length]; }
     // 2026-12：同一趟旅程的 A、B 面是「同一卷卡帶」——外殼顏色依旅程決定；
     // 封面照片、標題、字型用「最晚封存、而且有照片」的那一面（兩面都沒照片就用自己的）。只改顯示，不動已存的資料
@@ -22219,7 +22609,7 @@ function initSupabaseClient() {
         : TapeArt.caseArt(cv.width, cv.height, { side: tapeDraft.side, title: tapeDraft.title, font: tapeDraft.font, cover: tapeDraft.coverImg || null, meta });
       const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(art, 0, 0);
     }
-    // V19：直式卡帶盒縮圖（深色盒子、上面照片、下面一條粗白標籤字）。卡帶本身的畫法（TapeArt）不變
+    // V19：直式卡帶盒縮圖（深色盒子、上面照片或一條橘線、下面一條粗白標籤字）
     function u26CaseTall(w, h, o) {
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const g = c.getContext("2d"), r = w * 0.054, p = w * 0.054;
@@ -22231,8 +22621,7 @@ function initSupabaseClient() {
         const s = Math.max(pw / o.cover.width, ph / o.cover.height), iw = o.cover.width * s, ih = o.cover.height * s;
         g.drawImage(o.cover, px + (pw - iw) / 2, py + (ph - ih) / 2, iw, ih);
       } else {
-        const gr = g.createLinearGradient(px, py, px + pw * 0.6, py + ph); gr.addColorStop(0, "#F2B279"); gr.addColorStop(1, "#C2582A");
-        g.fillStyle = gr; g.fillRect(px, py, pw, ph);
+        g.drawImage(TapeArt.defaultCover(pw, ph), px, py);   // 沒有照片：B「一條線」
       }
       g.restore();
       const f = (typeof TAPE_FONTS !== "undefined" && TAPE_FONTS[o.font]) || { css: "'Dela Gothic One', sans-serif", w: 400 };
@@ -23430,8 +23819,8 @@ function initSupabaseClient() {
     async function sendFeedback() {
       const msg = document.getElementById("feedbackMessageInput").value.trim();
       const email = document.getElementById("feedbackEmailInput").value.trim();
-      if (!feedbackCat) return void u26Toast("先選一個類型吧！");
-      if (!msg) return void u26Toast("寫一句話給我們吧！");
+      if (!feedbackCat) return void u26Toast("先選一個類型吧");
+      if (!msg) return void u26Toast("寫一句話給我們吧");
       if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return void u26Toast("Email 格式看起來不太對。");
       initSupabaseClient();
       if (!sbClient) return void u26Toast("目前連不上網路，請稍後再試。");
@@ -23464,7 +23853,7 @@ function initSupabaseClient() {
       });
       btn.disabled = false; btn.textContent = "通知我";
       if (error && error.code !== "23505") return void u26Alert("登記失敗，請稍後再試。");
-      document.getElementById("waitlistBox").innerHTML = '<div class="fb-done" style="padding:12px 4px;"><b>登記好了！</b><div style="font-size:13px; color:var(--sub);">主題包上架時會寄信通知你。</div></div>';
+      document.getElementById("waitlistBox").innerHTML = '<div class="fb-done" style="padding:12px 4px;"><b>登記好了</b><div style="font-size:13px; color:var(--sub);">主題包上架時會寄信通知你。</div></div>';
     }
     function renderJamShowcase() {
       const box = document.getElementById("jamShowcase");
@@ -23568,7 +23957,7 @@ function initSupabaseClient() {
         updateCloudButtonBadge();
         closeModalBackdrop("profileModal");
         hideLogoLoader();
-        u26Alert("帳號已經刪除。謝謝你用過 Tabigram！");
+        u26Alert("帳號已經刪除。謝謝你用過 Tabigram。");
         renderAll();
       } catch (e) {
         hideLogoLoader();
@@ -23579,7 +23968,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v133";
+    const APP_VERSION = "v136";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -23746,15 +24135,71 @@ function initSupabaseClient() {
       const items = all.map(x => x.item);
       const spots = items.filter(i => !isConnectorItem(i));   // 交通細條沒有「已到達」，不拿來判斷是否全部完成
       if (!items.length) return false;
-      const ds = tripDayDateStr(trip, idx), today = cdLocalDateStr();
-      if (!ds || ds > today) return false;
-      if (ds < today) return true;
-      if (spots.length && spots.every(i => i.status === "done")) return true;
-      if (spots.some(i => isUntimedItem(i) && i.status !== "done")) return false;   // 還有「有空去」沒走到：今天還沒結束
-      if (items.some(i => (i.endDayOffset || 0) > 0)) return false;
-      // 絕對時間（2026-12）：當天最後一個行程真正結束之後，跨時區也算得對
-      const lastEnd = Math.max(...all.map(x => x.sh ? x.sh.end : itemAbsSpan(trip, idx, x.item).end).filter(isFinite));
-      return isFinite(lastEnd) && Date.now() > lastEnd;
+      const ds = tripDayDateStr(trip, idx);
+      if (!ds) return false;
+      // 2026-12-11 創辦人決定：今天的回顧照「選單 → 今日回顧」設的時間出現（預設 20:00、目的地當地時間），
+      // 不再因為「行程全部完成」就提早跳出（邊走邊加行程時會太早）。過去的日子一直都看得到。
+      const now = recapNowAt(dayTzFor(trip, idx));
+      if (ds < now.date) return true;
+      if (ds > now.date) return false;
+      if (items.some(i => (i.endDayOffset || 0) > 0)) return false;   // 有過夜的行程（夜間航班等）：今天還沒結束
+      const h = recapHourPref();
+      return h != null && now.min >= h * 60;
+    }
+    // 今日回顧出現的時間：存在這支手機（和外觀設定一樣），"off" ＝ 不自動出現
+    const RECAP_HOUR_KEY = "tg_recap_hour";
+    const RECAP_HOUR_OPTIONS = ["18", "20", "22", "off"];
+    function recapHourPref() {
+      let v = null;
+      try { v = localStorage.getItem(RECAP_HOUR_KEY); } catch (e) {}
+      if (!RECAP_HOUR_OPTIONS.includes(v)) v = "20";
+      return v === "off" ? null : Number(v);
+    }
+    function setRecapHourPref(v) {
+      if (!RECAP_HOUR_OPTIONS.includes(v)) return;
+      try { localStorage.setItem(RECAP_HOUR_KEY, v); } catch (e) {}
+      syncRecapHourSelect();
+      if (typeof renderTimelineCards === "function") renderTimelineCards();
+    }
+    function syncRecapHourSelect() {
+      const sel = document.getElementById("recapHourSelect");
+      const h = recapHourPref();
+      if (sel) sel.value = h == null ? "off" : String(h);
+    }
+    // 目的地當地的「今天」和現在幾分（時區讀不到就用手機時間）
+    function recapNowAt(tz) {
+      const d = new Date();
+      try {
+        const p = {};
+        new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+          .formatToParts(d).forEach(x => { p[x.type] = x.value; });
+        if (p.year && p.hour) return { date: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
+      } catch (e) {}
+      return { date: cdLocalDateStr(d), min: d.getHours() * 60 + d.getMinutes() };
+    }
+    // 「現在看今日回顧」：還沒到設定的時間也能先看、先分享（只在這次打開 App 期間有效）
+    const recapOpenedEarly = new Set();
+    function recapEarlyKey(trip, idx) { return `${trip.id}|${tripDayDateStr(trip, idx)}`; }
+    function dayRecapVisible(trip, idx) { return isDayWrapped(trip, idx) || recapOpenedEarly.has(recapEarlyKey(trip, idx)); }
+    function openRecapEarly(idx) {
+      const trip = getActiveTrip();
+      if (!trip) return;
+      recapOpenedEarly.add(recapEarlyKey(trip, idx));
+      renderTimelineCards();
+      const el = document.querySelector("#timelineView .day-recap");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    // 今天、有行程、回顧還沒出現：在回顧的位置留一行小字入口
+    function dayRecapEarlyHTML(trip, idx) {
+      if (!trip || !trip.days || !trip.days[idx] || dayRecapVisible(trip, idx)) return "";
+      const items = dayItemsWithShared(trip, idx).filter(x => x.item.status !== "cancelled");
+      if (!items.length) return "";
+      const ds = tripDayDateStr(trip, idx);
+      if (!ds || ds !== recapNowAt(dayTzFor(trip, idx)).date) return "";
+      const h = recapHourPref();
+      const en = window.TG_LANG === "en", hh = `${String(h).padStart(2, "0")}:00`;
+      const when = h == null ? "" : `<span class="dr-early-when" data-notr>${en ? `Recap appears at ${hh}` : `${hh} 出現`}</span>`;
+      return `<div class="dr-early"${en ? " data-notr" : ""}>${when}<button type="button" class="dr-early-btn" onclick="openRecapEarly(${idx})">${en ? "See today's recap now" : "現在看今日回顧"}</button></div>`;
     }
     // ---------- 當日回顧（2026-12：旅途中看的是「當天」，點地圖改成打開當日分享卡，不跳到旅程回憶） ----------
     function dayRecapData(trip, idx) {
@@ -23828,7 +24273,7 @@ function initSupabaseClient() {
       return sp;
     }
     function dayRecapHTML(trip, idx) {
-      if (!isDayWrapped(trip, idx)) return "";
+      if (!dayRecapVisible(trip, idx)) return dayRecapEarlyHTML(trip, idx);
       const R = dayRecapData(trip, idx);
       const moods = R.moods.map(m => `<span title="${escapeHtml(m.title)}">${escapeHtml(m.mood)}</span>`).join("");
       const photos = R.photos.slice(0, 4);
@@ -24471,7 +24916,7 @@ function initSupabaseClient() {
       const card = document.getElementById("a2hsCard");
       if (!card) return;
       if (isStandaloneApp()) {
-        if (!st.done) { st.done = true; saveAppState(); showA2hsToast("已經加到主畫面了！"); }
+        if (!st.done) { st.done = true; saveAppState(); showA2hsToast("已經加到主畫面了"); }
         card.classList.remove("show");
         return;
       }
@@ -25131,6 +25576,7 @@ function initSupabaseClient() {
     }
     function u26ReduceMotion() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
     const U26_VM_ROW = 54;
+    const U26_VM_SWITCH_ANIM = false;   // 換軌動畫：暫時關閉（2026-12-11）
     // 每站一列：整條色帶＋每一站都是飽滿的圓點（同一個顏色）；可以轉的線只在右邊用站牌標示
     function u26RailVMap(d, L, role) {
       const li = d.lines.indexOf(L);
@@ -25183,7 +25629,9 @@ function initSupabaseClient() {
       if (ni < 0) { oi = Math.min(oldRows.length - 1, Math.floor(prev.scroll / R)); ni = 0; }
       const oldY = oi * R - prev.scroll;                       // 舊路線圖上，固定點離可視範圍頂端多遠
       sc.scrollTop = Math.max(0, ni * R - oldY);
-      if (u26ReduceMotion() || !list.animate) return;
+      // 2026-12-11 創辦人：換軌動畫效果不如預期（站點出現白線、轉乘站銜接不好），先整個關掉。
+      // 切換路線仍會把兩條線共用的站對齊在原本的位置；要恢復動畫，把 U26_VM_SWITCH_ANIM 改回 true
+      if (!U26_VM_SWITCH_ANIM || u26ReduceMotion() || !list.animate) return;
       const shift = ni * R - oi * R;                           // 舊路線圖要放在新清單裡的哪個高度，固定點才會對齊
       const ghost = oldList.cloneNode(true);
       ghost.classList.add("u26-vm-ghost");
@@ -26151,7 +26599,7 @@ function initSupabaseClient() {
       const pf = detectPlatform();
       let html = "";
       if (isStandaloneApp()) {
-        html = `<div class="a2hs-note">你現在就是從主畫面打開的，已經完成了！</div>`;
+        html = `<div class="a2hs-note">你現在就是從主畫面打開的，已經完成了</div>`;
       } else if (pf.inApp) {
         html = `<div class="a2hs-note" style="margin-bottom:14px;">你現在是在 LINE、IG 這類 App 裡打開的網頁，這裡沒辦法加到主畫面，要先換到手機的瀏覽器。</div>`
           + a2hsStep(1, "點右上角或右下角的「⋯」", A2HS_SVG.inApp)

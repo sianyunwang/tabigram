@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<!-- 瀏覽器安全規則（CSP）：只允許從這些網站載入程式、圖片、連線。新增外部服務時要加進來，否則會被擋。說明見 docs/security/2026-12-hardening.md -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co; connect-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co wss://pjgjxvahhauqluassiuo.supabase.co; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TabigrAm.mise</title>
 <meta name="description" content="TabigrAm.mise：旅行生活選物。">
@@ -187,7 +189,7 @@ async function load() {
   if (!ITEMS.length && CONFIG.show_samples !== false) { ITEMS = SAMPLE; usingSample = true; }
 }
 async function loadPreview(id) {
-  await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"; s.integrity = "sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"; s.crossOrigin = "anonymous"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const { data } = await sb.from("mise_items").select("*").eq("id", id).maybeSingle();
   return data;

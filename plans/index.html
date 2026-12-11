@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<!-- 瀏覽器安全規則（CSP）：只允許從這些網站載入程式、圖片、連線。新增外部服務時要加進來，否則會被擋。說明見 docs/security/2026-12-hardening.md -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co; connect-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co wss://pjgjxvahhauqluassiuo.supabase.co; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TabigrAm 旅行提案</title>
 <meta name="description" content="TabigrAm 旅行提案：創作者整理好的行程，輸入分享碼或掃 QR Code 打開。">
@@ -11,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="card.js"></script>
 <style>
 :root { --paper: #F3EFE6; --card: #FFFFFF; --ink: #191919; --sub: #6E6A63; --line: #E1DBCF; --accent: #FF4F00; --soft: #FFF1E8;
@@ -172,7 +174,7 @@ async function byCode(code) {
   try { const r = await getJSON(`${SUPABASE_URL}/rest/v1/trip_plans?select=${COLS}&status=eq.published&code=eq.${code}`); return r[0] || null; } catch (e) { return null; }
 }
 async function loadPreview(id) {
-  await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"; s.integrity = "sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"; s.crossOrigin = "anonymous"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const { data } = await sb.from("trip_plans").select("*").eq("id", id).maybeSingle();
   return data;

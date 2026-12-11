@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<!-- 瀏覽器安全規則（CSP）：只允許從這些網站載入程式、圖片、連線。新增外部服務時要加進來，否則會被擋。說明見 docs/security/2026-12-hardening.md -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co; connect-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co wss://pjgjxvahhauqluassiuo.supabase.co; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>TabigrAm 後台</title>
@@ -10,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@500;700;800&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="../plans/card.js"></script>
 <style>
 /* 果醬派對管理頁：沿用 App 的 Paper 主題（再生紙灰、國際橘） */
@@ -2121,6 +2123,7 @@ async function renderDash() {
   $("app").innerHTML = `<h1>數據</h1>
     <p class="lead">匿名統計：只有「每天、每種事件幾次」，沒有帳號、裝置代號、IP、位置。事件說明見專案裡的 ANALYTICS.md。</p>
     <div class="fb-tools">${[7, 30, 90].map(n => `<button type="button" class="chip ${dashDays === n ? "on" : ""}" data-days="${n}">最近 ${n} 天</button>`).join("")}<span class="sp" style="flex:1;"></span><button type="button" class="chip" id="dCsv">匯出 CSV</button></div>
+    ${me && me.admin ? `<div id="securityBox"></div>` : ""}
     <div id="usageBox"></div>
     <div class="kpis">
       <div class="kpi"><div class="v">${today.toLocaleString()}</div><div class="l">今天使用的裝置</div><div class="s">${dashDays} 天平均 ${avg.toLocaleString()}</div></div>
@@ -2145,6 +2148,7 @@ async function renderDash() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })); a.download = `tabigram-metrics-${days[0]}-${days[days.length - 1]}.csv`; a.click();
   });
   bindTips();
+  if (me && me.admin) loadSecurity();
   loadUsage();
 }
 // ===== 作品數據：創作者看自己作品的次數（管理員看全部）=====
@@ -2202,6 +2206,58 @@ const PLAN = { name: "免費方案", db: 500 * 1024 ** 2, storage: 1024 ** 3, ma
 const AIRLABS_CAP = 900;
 const BUCKET_LABEL = { "journal-photos": "使用者的旅程照片", stickers: "貼紙", content: "主題、拍立得、Zine、選物、提案" };
 const fmtBytes = b => b >= 1024 ** 3 ? (b / 1024 ** 3).toFixed(2) + " GB" : b >= 1024 ** 2 ? (b / 1024 ** 2).toFixed(1) + " MB" : Math.max(0, Math.round(b / 1024)) + " KB";
+// =====================================================================
+// 安全狀況：只看數字，不顯示任何帳號（sql/admin/admin_security_status.sql）
+// =====================================================================
+const SEC_SEEN_KEY = "tg-admin-seen-admins";
+// 異常門檻（2026-12-09 創辦人同意採用建議值；見 docs/security/2026-12-admin-security-status-plan.md）
+const SEC = { joinWarn: 30, joinBad: 100, lockedWarn: 1, lockedBad: 3, maxUserWarn: 20, flightCap: 60, flightWarn: 45, signupX: 5, signupMin: 10 };
+async function loadSecurity() {
+  const box = $("securityBox"); if (!box) return;
+  const head = `<div class="kicker">安全 · SECURITY</div>`;
+  box.innerHTML = `<section class="card" style="margin-bottom:14px;">${head}<p class="hint" style="margin-top:6px;">讀取安全狀況中…</p></section>`;
+  const { data: u, error } = await T(sb.rpc("admin_security_status"));
+  if (error || !u) {
+    const missing = /admin_security_status|Could not find|does not exist/i.test(error ? error.message : "");
+    box.innerHTML = `<section class="card" style="margin-bottom:14px;">${head}<h2 style="margin-top:4px;">安全狀況</h2><p class="hint">${missing ? "尚未啟用：請先在 Supabase 的 SQL Editor 執行 <b>sql/admin/admin_security_status.sql</b>。" : esc(error ? error.message : "讀不到")}</p></section>`;
+    return;
+  }
+  const n = k => Number(u[k]) || 0;
+  const OK = { t: "正常", c: "#2E7D4F" }, WARN = { t: "注意", c: "#B7791F" }, BAD = { t: "異常", c: "#C0392B" };
+  const tile = (label, lv, value, unit, note) => `<div class="meter"><div class="meter-h"><b>${label}</b><span class="lv" style="color:${lv.c}; border-color:${lv.c};">${lv.t}</span></div>
+      <div class="meter-v">${value}${unit ? `<small> ${unit}</small>` : ""}</div>
+      <div class="meter-s">${note}</div></div>`;
+  // S6 管理員名單：和這台電腦上次看到的比對
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(SEC_SEEN_KEY) || "null"); } catch (e) { seen = null; }
+  const adminsNow = { n: n("admins"), at: u.admin_latest_at || null };
+  if (!seen) { try { localStorage.setItem(SEC_SEEN_KEY, JSON.stringify(adminsNow)); } catch (e) {} seen = adminsNow; }
+  const adminChanged = seen.n !== adminsNow.n || seen.at !== adminsNow.at;
+  const fail24 = n("join_fail_24h"), locked = n("join_locked_users"), maxUser = n("join_fail_max_user_24h");
+  const fUsed = n("flight_used_today"), fCap = n("flight_users_at_cap"), fUsers = n("flight_users_today");
+  const s24 = n("signups_24h"), avg = n("signups_prev7d") / 7;
+  const items = [
+    ["猜分享碼失敗", fail24 > SEC.joinBad ? BAD : fail24 > SEC.joinWarn ? WARN : OK, fail24.toLocaleString(), "次／24 小時", `7 天共 ${n("join_fail_7d").toLocaleString()} 次`],
+    ["被暫停加入的帳號", locked >= SEC.lockedBad ? BAD : locked >= SEC.lockedWarn ? WARN : OK, locked.toLocaleString(), "個", "猜錯太多次（10 分鐘 5 次或一天 20 次）會被暫停加入"],
+    ["單一帳號最多猜錯", maxUser >= SEC.maxUserWarn ? WARN : OK, maxUser.toLocaleString(), "次／24 小時", "只顯示次數，不顯示是誰"],
+    ["航班查詢今天", fUsed >= SEC.flightCap ? BAD : (fUsed >= SEC.flightWarn || fCap >= 1) ? WARN : OK, fUsed.toLocaleString(), `/ ${SEC.flightCap} 次`, `今天 ${fUsers.toLocaleString()} 人查過，${fCap.toLocaleString()} 人用完每人 20 次額度・台灣時間早上 8 點換日・航班功能更新上線後才會有數字`],
+    ["新註冊帳號", (s24 >= SEC.signupMin && s24 > avg * SEC.signupX) ? BAD : OK, s24.toLocaleString(), "個／24 小時", `之前 7 天平均每天 ${avg.toFixed(1)} 個`],
+    ["管理員人數", adminChanged ? BAD : OK, adminsNow.n.toLocaleString(), "人", adminChanged ? `和這台電腦上次看到的不同（上次 ${Number(seen.n).toLocaleString()} 人）。如果是你自己改的，按右下「我知道了」。` : `最近一次新增：${adminsNow.at ? esc(new Date(adminsNow.at).toLocaleDateString("zh-TW")) : "—"}`]
+  ];
+  const bad = items.filter(x => x[1] !== OK).length;
+  const sumLv = items.some(x => x[1] === BAD) ? BAD : bad ? WARN : OK;
+  box.innerHTML = `<section class="card" style="margin-bottom:14px;">
+    <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;"><div>${head}<h2 style="margin-top:4px;">安全狀況</h2></div><span class="sp" style="flex:1;"></span>
+      <span class="lv" style="font-size:12px; font-weight:800; border:1.5px solid ${sumLv.c}; color:${sumLv.c}; border-radius:999px; padding:2px 10px;">${bad ? `有 ${bad} 項要注意` : "全部正常"}</span></div>
+    <div class="meters" style="grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));">${items.map(x => tile(...x)).join("")}</div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+      <p class="hint" style="margin:0; flex:1; min-width:240px;">只顯示數字，不顯示任何帳號、Email 或 IP。猜密碼（登入失敗）的紀錄請到 Supabase 後台左側 Logs → Auth 查看。更新時間 ${esc(new Date(u.generated_at || Date.now()).toLocaleString("zh-TW", { hour12: false }))}</p>
+      ${adminChanged ? `<button type="button" class="btn ghost sm" id="secAck">我知道了</button>` : ""}
+      <button type="button" class="btn ghost sm" id="secReload">重新整理</button>
+    </div>
+  </section>`;
+  const ack = $("secAck"); if (ack) ack.addEventListener("click", () => { try { localStorage.setItem(SEC_SEEN_KEY, JSON.stringify(adminsNow)); } catch (e) {} loadSecurity(); });
+  $("secReload").addEventListener("click", loadSecurity);
+}
 async function loadUsage() {
   const box = $("usageBox"); if (!box) return;
   box.innerHTML = `<section class="card" style="margin-bottom:14px;"><div class="kicker">伺服器 · SERVER</div><p class="hint" style="margin-top:6px;">讀取伺服器用量中…</p></section>`;

@@ -1,9 +1,9 @@
-// TabigrAm 離線使用
+// Tabigram 離線使用
 // - 網頁本身：有網路時一律拿最新版（網路優先），沒網路時用上次存下來的版本
 // - 字型與程式元件（Google Fonts、jsDelivr）：先用存好的，背景再更新
 // - 雲端資料、天氣、地圖座標：不存，直接連線（離線時 App 會先把變更存在裝置上）
 // 改了這個檔案或想強制更新時，把 CACHE 的版本號加 1
-const CACHE = "tabigram-v120";
+const CACHE = "tabigram-v124";
 // 大字型檔（拍立得手寫短註，約 5.5 MB）：放在獨立的快取，換版本不會重新下載
 const FONT_CACHE = "tg-fonts-1";
 const CORE = ["./", "index.html", "privacy.html", "terms.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo-ring.svg", "logo-ring.png", "favicon.svg", "favicon.png", "sample-route-card.jpg", "sample-flight-card.jpg", "sample-stamp-card.jpg", "sample-memory-card.jpg", "sample-recap-card.jpg", "sample-route-card-en.jpg", "sample-flight-card-en.jpg", "sample-stamp-card-en.jpg", "sample-memory-card-en.jpg", "sample-recap-card-en.jpg", "fonts/tg-fill.woff2", "i18n/en.js", "privacy-en.html", "terms-en.html", "airports.json"];
@@ -75,8 +75,10 @@ self.addEventListener("fetch", event => {
   if (ASSET_HOSTS.includes(url.hostname)) {
     event.respondWith(
       caches.open(CACHE).then(async c => {
-        const hit = await c.match(req);
-        const net = fetch(req).then(res => { if (res.ok || res.type === "opaque") c.put(req, res.clone()); return res; }).catch(() => hit);
+        // 加了指紋（SRI）的檔案是用 cors 方式要的：舊快取裡「看不到內容」的版本不能給它，否則會載入失敗
+        const hit0 = await c.match(req);
+        const hit = hit0 && !(hit0.type === "opaque" && req.mode === "cors") ? hit0 : undefined;
+        const net = fetch(req).then(res => { if (res.ok || (res.type === "opaque" && req.mode !== "cors")) c.put(req, res.clone()); return res; }).catch(() => hit);
         return hit || net;
       })
     );

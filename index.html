@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=bd5bdecf"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=f39c4816"><\/script>');
     })();
   </script>
   <script>
@@ -4160,9 +4160,19 @@ body.ui26 #timelineView > .timeline-card.u26-notape::after { display: none; }
 /* 收合：只有時間、標題、副標（進行中另有剩餘時間、「我到了」「＋ 心情」）；展開才出現備註、連結、消費明細、照片、撕線列 */
 /* 2026-12-10 創辦人：備註、網址、心得、照片收合時也要看得到；只有消費明細、記帳列收起來 */
 body.ui26 #timelineView .timeline-card:not(.u26-open):not(.shared-card):not(.timetable-compact) :is(.card-finance-box, .quick-expense-drawer) { display: none !important; }
-body.ui26 #timelineView .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row:not(.u26-has-refl) { display: none; }
+/* 2026-12-11 創辦人：已到達、蓋過的心情章收起時也要看得到；只有沒按的「我到了」、沒蓋的心情章收起時才藏 */
+body.ui26 #timelineView .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row:not(:has(.checkin-chip.done, .checkin-chip.anytime, .mood-chip.stamped, .u26-refl)) { display: none; }
+body.ui26 #timelineView .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row > :is(.checkin-chip:not(.done):not(.anytime), .mood-chip:not(.stamped)) { display: none; }
+/* 不排時間的行程（2026-12）：時間列寫「有空去」；收起時也看得到「我到了」 */
+body.ui26 #timelineView .time-text.u26-anytime { font-weight: 700; color: var(--ui-sub, #5B564F); letter-spacing: .02em; }
+#itemModal .u26-notime { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.04); cursor: pointer; }
+html[data-mode="dark"] #itemModal .u26-notime { background: rgba(255,255,255,.06); }
+#itemModal .u26-notime input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--ui-accent, #FF4F00); }
+#itemModal .u26-notime > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#itemModal .u26-notime b { font-size: 14px; }
+#itemModal .u26-notime small { font-size: 12px; color: var(--ui-sub, #5B564F); font-weight: 400; }
 /* 有心得時收合也顯示這一排，但只留已蓋的心情章、已到達和氣泡 */
-body.ui26 #timelineView .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row.u26-has-refl > :is(.checkin-chip:not(.done), .mood-chip:not(.stamped)) { display: none; }
+body.ui26 #timelineView .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row.u26-has-refl > :is(.checkin-chip:not(.done):not(.anytime), .mood-chip:not(.stamped)) { display: none; }
 body.ui26 #timelineView .card-chip.checkin-chip.now svg { display: none; }
 /* 下緣摺紙（2026-12-10 取代左下掀頁角）：卡片底部像還有一截紙往後摺著；點一下或往下拉就攤開，露出撕線編輯列；再點或往上推收回。
    點擊範圍：卡片底部 30px＋卡片下方 14px＝44px */
@@ -4231,6 +4241,16 @@ body.ui26 #timelineView .u26-ph-front::after { content: ""; position: absolute; 
 body.ui26 #timelineView .u26-ph img { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; }
 body.ui26 #timelineView .u26-ph-n { position: absolute; right: -6px; top: -6px; z-index: 1; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ui-ink, #2A2724); color: #fff; font: 700 10.5px/18px var(--ui-num, sans-serif); font-style: normal; text-align: center; }
 body.ui26 #timelineView .u26-ph:active { transform: rotate(var(--r, 3deg)) scale(.96); }
+/* 2026-12-11：照片放到分享箭頭那一列下方（不和箭頭擠在一起）；可以左右撥動換最上面那張 */
+body.ui26 #timelineView .card-full-body > .u26-ph { margin-top: 14px; touch-action: pan-y; }
+/* 照片不能被拖成「拖曳圖片」（會中斷撥動） */
+body.ui26 #timelineView .u26-ph { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.ui26 #timelineView .u26-ph img { pointer-events: none; -webkit-user-drag: none; }
+body.ui26 #timelineView .u26-ph-front { transition: transform .2s ease-in, opacity .2s ease-in; }
+body.ui26 #timelineView .u26-ph-front.out-l { transform: translateX(-70px) rotate(-14deg); opacity: 0; }
+body.ui26 #timelineView .u26-ph-front.out-r { transform: translateX(70px) rotate(14deg); opacity: 0; }
+body.ui26 #timelineView .u26-ph-pos { position: absolute; left: 50%; bottom: -22px; z-index: 3; transform: translateX(-50%); padding: 1px 7px; border-radius: 9px; background: var(--ui-ink, #2A2724); color: #fff; font: 700 10.5px/16px var(--ui-num, sans-serif); font-style: normal; white-space: nowrap; transition: opacity .3s; }
+body.ui26 #timelineView .u26-ph-pos.off { opacity: 0; }
 /* 時間重疊並排：自己的卡片精簡 */
 body.ui26 .tl-pair > .timeline-card:not(.shared-card) .step-circle { display: none; }
 body.ui26 .tl-pair > .timeline-card:not(.shared-card) .time-text { font-size: 13px; }
@@ -5817,6 +5837,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
           </div>
           <div class="u26-fp-perf" aria-hidden="true"></div>
         </div>
+        <!-- 不排時間（2026-12，P 人模式；只有景點類） -->
+        <label class="u26-notime" id="fNoTimeRow"><input type="checkbox" id="fNoTime" onchange="u26ApplyNoTime()" /><span><b>不排時間</b><small>當天有走到就好，照你拖的順序放</small></span></label>
         <!-- 時間（時區收在「更多選項」，會自動判斷） -->
         <div class="form-row-2 mobile-stack u26-times" style="margin-top:10px;">
           <div class="u26-tblk">
@@ -7535,6 +7557,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
           if (it.startTime != null && it.startTime !== "" && !TIME_RE.test(String(it.startTime))) it.startTime = "09:00";
           if (it.endTime != null && it.endTime !== "" && !TIME_RE.test(String(it.endTime))) it.endTime = "";
           if (it.endDayOffset != null) it.endDayOffset = Math.max(-3, Math.min(3, parseInt(it.endDayOffset, 10) || 0));
+          if (it.noTime != null) { if (it.noTime === true) { it.startTime = ""; it.endTime = ""; it.endDayOffset = 0; } else delete it.noTime; }
           if (it.type != null && !/^[a-z_]{1,20}$/.test(String(it.type))) it.type = "spot";
           if (it.currency != null) it.currency = stripMarkup(it.currency, 8);
           // 交通段的自訂顏色只接受 #RRGGBB（會放進 style 屬性）
@@ -8210,7 +8233,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         dotsHtml += `<div class="solar-thumb-item shared-dot${e.item.status === "done" ? " done-dot" : ""}" style="left:${hhmmToPercent(hm)}%;" title="共享 · ${escapeHtml(e.item.title || "")} (${hm})" onclick="scrollToCardById('sh_${e.item.id}')">${ic("users")}</div>`;
       });
       (sunMode === "shared" ? [] : day.items).forEach((item, idx) => {
-        if (item.status === "cancelled" || isConnectorItem(item)) return;   // 日照條只標景點（交通是細條，不編號）
+        if (item.status === "cancelled" || isConnectorItem(item) || isUntimedItem(item)) return;   // 日照條只標景點；不排時間的不畫（交通是細條，不編號）
         idx = barNums.get(item.id) - 1;
         const pct = hhmmToPercent(item.startTime || "09:00");
         const isDone = item.status === "done";
@@ -9506,6 +9529,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
     function u26CardTap(e) {
       if (!u26On() || isTimetableCompactMode) return;
       if (Date.now() - u26DragEndAt < 450) return;
+      if (Date.now() - u26PhSwipedAt < 450) return;   // 剛撥過照片（滑鼠放開在卡片上），不要展開卡片
       if (e.target.closest("button, a, input, textarea, select, label, img, .emoji-popover, .quick-expense-drawer, .footer-actions-drawer")) return;
       const card = e.target.closest("#timelineView .timeline-card[data-u26id]");
       if (!card || card.classList.contains("shared-card")) return;
@@ -9620,7 +9644,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
             <div style="display:flex; align-items:center; gap:10px; min-width:0;">
               ${isConnectorItem(item) ? `<span class="u26-tt-band" aria-hidden="true"><i style="background:${u26ConnStripe(item)}"></i></span>` : ""}
               <span class="step-circle" style="width:22px;height:22px;font-size:11px;">${nums.get(item.id) || "·"}</span>
-              <span class="time-text" style="font-size:13px;">${item.startTime || "09:00"}</span>
+              <span class="time-text" style="font-size:13px;">${isUntimedItem(item) ? "—" : (item.startTime || "09:00")}</span>
               <span style="font-size:14.5px; font-weight:800; color:${isConnectorItem(item) ? "var(--sub)" : "var(--ink)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(isConnectorItem(item) ? `${item.transitLegs[0].from} → ${item.transitLegs[item.transitLegs.length - 1].to}` : (item.title || "未命名行程"))}</span>
             </div>
           `;
@@ -9629,7 +9653,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         }
 
         let homeTzHtml = "";
-        if (appState.showHomeTz) {
+        if (appState.showHomeTz && !isUntimedItem(item)) {
           const convStart = convertTimeBetweenTz(item.startTime, item.startTz || trip.homeTz, trip.homeTz);
           if (convStart) {
             homeTzHtml = `<span class="home-tz-sub">${convStart}</span>`;
@@ -9683,10 +9707,9 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         // V19：照片貼在卡片右邊、微斜，右下角摺起來；點一下到分享卡編輯頁
         let u26PhHtml = "";
         if (u26) {
-          const ps = (Array.isArray(item.photos) ? item.photos : []).filter(p => p && isSafeImageDataUrl(p.dataUrl));
-          if (ps.length) {
+          if (u26PhList(item).length) {
             const pr = seededRandom("ph|" + item.id), prot = (pr() < .5 ? -1 : 1) * (2 + pr() * 2.5);
-            u26PhHtml = `<button type="button" class="u26-ph" style="--r:${prot.toFixed(1)}deg" onclick="openShareModal('${item.id}', 0)" aria-label="照片">${ps[1] ? `<span class="u26-ph-back"><img src="${safeImgSrc(ps[1].dataUrl)}" alt="" loading="lazy"></span>` : ""}<span class="u26-ph-front"><img src="${safeImgSrc(ps[0].dataUrl)}" alt="" loading="lazy"></span>${ps.length > 1 ? `<i class="u26-ph-n" data-notr>${ps.length}</i>` : ""}</button>`;
+            u26PhHtml = `<button type="button" class="u26-ph" data-ph-item="${item.id}" style="--r:${prot.toFixed(1)}deg" onclick="u26PhOpen(event, '${item.id}')" aria-label="照片，左右撥動可以換一張">${u26PhInner(item)}</button>`;
           }
         }
         let photosHtml = "";
@@ -9713,12 +9736,13 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
           </div>
         ` : "";
 
+        const timeTextHtml = isUntimedItem(item) ? `<span class="time-text u26-anytime">${window.TG_LANG === "en" ? "Anytime" : "有空去"}</span>` : `<span class="time-text">${item.startTime || "09:00"} → ${item.endTime || "10:00"}${item.endDayOffset > 0 ? " (+" + item.endDayOffset + (window.TG_LANG === "en" ? "d)" : "日)") : (item.endDayOffset < 0 ? " (" + item.endDayOffset + (window.TG_LANG === "en" ? "d)" : "日)") : "")}</span>`;
         card.innerHTML = `
           <div class="card-top-bar">
             <div class="card-time-group">
               <span class="step-circle">${nums.get(item.id) || idx + 1}</span>
               ${isNow ? `<span class="now-badge" data-notr>● NOW</span>` : ""}
-              <span class="time-text">${item.startTime || "09:00"} → ${item.endTime || "10:00"}${item.endDayOffset > 0 ? " (+" + item.endDayOffset + (window.TG_LANG === "en" ? "d)" : "日)") : (item.endDayOffset < 0 ? " (" + item.endDayOffset + (window.TG_LANG === "en" ? "d)" : "日)") : "")}</span>
+              ${timeTextHtml}
               ${item.isPrivate ? `<span title="私人行程（只有自己看得到）" aria-label="私人行程" style="display:inline-flex; align-items:center; color:var(--sub); flex:none;">${ic("lock")}</span>` : ""}
               ${homeTzHtml}
             </div>
@@ -10095,9 +10119,12 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       onTypeChange();
       const toMin = s => (/^\d{1,2}:\d{2}$/.test(String(s || "")) ? hhmmToMinutes(s) : NaN);
       const toHHMM = m => `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
-      let s = toMin(a.endTime || a.startTime);
+      // 前後是「不排時間」的行程：往前、往後找有時間的那一個
+      const ta = isUntimedItem(a) ? (day.items.slice(0, day.items.indexOf(a)).reverse().find(x => !isUntimedItem(x)) || {}) : a;
+      const tb = isUntimedItem(b) ? (day.items.slice(day.items.indexOf(b) + 1).find(x => !isUntimedItem(x)) || {}) : b;
+      let s = toMin(ta.endTime || ta.startTime);
       if (!isFinite(s)) s = 9 * 60;
-      let e = toMin(b.startTime);
+      let e = toMin(tb.startTime);
       if (!isFinite(e) || e <= s) e = s + 30;
       const [sh, sm] = toHHMM(s).split(":"), [eh, em] = toHHMM(e).split(":");
       document.getElementById("fStartHour").value = sh;
@@ -10401,13 +10428,16 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
     // 依新順序（id 陣列）重新分配時間格；回傳有沒有變動
     function applyDayOrder(day, orderIds) {
       const byId = new Map(day.items.map(i => [i.id, i]));
+      const beforeIds = day.items.map(i => i.id).join("|");   // 只換了「不排時間」的位置也要存
       const movable = day.items.filter(isDraggableItem);
-      const slots = movable.map(i => hhmmToMinutes(i.startTime || "09:00")).sort((a, b) => a - b);
+      const slots = movable.filter(i => !isUntimedItem(i)).map(i => hhmmToMinutes(i.startTime || "09:00")).sort((a, b) => a - b);
       const newOrder = orderIds.map(id => byId.get(id)).filter(i => i && isDraggableItem(i));
+      applyDayOrder.timesChanged = false;
       if (newOrder.length !== movable.length) return false;
-      let changed = false;
-      newOrder.forEach((item, k) => {
-        const start = slots[k];
+      let changed = false, k = 0;
+      newOrder.forEach(item => {
+        if (isUntimedItem(item)) return;   // 不排時間的行程：只換位置，不幫它排時間
+        const start = slots[k++];
         if (hhmmToMinutes(item.startTime || "09:00") === start && item.startTime) return;
         const dur = itemDurationMin(item), end = start + dur;
         item.startTime = minToHHMM(start);
@@ -10415,11 +10445,13 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         item.endDayOffset = Math.floor(end / 1440);
         changed = true;
       });
-      // 時間一樣的卡片照拖曳後的順序排
+      applyDayOrder.timesChanged = changed;
+      // 先照拖曳後的順序放好（不排時間的行程才知道自己跟在誰後面），再照時間排；時間一樣的照拖曳後的順序
       const rank = new Map(orderIds.map((id, k) => [id, k]));
+      day.items.sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
       { const trip = getActiveTrip(), di = trip && trip.days ? trip.days.indexOf(day) : 0;
         sortItemsByTime(trip, di >= 0 ? di : 0, day.items, (a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)); }
-      return changed || day.items.some((it, k) => it.id !== orderIds[k]);
+      return changed || day.items.map(i => i.id).join("|") !== beforeIds || day.items.some((it, k) => it.id !== orderIds[k]);
     }
     function showUndoToast(text, onUndo, ms = 6000) {
       document.querySelectorAll(".app-toast").forEach(el => el.remove());
@@ -10500,7 +10532,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       if (changed) {
         saveAppState(); debouncedSyncToCloud();
         renderAll();
-        showUndoToast(window.TG_LANG === "en" ? "Times updated" : "已更新時間", () => {
+        showUndoToast(applyDayOrder.timesChanged ? (window.TG_LANG === "en" ? "Times updated" : "已更新時間") : (window.TG_LANG === "en" ? "Order updated" : "已更新順序"), () => {
           getActiveDay().items = JSON.parse(before);
           saveAppState(); debouncedSyncToCloud(); renderAll();
         });
@@ -10761,6 +10793,17 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       u26SyncTypeSeg(t);
       updateTzHint();
       u26OverlapSoon();
+      u26ApplyNoTime();
+    }
+    // 「不排時間」：只有景點類有這個選項；勾了就藏起時間（時區、結束日一起藏）
+    function u26ApplyNoTime() {
+      const t = (document.getElementById("fType") || {}).value;
+      const row = document.getElementById("fNoTimeRow"), cb = document.getElementById("fNoTime");
+      if (!row || !cb) return;
+      row.style.display = t === "spot" ? "" : "none";
+      const off = t === "spot" && cb.checked;
+      const tm = document.querySelector("#itemModal .u26-times"); if (tm) tm.style.display = off ? "none" : "";
+      const hint = document.getElementById("fTzHint"); if (hint) hint.style.display = off ? "none" : "";
     }
 
     // ---------- 2026-12 介面改版（第 4 批）：新增／編輯行程卡片 ----------
@@ -11008,6 +11051,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         document.getElementById("fEndHour").value = eh || "10";
         setMinuteSelect("fEndMin", em || "00");
         document.getElementById("fEndDayOffset").value = item.endDayOffset !== undefined ? item.endDayOffset : 0;
+        document.getElementById("fNoTime").checked = isUntimedItem(item);
         document.getElementById("fIsPrivate").checked = !!item.isPrivate;
         applyCompanionPrivateLock(item);
 
@@ -11069,7 +11113,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         setTzSelectValue(document.getElementById("fStartTz"), inheritedTz);
         setTzSelectValue(document.getElementById("fEndTz"), inheritedTz);
 
-        const defaultStart = prevItem ? String(prevItem.endTime || "10:00") : "09:00";
+        const lastTimed = [...day.items].reverse().find(i => i && !isUntimedItem(i) && i.startTime);   // 前面是「不排時間」的就往前找
+        const defaultStart = lastTimed ? String(lastTimed.endTime || lastTimed.startTime || "10:00") : "09:00";
         const [sh, sm] = defaultStart.split(":");
         const nextHour = String((parseInt(sh, 10) + 1) % 24).padStart(2, "0");
         document.getElementById("fStartHour").value = sh || "09";
@@ -11077,6 +11122,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         document.getElementById("fEndHour").value = nextHour;
         setMinuteSelect("fEndMin", sm || "00");
         document.getElementById("fEndDayOffset").value = "0";
+        document.getElementById("fNoTime").checked = false;
         document.getElementById("fIsPrivate").checked = false;
         applyCompanionPrivateLock(null);
 
@@ -11349,6 +11395,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       const startTime = `${document.getElementById("fStartHour").value}:${document.getElementById("fStartMin").value}`;
       const endTime = `${document.getElementById("fEndHour").value}:${document.getElementById("fEndMin").value}`;
       const endDayOffset = Number(document.getElementById("fEndDayOffset").value) || 0;
+      const noTime = type === "spot" && !!(document.getElementById("fNoTime") || {}).checked;
       let isPrivate = document.getElementById("fIsPrivate").checked;
       const companionMode = isTripCompanionView(getActiveTrip());
       if (companionMode) isPrivate = existingItem ? !!existingItem.isPrivate : true;
@@ -11417,8 +11464,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         roadHighway,
         startTz,
         endTz,
-        startTime,
-        endTime,
+        startTime: noTime ? "" : startTime,
+        endTime: noTime ? "" : endTime,
         currency,
         cost,
         costLabel,
@@ -11431,7 +11478,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         transitLegs,
         photos: formTempPhotos,
         status: existingItem ? (existingItem.status || "normal") : "normal",
-        endDayOffset,
+        endDayOffset: noTime ? 0 : endDayOffset,
+        noTime: noTime || undefined,
         isPrivate,
         createdBy
       });
@@ -11451,6 +11499,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       } else {
         // 加到共享段落（管理員才有這個選項）：存進那趟旅程的同一個日期，並同步那趟
         const addTo = (document.getElementById("fAddTo") || {}).value || "";
+        if (addTo && noTime) { showToast("共享段落的行程要有時間，才排得進每個人的旅程"); return; }
         if (addTo) {
           const tIdx = trip.days.indexOf(targetDay);
           const hit = addToTargets(trip, tIdx).find(({ lt }) => lt.id === addTo);
@@ -14389,7 +14438,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       ctx.fillStyle = innerSwatch.text;
       fitFillText(ctx, String(leg.line || "高速船"), L, stubY + 48, c2 - L - 24, "900", 30, 20, "'Noto Sans TC', sans-serif");
       ctx.font = "800 30px 'JetBrains Mono', monospace";
-      ctx.fillText(item.startTime || "09:00", c2, stubY + 48);
+      ctx.fillText(isUntimedItem(item) ? "ANYTIME" : (item.startTime || "09:00"), c2, stubY + 48);
       fitFillText(ctx, String(leg.trainNo || "自由席"), c3, stubY + 48, R - c3, "800", 28, 18, "'Noto Sans TC', sans-serif");
 
       drawBarcodeStrip(ctx, cardX + 64, cardY + cardH - 135, cardW - 128, 70, innerSwatch.text);
@@ -14570,7 +14619,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       ctx.font = "800 28px 'JetBrains Mono', monospace";
       const fnos = String(item.flightNo || "BR198").split(/\s*[\/／,，]\s*/).filter(Boolean);
       ctx.fillText(fnos.length > 1 ? `${fnos[0].slice(0, 7)} +${fnos.length - 1}` : fnos[0].slice(0, 9), cardX + 58, gridY + 42);
-      ctx.fillText(`${item.startTime || "09:00"} → ${item.endTime || "13:00"}`, cardX + 330, gridY + 42);
+      ctx.fillText(isUntimedItem(item) ? "ANYTIME" : `${item.startTime || "09:00"} → ${item.endTime || "13:00"}`, cardX + 330, gridY + 42);
       ctx.fillText((item.gateSeat || "GATE TBD").slice(0, 11), cardX + 660, gridY + 42);
 
       drawBarcodeStrip(ctx, cardX + 58, cardY + cardH - 115, cardW - 116, 64, innerSwatch.text);
@@ -14915,11 +14964,12 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       ctx.font = "800 27px 'JetBrains Mono', monospace";
       ctx.fillStyle = accentColor;
       const crossDayInfo = item.endDayOffset ? ` (+${item.endDayOffset}日)` : "";
-      ctx.fillText(`${item.startTime} → ${item.endTime}${crossDayInfo}`, mainX + 54, ticketY + timeYOffset);
+      const anyEn = window.TG_LANG === "en";
+      ctx.fillText(isUntimedItem(item) ? (anyEn ? "Anytime" : "有空去") : `${item.startTime} → ${item.endTime}${crossDayInfo}`, mainX + 54, ticketY + timeYOffset);
 
       // Red Stamp - Use actual logged time if done
-      const stampTime = item.status === 'done' ? getCurrentTimeHHMMInTz(item.startTz) : item.startTime;
-      const stampStatus = item.status === 'done' ? 'COMPLETED' : 'SCHEDULED';
+      const stampTime = item.status === 'done' ? getCurrentTimeHHMMInTz(item.startTz) : (isUntimedItem(item) ? "" : item.startTime);
+      const stampStatus = item.status === 'done' ? 'COMPLETED' : (isUntimedItem(item) ? 'ANYTIME' : 'SCHEDULED');
       
       ctx.save();
       ctx.translate(mainX + mainW - 200, ticketY + 235);
@@ -14933,7 +14983,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       ctx.textAlign = "center";
       ctx.fillText("Tabigram Verified ✓", 0, -8);
       ctx.font = "700 19px 'JetBrains Mono', monospace";
-      ctx.fillText(`${stampTime} ${stampStatus}`, 0, 26);
+      ctx.fillText(`${stampTime} ${stampStatus}`.trim(), 0, 26);
       ctx.restore();
 
       ctx.restore(); // 結束安全區縮放（貼圖維持畫布座標）
@@ -18302,7 +18352,9 @@ function initSupabaseClient() {
           const crossDay = item.endDayOffset > 0 ? ` (+${item.endDayOffset}日)` : "";
           const tzInfo = item.startTz ? ` [${item.startTz}]` : "";
           const sub = formatItemSubtitle(item);
-          lines.push(`${idx + 1}. **${item.startTime || "09:00"} → ${item.endTime || "10:00"}${crossDay}**${tzInfo} **${item.title}**${statusTag}`);
+          lines.push(isUntimedItem(item)
+            ? `${idx + 1}. **（未排時間，照這個順序）**${tzInfo} **${item.title}**${statusTag}`
+            : `${idx + 1}. **${item.startTime || "09:00"} → ${item.endTime || "10:00"}${crossDay}**${tzInfo} **${item.title}**${statusTag}`);
           if (sub) lines.push(`   - 路線／地點：${sub}`);
           if (item.type === "transit" && Array.isArray(item.transitLegs) && item.transitLegs.length > 0) {
             item.transitLegs.forEach((leg, lIdx) => {
@@ -18548,7 +18600,7 @@ function initSupabaseClient() {
       `).join("") + `
         <div class="csv-guide-note">
           <b>轉乘</b>：接在上一段「交通」後面，變成同一張卡片的下一段路線；需要出站再轉乘就填「出站轉乘」。<br>
-          <b>天數、時區</b>空白時會沿用上一列；<b>開始時間</b>空白時接在上一個行程之後。<br>
+          <b>天數、時區</b>空白時會沿用上一列；<b>開始時間</b>空白時接在上一個行程之後；景點的開始、結束時間都空白，就是「不排時間」，照檔案裡的順序放。<br>
           不用的欄位可以留空或整欄刪掉，欄位順序也可以調整。
         </div>`;
       box.dataset.ready = "1";
@@ -18930,9 +18982,11 @@ function initSupabaseClient() {
 
         // ---- 時間 ----
         const startRaw = get(cols, "start");
+        // 景點的開始、結束都空白＝不排時間（2026-12，照檔案裡的順序放）
+        const csvNoTime = type === "spot" && !startRaw && !get(cols, "end");
         let startTime = parseCsvTime(startRaw);
         const startBad = startTime === undefined;
-        if (!startTime) {
+        if (!startTime && !csvNoTime) {
           const prev = lastItemByDay[day];
           if (prev) {
             startTime = prev.endTime;
@@ -18947,7 +19001,8 @@ function initSupabaseClient() {
         let nextDay = parseCsvNextDay(get(cols, "nextDay"));
         if (nextDay === undefined) { warn(rowNo, `隔天結束「${get(cols, "nextDay")}」看不懂，當作同一天`); nextDay = 0; }
         if (endTime === undefined) { warn(rowNo, `結束時間「${endRaw}」看不懂，預設 1 小時`); endTime = null; }
-        if (!endTime) {
+        if (csvNoTime) { startTime = ""; endTime = ""; nextDay = 0; }
+        else if (!endTime) {
           const auto = csvAddMinutes(startTime, 60);
           endTime = auto.time;
           if (auto.wrapped && !nextDay) nextDay = 1;
@@ -19019,6 +19074,7 @@ function initSupabaseClient() {
           endTz,
           startTime,
           endTime,
+          noTime: csvNoTime || undefined,
           currency,
           cost: costParsed.amount || 0,
           costLabel: (get(cols, "costLabel") || "").slice(0, 30),
@@ -19035,7 +19091,7 @@ function initSupabaseClient() {
           createdBy: opts.userId || undefined
         };
         entries.push({ day, item, rowNo, replaceId });
-        lastItemByDay[day] = item;
+        if (!csvNoTime) lastItemByDay[day] = item;   // 下一列沒寫時間時，接在最後一個「有時間」的行程後面
         if (type === "transit") lastTransitByDay[day] = item;
         else delete lastTransitByDay[day];
       }
@@ -19121,7 +19177,9 @@ function initSupabaseClient() {
       let shown = 0;
       const dayHtml = Object.keys(days).map(Number).sort((a, b) => a - b).map(d => {
         const meta = result.dayMeta[d] || {};
-        const items = days[d].slice().sort((a, b) => hhmmToMinutes(a.startTime) - hhmmToMinutes(b.startTime));
+        let lastK = -1;   // 不排時間的跟著前一列
+        const kOf = new Map(days[d].map(it => { if (!isUntimedItem(it)) lastK = hhmmToMinutes(it.startTime); return [it, lastK]; }));
+        const items = days[d].slice().sort((a, b) => kOf.get(a) - kOf.get(b));
         const rowsHtml = items.map(it => {
           if (shown++ >= 120) return "";
           let detail = "";
@@ -19131,7 +19189,7 @@ function initSupabaseClient() {
           else detail = it.subtitle;
           const money = it.cost ? `${it.currency} ${Number(it.cost).toLocaleString()}` : "";
           return `<div class="csv-prev-item">
-            <span class="csv-prev-time">${it.startTime}–${it.endTime}${it.endDayOffset > 0 ? "+1" : ""}</span>
+            <span class="csv-prev-time">${isUntimedItem(it) ? "有空去" : `${it.startTime}–${it.endTime}${it.endDayOffset > 0 ? "+1" : ""}`}</span>
             <span>${CSV_TYPE_ICON[it.type]}</span>
             <span class="csv-prev-title">${escapeHtml(it.title)}${it.isPrivate ? " " + ic("lock") : ""}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>
             <span class="csv-prev-money">${escapeHtml(money)}</span>
@@ -19322,7 +19380,10 @@ function initSupabaseClient() {
 
     // ---------- 跨時區（2026-12）：一律用「絕對時間」比較，不再拿不同時區的鐘面數字直接比 ----------
     // 一個行程的開始、結束（毫秒）。開始依 startTz、結束依 endTz，日期＝那一天＋endDayOffset
+    // 不排時間的行程（2026-12，P 人模式）：只有景點類可以；照拖曳順序放、不算「進行中」，按「我到了」就算結束
+    function isUntimedItem(it) { return !!(it && it.noTime === true && it.type !== "flight" && it.type !== "transit" && it.type !== "roadtrip"); }
     function itemAbsSpan(trip, dayIdx, it) {
+      if (isUntimedItem(it)) return { start: NaN, end: NaN };
       const home = (trip && trip.homeTz) || "Asia/Taipei";
       const sTz = it.startTz || home, eTz = it.endTz || sTz;
       const start = zonedTimeToEpoch(trip && trip.startDate, dayIdx || 0, it.startTime || "09:00", sTz);
@@ -19353,11 +19414,14 @@ function initSupabaseClient() {
       const ds = (trip && tripDayDateStr(trip, dayIdx || 0)) || cdLocalDateStr();
       let tz = ((items || []).find(i => i && i.startTz) || {}).startTz || (trip && trip.homeTz) || "Asia/Taipei";
       const keys = new Map();
+      let last = -1e12;   // 不排時間的行程：跟著前一個有時間的行程（拖到哪就停在哪）
       (items || []).forEach(it => {
         if (!it) return;
+        if (isUntimedItem(it)) { keys.set(it, last); return; }
         if (it.startTz) tz = it.startTz;
         const t = zonedTimeToEpoch(ds, 0, it.startTime || "09:00", tz);
-        keys.set(it, isFinite(t) ? t / 60000 : hhmmToMinutes(it.startTime));
+        const k = isFinite(t) ? t / 60000 : hhmmToMinutes(it.startTime);
+        keys.set(it, k); last = k;
         if (it.type === "flight" && it.endTz) tz = it.endTz;
       });
       return keys;
@@ -19390,7 +19454,7 @@ function initSupabaseClient() {
       const list = [];
       const fallbackTz = trip.homeTz || "Asia/Taipei";
       (trip.days || []).forEach((day, dIdx) => (day.items || []).forEach(it => {
-        if (!it || it.status === "cancelled") return;
+        if (!it || it.status === "cancelled" || isUntimedItem(it)) return;   // 不排時間的不算「進行中／下一個」
         const sTz = it.startTz || fallbackTz;
         const eTz = it.endTz || sTz;
         const start = zonedTimeToEpoch(trip.startDate, dIdx, it.startTime || "09:00", sTz);
@@ -22398,7 +22462,7 @@ function initSupabaseClient() {
     }
     function minsToHHMM(m) { m = Math.max(0, Math.min(23 * 60 + 59, Math.round(m))); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
     // 排進某一天：接在那天最後一個行程後面（至少 10:00），每個地方 1.5 小時，中間留 30 分鐘移動
-    function wishToItems(trip, di, wishes) {
+    function wishToItems(trip, di, wishes, untimed) {
       const day = trip.days[di]; if (!day) return;
       const its = day.items || [];
       let t = Math.max(10 * 60, ...its.map(it => hhmmToMinutes(it.endTime || it.startTime || "00:00") + (Number(it.endDayOffset) || 0) * 1440).filter(x => x < 1440).map(x => x + 30));
@@ -22416,7 +22480,8 @@ function initSupabaseClient() {
         its.push({ id: "item_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: "spot", title: w.title, subtitle: "", mood: "", startTz: wtz, endTz: wtz, autoTz: true,
           startTime: minsToHHMM(start), endTime: minsToHHMM(end), currency: "", cost: "", costLabel: "", extraExpenses: [], note: w.note || "", url: "", urlLabel: "",
           mapUrl: w.mapUrl || (isFinite(w.lat) ? `https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.title)}`),
-          photos: [], status: "normal", endDayOffset: 0, isPrivate: false, createdBy: currentCloudUser ? currentCloudUser.id : "" });
+          photos: [], status: "normal", endDayOffset: 0, isPrivate: false, createdBy: currentCloudUser ? currentCloudUser.id : "",
+          ...(untimed ? { noTime: true, startTime: "", endTime: "" } : {}) });   // 手動排進某天：先不排時間（2026-12），想排再點卡片補
         t = end + 30;
       });
       day.items = sortItemsByTime(trip, di, its);
@@ -22426,7 +22491,7 @@ function initSupabaseClient() {
     function wishToDay(id, di) {
       const trip = getActiveTrip(), w = (trip.wishlist || []).find(x => x.id === id);
       if (!w || !trip.days[di]) return;
-      wishToItems(trip, di, [w]);
+      wishToItems(trip, di, [w], true);
       saveAppState(); debouncedSyncToCloud(); renderAll(); renderWishlist();
       showToast(`「${w.title}」排進${dayLabel(trip, di)}`);
       track("wish_place", "manual");
@@ -23503,6 +23568,71 @@ function initSupabaseClient() {
     }
     // 卡片內容下方的一排小按鈕：「我到了」（只在行程當天）＋心情
     const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s6.8-5.9 6.8-11.6a6.8 6.8 0 1 0-13.6 0c0 5.7 6.8 11.6 6.8 11.6z"/><circle cx="12" cy="9.9" r="2.5"/></svg>';
+    // ---------- 行程卡照片疊放：左右撥動換最上面那張（2026-12-11）----------
+    // 撥到哪一張只記在這台裝置（localStorage），不進旅程資料、不同步
+    const U26_PH_KEY = "TABIGRAM_PH_FRONT_V1";
+    function u26PhList(item) {
+      return (Array.isArray(item.photos) ? item.photos : []).map((p, i) => ({ p, i })).filter(x => x.p && isSafeImageDataUrl(x.p.dataUrl));
+    }
+    function u26PhFront(item, n) {
+      let m = {}; try { m = JSON.parse(localStorage.getItem(U26_PH_KEY) || "{}") || {}; } catch (e) {}
+      const f = Number(m[item.id]) || 0;
+      return n ? ((f % n) + n) % n : 0;
+    }
+    function u26PhSetFront(item, f) {
+      let m = {}; try { m = JSON.parse(localStorage.getItem(U26_PH_KEY) || "{}") || {}; } catch (e) {}
+      if (f) m[item.id] = f; else delete m[item.id];
+      try { localStorage.setItem(U26_PH_KEY, JSON.stringify(m)); } catch (e) {}
+    }
+    function u26PhInner(item) {
+      const ps = u26PhList(item), n = ps.length, f = u26PhFront(item, n);
+      const front = ps[f], back = n > 1 ? ps[(f + 1) % n] : null;
+      return `${back ? `<span class="u26-ph-back"><img src="${safeImgSrc(back.p.dataUrl)}" alt="" loading="lazy" draggable="false"></span>` : ""}<span class="u26-ph-front"><img src="${safeImgSrc(front.p.dataUrl)}" alt="" loading="lazy" draggable="false"></span>${n > 1 ? `<i class="u26-ph-n" data-notr>${n}</i>` : ""}`;
+    }
+    let u26PhSwipedAt = 0;
+    function u26PhOpen(e, itemId) {
+      if (Date.now() - u26PhSwipedAt < 450) { e.preventDefault(); return; }   // 剛撥過，不要當成點一下
+      const item = findActiveDayItem(itemId);
+      if (!item) return;
+      const ps = u26PhList(item);
+      openShareModal(itemId, ps.length ? ps[u26PhFront(item, ps.length)].i : 0);
+    }
+    function u26PhCycle(btn, dir) {
+      const item = findActiveDayItem(btn.dataset.phItem);
+      if (!item) return;
+      const n = u26PhList(item).length;
+      if (n < 2) return;
+      const next = u26PhFront(item, n) + (dir < 0 ? 1 : -1);
+      const done = () => {
+        u26PhSetFront(item, ((next % n) + n) % n);
+        btn.innerHTML = u26PhInner(item);
+        const pill = document.createElement("i");
+        pill.className = "u26-ph-pos"; pill.setAttribute("data-notr", "");
+        pill.textContent = `${u26PhFront(item, n) + 1}/${n}`;
+        btn.appendChild(pill);
+        setTimeout(() => pill.classList.add("off"), 900);
+        setTimeout(() => pill.remove(), 1300);
+      };
+      const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const fr = btn.querySelector(".u26-ph-front");
+      if (calm || !fr) { done(); return; }
+      fr.classList.add(dir < 0 ? "out-l" : "out-r");
+      setTimeout(done, 200);
+    }
+    (function wireU26PhSwipe() {
+      let s = null;
+      document.addEventListener("pointerdown", e => {
+        const b = e.target.closest && e.target.closest(".u26-ph[data-ph-item]");
+        s = b ? { b, x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+      }, true);
+      document.addEventListener("pointerup", e => {
+        if (!s || e.pointerId !== s.id) return;
+        const dx = e.clientX - s.x, dy = e.clientY - s.y, b = s.b;
+        s = null;
+        if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.2) { u26PhSwipedAt = Date.now(); u26PhCycle(b, dx); }
+      }, true);
+      document.addEventListener("pointercancel", () => { s = null; }, true);
+    })();
     function cardChipsHtml(item, isNow, isCancel, popoverHtml, reflHtml) {
       let checkin = "";
       // 「已到達」＝完成（2026-12 起沒有獨立的「完成」鈕）；有沒有記位置都算
@@ -23514,7 +23644,7 @@ function initSupabaseClient() {
         if (ts && isFinite(ts)) { try { hm = " " + new Date(ts).toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { const t = new Date(ts); hm = ` ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`; } }
         checkin = `<button type="button" class="card-chip checkin-chip done" onclick="checkInItem('${item.id}')" title="${item.checkin ? "已記下位置，會畫在足跡地圖上；點一下可以取消" : "點一下可以取消「已到達」"}">${PIN_SVG}<span>已到達${hm}</span></button>`;
       } else if (!isCancel && isActiveDayToday()) {
-        checkin = `<button type="button" class="card-chip checkin-chip${isNow ? " now" : ""}" onclick="checkInItem('${item.id}')" title="記下現在的位置，旅程結束後畫成足跡地圖">${PIN_SVG}<span>我到了</span>${isNow ? `<small>記下足跡</small>` : ""}</button>`;
+        checkin = `<button type="button" class="card-chip checkin-chip${isNow ? " now" : ""}${isUntimedItem(item) ? " anytime" : ""}" onclick="checkInItem('${item.id}')" title="記下現在的位置，旅程結束後畫成足跡地圖">${PIN_SVG}<span>我到了</span>${isNow ? `<small>記下足跡</small>` : ""}</button>`;
       }
       // 心情章：出發後才出現（排行程時不會誤按）；已經蓋過的照樣顯示，可以改
       const mood = !tripHasStarted(getActiveTrip()) && !item.mood ? "" : `<button type="button" class="card-chip mood-chip${item.mood ? " stamped" : ""}" onclick="toggleEmojiPopover(event, '${item.id}')" title="幫這個行程蓋一個心情章" aria-label="心情">${item.mood ? `<span class="mood-emoji">${escapeHtml(item.mood)}</span>` : `<span class="mood-plus" aria-hidden="true">＋</span><span>心情</span>`}</button>`;
@@ -23538,6 +23668,7 @@ function initSupabaseClient() {
       if (!ds || ds > today) return false;
       if (ds < today) return true;
       if (spots.length && spots.every(i => i.status === "done")) return true;
+      if (spots.some(i => isUntimedItem(i) && i.status !== "done")) return false;   // 還有「有空去」沒走到：今天還沒結束
       if (items.some(i => (i.endDayOffset || 0) > 0)) return false;
       // 絕對時間（2026-12）：當天最後一個行程真正結束之後，跨時區也算得對
       const lastEnd = Math.max(...all.map(x => x.sh ? x.sh.end : itemAbsSpan(trip, idx, x.item).end).filter(isFinite));

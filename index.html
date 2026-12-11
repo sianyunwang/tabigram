@@ -14995,13 +14995,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
 
       ctx.restore(); // 結束安全區縮放（貼圖維持畫布座標）
 
-      // 主題的裝飾層：在卡片之上、使用者貼的貼圖之下
-      if (theme && theme.overlay) drawImageCover(ctx, theme.overlay, 0, 0, W, H);
-
-      // 5. Render All Free Multi-Polaroid & Emoji Stickers on Top
-      drawAllStoryStickers(ctx);
-
-      // 6. Low-Profile Corner Watermark in Dela Gothic One at Bottom-Right
+      // 4b. 底部的日期與網址：畫在最底層（主題裝飾、使用者貼的照片和貼圖都蓋在它上面，2026-12-11 修正浮在照片上）
       ctx.save();
       ctx.translate(storyLay.tx, storyLay.ty);
       ctx.scale(storyLay.s, storyLay.s);
@@ -15012,15 +15006,20 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       { let di = (trip.days || []).findIndex(d => (d.items || []).some(x => x === item || (item && x.id === item.id)));
         if (di < 0) di = appState.activeDayIndex || 0;
         ctx.fillText(tripDayDateStr(trip, di) || `${trip.startDate || ""}`, mainX, SZ.fy); }
+      // 2026-12-11 創辦人：右下角只留網址（拿掉 Tabigram 字標）
       ctx.textAlign = "right";
-      ctx.font = "400 25px 'Dela Gothic One', 'TabigrAm Fill', sans-serif";
-      ctx.fillText("Tabigram", mainX + mainW, SZ.fy);
-      { const bw = ctx.measureText("Tabigram").width;
-        ctx.font = "700 22px 'JetBrains Mono', monospace";
-        ctx.fillText(TG_SITE, mainX + mainW - bw - 18, SZ.fy); }
+      ctx.font = "700 22px 'JetBrains Mono', monospace";
+      ctx.fillText(TG_SITE, mainX + mainW, SZ.fy);
       ctx.textAlign = "left";
       ctx.globalAlpha = 1;
       ctx.restore();
+
+      // 主題的裝飾層：在卡片之上、使用者貼的貼圖之下
+      if (theme && theme.overlay) drawImageCover(ctx, theme.overlay, 0, 0, W, H);
+
+      // 5. Render All Free Multi-Polaroid & Emoji Stickers on Top
+      drawAllStoryStickers(ctx);
+
       const vctx = vis.getContext("2d");
       vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.globalAlpha = 1;
       vctx.drawImage(canvas, 0, 0);
@@ -17726,13 +17725,8 @@ function initSupabaseClient() {
         }
         g.globalAlpha = 1;
       });
-      // 底部：LOGO ＋ 字（ui26：只留右下角的網址）
+      // 底部：只留右下角的網址（2026-12-11 舊主題也拿掉 LOGO 與字標）
       if (u) { drawSiteUrl(g, W - 70, H - 70, SUB); return c; }
-      try {
-        const logo = await loadImage(await tintedLogoUrl(INK));
-        if (logo) g.drawImage(logo, X + 64, Y + CH - 130, 76, 76);
-      } catch (e) {}
-      g.fillStyle = INK; g.font = "900 40px 'Noto Sans TC', sans-serif"; g.fillText("Tabigram", X + 160, Y + CH - 80);
       drawSiteUrl(g, X + CW - 64, Y + CH - 80, "#6E6A63");
       return c;
     }
@@ -19841,9 +19835,9 @@ function initSupabaseClient() {
       ctx.textBaseline = "alphabetic";
       ctx.textAlign = "left";
       // 限動安全區：上方約 270px 會被頭像與帳號名稱蓋住、下方約 300px 會被回覆列蓋住
-      ctx.fillText("Tabigram", 84, 330);
-      ctx.font = "700 24px 'JetBrains Mono', monospace";
-      ctx.fillText(TG_SITE, 84, 368);
+      // 2026-12-11 創辦人：只留網址（拿掉 Tabigram 字標），和右邊的日期同一行
+      ctx.font = "700 28px 'JetBrains Mono', monospace";
+      ctx.fillText(TG_SITE, 84, 330);
       ctx.font = "700 34px 'JetBrains Mono', monospace";
       ctx.textAlign = "right";
       ctx.fillText(cdLocalDateStr().replace(/-/g, "."), W - 84, 330);
@@ -20710,9 +20704,9 @@ function initSupabaseClient() {
       ctx.globalAlpha = 0.75;
       ctx.font = "700 34px 'JetBrains Mono', monospace";
       ctx.textAlign = "left";
-      ctx.fillText("Tabigram", 84, 330);
-      ctx.font = "700 24px 'JetBrains Mono', monospace";
-      ctx.fillText(TG_SITE, 84, 368);
+      // 2026-12-11 創辦人：只留網址（拿掉 Tabigram 字標），和右邊的日期同一行
+      ctx.font = "700 28px 'JetBrains Mono', monospace";
+      ctx.fillText(TG_SITE, 84, 330);
       ctx.font = "700 34px 'JetBrains Mono', monospace";
       ctx.textAlign = "right";
       ctx.fillText(formatMemoryRange(trip), W - 84, 330);
@@ -23585,7 +23579,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v131";
+    const APP_VERSION = "v133";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -24008,11 +24002,7 @@ function initSupabaseClient() {
       }
       // 地圖版型：底部也放數字
       if (dayRecapShareTpl === "map") drawStats(footY - 150, 130);
-      try {
-        const logo = await loadImage(await tintedLogoUrl(INK));
-        if (logo) g.drawImage(logo, L, Y + CH - 130, 76, 76);
-      } catch (e) {}
-      g.fillStyle = INK; g.font = `900 40px ${SANS}`; g.fillText("Tabigram", L + 96, Y + CH - 80);
+      // 2026-12-11 創辦人：分享卡只留網址（拿掉 LOGO 與 Tabigram 字標）
       drawSiteUrl(g, X + CW - 64, Y + CH - 80, SUB);
       return c;
     }

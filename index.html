@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=f39c4816"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=47144021"><\/script>');
     })();
   </script>
   <script>
@@ -23599,7 +23599,14 @@ function initSupabaseClient() {
       const [y, m, d] = trip.startDate.split("-").map(Number);
       return cdLocalDateStr(new Date(y, m - 1, d + (appState.activeDayIndex || 0))) === cdLocalDateStr();
     }
-    // 卡片內容下方的一排小按鈕：「我到了」（只在行程當天）＋心情
+    // 打開的這一天已經過去（補登「已到達」用，2026-12-11）
+    function isActiveDayPast() {
+      const trip = getActiveTrip();
+      if (!trip || !trip.startDate) return false;
+      const ds = tripDayDateStr(trip, appState.activeDayIndex || 0);
+      return !!ds && ds < cdLocalDateStr();
+    }
+    // 卡片內容下方的一排小按鈕：「我到了」（行程當天）／「補登到達」（已經過去的日子）＋心情
     const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s6.8-5.9 6.8-11.6a6.8 6.8 0 1 0-13.6 0c0 5.7 6.8 11.6 6.8 11.6z"/><circle cx="12" cy="9.9" r="2.5"/></svg>';
     // ---------- 行程卡照片疊放：左右撥動換最上面那張（2026-12-11）----------
     // 撥到哪一張只記在這台裝置（localStorage），不進旅程資料、不同步
@@ -23676,6 +23683,8 @@ function initSupabaseClient() {
         let hm = "";
         if (ts && isFinite(ts)) { try { hm = " " + new Date(ts).toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { const t = new Date(ts); hm = ` ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`; } }
         checkin = `<button type="button" class="card-chip checkin-chip done" onclick="checkInItem('${item.id}')" title="${item.checkin ? "已記下位置，會畫在足跡地圖上；點一下可以取消" : "點一下可以取消「已到達」"}">${PIN_SVG}<span>已到達${hm}</span></button>`;
+      } else if (!isCancel && isActiveDayPast()) {
+        checkin = `<button type="button" class="card-chip checkin-chip" onclick="checkInItem('${item.id}')" title="忘了按「我到了」：補登，到達時間用原本排的開始時間">${PIN_SVG}<span>補登到達</span></button>`;
       } else if (!isCancel && isActiveDayToday()) {
         checkin = `<button type="button" class="card-chip checkin-chip${isNow ? " now" : ""}${isUntimedItem(item) ? " anytime" : ""}" onclick="checkInItem('${item.id}')" title="記下現在的位置，旅程結束後畫成足跡地圖">${PIN_SVG}<span>我到了</span>${isNow ? `<small>記下足跡</small>` : ""}</button>`;
       }
@@ -24082,6 +24091,11 @@ function initSupabaseClient() {
         saveAppState(); debouncedSyncToCloud(); renderAll();
         return;
       }
+      if (isActiveDayPast()) {   // 補登：不記現在的位置（人已經不在那裡），到達時間用原本排的開始時間
+        const sp = itemAbsSpan(getActiveTrip(), appState.activeDayIndex || 0, item);
+        markArrived(itemId, isFinite(sp.start) ? sp.start : null);
+        return;
+      }
       if (appState.checkinAuto) { recordCheckin(itemId); return; }
       pendingCheckinItemId = itemId;
       document.getElementById("checkinSheetTitle").textContent = `到了「${item.title || "這裡"}」，記下位置？`;
@@ -24100,10 +24114,14 @@ function initSupabaseClient() {
       }
     }
     // 按「我到了」＝這個行程完成（不管有沒有記到位置）
-    function markArrived(itemId) {
+    function markArrived(itemId, at) {
       const item = findActiveDayItem(itemId);
       if (!item) return;
-      if (item.status !== "done") { item.status = "done"; item.doneAt = Date.now(); lastStampedCardId = itemId; }
+      if (item.status !== "done") {
+        item.status = "done"; lastStampedCardId = itemId;
+        if (at === null) delete item.doneAt;   // 補登沒排時間的行程：不寫到達時間
+        else item.doneAt = at || Date.now();
+      }
       saveAppState(); debouncedSyncToCloud(); renderAll();
     }
     function recordCheckin(itemId) {

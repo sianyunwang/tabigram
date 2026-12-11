@@ -4714,7 +4714,9 @@ body.ui26 .u26-ms.stamp { transform: rotate(-1deg); }
 body.ui26 .u26-ms.tape { transform: rotate(.8deg); }
 body.ui26 .u26-ms b { display: block; margin-top: 6px; font-size: 13px; }
 body.ui26 .u26-ms small { font-size: 11px; color: var(--ui-sub, #5B564F); }
-body.ui26 .u26-ms-stamp { width: 42px; height: 42px; margin: 6px 0; border-radius: 50%; border: 2.5px solid var(--ui-peach-ink, #A33300); color: var(--ui-peach-ink, #A33300); font: 700 10px/1 var(--ui-num, sans-serif); transform: rotate(-12deg); }
+body.ui26 .u26-ms-stamp { display: grid; place-items: center; box-sizing: border-box; flex: none; width: 42px; height: 42px; margin: 6px 0; border-radius: 50%; border: 2.5px solid var(--ui-peach-ink, #A33300); color: var(--ui-peach-ink, #A33300); font: 700 11px/1 var(--ui-num, sans-serif); letter-spacing: .02em; text-align: center; transform: rotate(-12deg); }   /* 2026-12-10：機場代碼置中（原本沒置中，代碼跑到圓圈左上角） */
+body.ui26 .u26-ms-ap { display: flex; align-items: center; justify-content: center; width: 84px; height: 54px; }
+body.ui26 .u26-ms-ap .ap-stamp { width: 78px; }
 body.ui26 .u26-ms-stamp svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 body.ui26 .u26-ms-tape { position: relative; display: block; width: 84px; height: 54px; padding: 5px; border-radius: 5px; background: var(--ui-charcoal, #6B6661); }
 body.ui26 .u26-ms-tape > span { display: block; padding: 2px 5px; border-radius: 3px; background: #FFE2CF; color: #A33300; font: 400 9px/1.2 'Dela Gothic One', var(--sans); }
@@ -4731,7 +4733,10 @@ body.ui26 .u26-mc-tape { position: absolute; top: -7px; width: 52px; height: 15p
 body.ui26 .u26-mc-date { display: block; font: 400 11px var(--ui-num, sans-serif); color: var(--ui-sub, #5B564F); }
 body.ui26 .u26-mc-title { display: block; padding-right: 64px; font-size: 16px; font-weight: 700; line-height: 1.35; }
 body.ui26 .u26-mc-stats { display: block; padding-right: 64px; font-size: 11.5px; color: var(--ui-sub, #5B564F); font-family: var(--ui-num, sans-serif); }
-body.ui26 .u26-mc-stamp { position: absolute; right: 12px; top: 10px; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--ui-accent, #FF4F00) 55%, #fff); color: var(--ui-peach-ink, #A33300); font: 700 8px/1.2 var(--ui-num, sans-serif); text-align: center; transform: rotate(14deg); }
+body.ui26 .u26-mc-stamp { position: absolute; right: 8px; top: 6px; width: 74px; height: 74px; pointer-events: none; }
+body.ui26 .u26-mc-stamp .mem-stamp { display: block; inset: 0; color: var(--ui-accent, #FF4F00); }
+body.ui26 .u26-mc-stamp .mem-stamp .tg-ring { display: block; }
+body.ui26 .u26-mc-title, body.ui26 .u26-mc-date, body.ui26 .u26-mc-stats { padding-right: 70px; }
 body.ui26 .u26-mc-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
 body.ui26 .u26-mc-ph { display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 6px; overflow: hidden; background: var(--ui-line, #ECE9E3); font-size: 10px; color: var(--ui-mute, #7A746B); }
 body.ui26 .u26-mc-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -20329,6 +20334,12 @@ function initSupabaseClient() {
     }
 
     // V19 D：旅程回憶頁（提案 v19）。貼了膠帶的卡片、右上角完成章、三格照片；統計一行 Inter Tight 大字
+    // 旅程完成章（圓形 LOGO＋外圈文字，和完成時蓋的章同一款）：角度、墨色每趟不同（2026-12-10 改回）
+    function u26MemStampStyle(trip) {
+      const p = stampParams(trip.id);
+      const mask = `linear-gradient(${p.fade}deg, rgba(0,0,0,1) 35%, rgba(0,0,0,.5) 100%)`;
+      return `transform:rotate(${p.rot.toFixed(1)}deg); opacity:${p.ink.toFixed(2)}; -webkit-mask-image:${mask}; mask-image:${mask};`;
+    }
     function u26MemCardHTML(trip, st, photos) {
       const slots = [0, 1, 2].map(i => photos[i]
         ? `<span class="u26-mc-ph"><img src="${safeImgSrc(photos[i].src)}" alt="${escapeHtml(photos[i].caption)}" loading="lazy"></span>`
@@ -20340,7 +20351,7 @@ function initSupabaseClient() {
         <span class="u26-mc-date">${escapeHtml(formatMemoryRange(trip))}</span>
         <b class="u26-mc-title">${escapeHtml(trip.title || defaultTripTitle())}</b>
         <span class="u26-mc-stats">${bits}</span>
-        <span class="u26-mc-stamp" aria-hidden="true">TRIP<br>COMPLETED</span>
+        <span class="u26-mc-stamp" aria-hidden="true"><span class="mem-stamp" style="${u26MemStampStyle(trip)}">${stampSvgHTML(trip, "u26" + u26Hash(trip.id))}</span></span>
         <span class="u26-mc-photos">${slots}</span>
       </button>`;
     }
@@ -20348,6 +20359,10 @@ function initSupabaseClient() {
       const st = typeof allAirportStamps === "function" ? allAirportStamps() : [];
       const last = st.length ? st[st.length - 1] : null;
       const code = last && last.iata ? escapeHtml(String(last.iata).slice(0, 3)) : "";
+      // 最近一枚真的機場章（各國樣式要看全球機場資料，還沒載入就載完再畫一次）
+      if (last && !Object.keys(AIRPORTS_DB).length && !u26MemShelfHTML.waited) { u26MemShelfHTML.waited = true; ensureAirportsDb().then(() => { const sh = document.querySelector(".u26-mshelf"); if (sh) sh.innerHTML = u26MemShelfHTML(); }).catch(() => {}); }
+      if (last) return `<button type="button" class="u26-ms stamp" onclick="openPassport()"><span class="u26-ms-ap" aria-hidden="true">${stampFigureHTML(last, 0, 0)}</span><b>機場戳章</b><small>護照頁 · ${st.length} 枚</small></button>
+        <button type="button" class="u26-ms tape" onclick="openTapeShelf()"><span class="u26-ms-tape" aria-hidden="true"><span>${code || "TRIP"}<br>A SIDE</span><i></i><i></i></span><b>旅行卡帶</b><small>A 面・B 面</small></button>`;
       return `<button type="button" class="u26-ms stamp" onclick="openPassport()"><span class="u26-ms-stamp" aria-hidden="true">${code || "<svg viewBox='0 0 24 24'><path d='M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'/></svg>"}</span><b>機場戳章</b><small>護照頁${st.length ? ` · ${st.length} 枚` : ""}</small></button>
         <button type="button" class="u26-ms tape" onclick="openTapeShelf()"><span class="u26-ms-tape" aria-hidden="true"><span>${code || "TRIP"}<br>A SIDE</span><i></i><i></i></span><b>旅行卡帶</b><small>A 面・B 面</small></button>`;
     }

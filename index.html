@@ -1308,6 +1308,12 @@
     .drag-ph { border: 2px dashed var(--border); border-radius: 18px; margin: 0 0 12px; background: color-mix(in srgb, var(--card) 50%, transparent); }
     html.tl-dragging, html.tl-dragging body { user-select: none; -webkit-user-select: none; cursor: grabbing; }
     .undo-toast { display: flex; align-items: center; gap: 14px; }
+    /* 新版提示（2026-12-11） */
+    #appUpdBar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 2450; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 9px 10px 9px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 800; font-size: 13.5px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+    body.ui26 #appUpdBar { background: var(--ui-ink, #2A2724); color: #fff; border-radius: var(--ui-radius, 7px); box-shadow: none; }
+    #appUpdBar button { border: 0; border-radius: 8px; background: var(--ui-accent, #FF4F00); color: #fff; font: inherit; padding: 6px 12px; cursor: pointer; }
+    #appUpdBar button.x { background: none; color: inherit; opacity: .7; padding: 6px 4px; }
+    .hd-ver { padding: 6px 14px 2px; font: 400 11px var(--mono, monospace); color: var(--sub); opacity: .8; }
     .undo-toast button { border: 0; background: none; color: inherit; font: inherit; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px 2px; }
     .modal-sheet {
       background: var(--bg);
@@ -5293,6 +5299,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
             <a class="dropdown-item" id="menuZineLink" href="zine/" style="text-decoration:none; display:none;">Tabigram.zine</a>
             <a class="dropdown-item" id="menuMiseLink" href="mise/" style="text-decoration:none; display:none;">Tabigram.mise <span class="hd-soon">選物</span></a>
             </div>
+            <div class="hd-ver" data-notr>Tabigram <span id="appVerLabel"></span></div>
 
             <div class="hd-prefs u26-hd-card">
               <div class="hd-pref">
@@ -23576,6 +23583,45 @@ function initSupabaseClient() {
     }
 
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
+    // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
+    // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
+    const APP_VERSION = "v131";
+    let appUpdChecking = false, appUpdLastAt = 0;
+    async function checkAppUpdate(force) {
+      if (appUpdChecking || (navigator.onLine === false)) return;
+      if (!force && Date.now() - appUpdLastAt < 5 * 60 * 1000) return;
+      appUpdChecking = true; appUpdLastAt = Date.now();
+      try {
+        const r = await fetch("sw.js?check=" + Date.now(), { cache: "no-store" });
+        if (!r.ok) return;
+        const m = (await r.text()).match(/tabigram-(v\d+)/);
+        if (!m || m[1] === APP_VERSION) return;
+        try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(g => g && g.update()).catch(() => {}); } catch (e) {}
+        showAppUpdateBar(m[1]);
+      } catch (e) {} finally { appUpdChecking = false; }
+    }
+    function showAppUpdateBar(ver) {
+      if (document.getElementById("appUpdBar")) return;
+      try { if (sessionStorage.getItem("TG_UPD_TRIED") === ver) return; } catch (e) {}   // 剛按過更新還是舊的：這次不再提示，避免一直跳
+      const en = window.TG_LANG === "en";
+      const bar = document.createElement("div");
+      bar.id = "appUpdBar"; bar.setAttribute("role", "status"); bar.dataset.notr = "";
+      bar.innerHTML = `<span>${en ? "A new version is ready" : "有新版本"}</span><button type="button">${en ? "Update" : "更新"}</button><button type="button" class="x" aria-label="${en ? "Later" : "之後再說"}">✕</button>`;
+      bar.querySelector("button:not(.x)").onclick = async () => {
+        try { sessionStorage.setItem("TG_UPD_TRIED", ver); } catch (e) {}
+        // 還沒傳上雲端的紀錄先送出，再重新載入
+        try { if (syncTimeout && pendingCloudSync) { clearTimeout(syncTimeout); await pendingCloudSync(); } } catch (e) {}
+        try { saveAppState(); } catch (e) {}
+        location.reload();
+      };
+      bar.querySelector("button.x").onclick = () => bar.remove();
+      document.body.appendChild(bar);
+    }
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkAppUpdate(false); });
+    window.addEventListener("load", () => {
+      setTimeout(() => checkAppUpdate(true), 4000);
+      const vl = document.getElementById("appVerLabel"); if (vl) vl.textContent = APP_VERSION;
+    });
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
     }

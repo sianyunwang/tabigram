@@ -16308,7 +16308,14 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
       const em = document.getElementById("profileAccountEmailText");
       if (em && currentCloudUser && document.body.classList.contains("ui26")) em.textContent = u26IdSubline();
     }
-    let syncTimeout = null;
+    let syncTimeout = null, pendingCloudSync = null;
+    // App 切到背景（換去拍照、鎖螢幕）時，等著要上傳的紀錄馬上送出，不等 1.5 秒（2026-12-11：已到達被蓋掉的修正）
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "hidden" || !syncTimeout || !pendingCloudSync) return;
+      clearTimeout(syncTimeout);
+      const run = pendingCloudSync;
+      run();
+    });
     function debouncedSyncToCloud() {
       if (!currentCloudUser) return;
       const badge = document.getElementById("cloudSyncStatusBadge");
@@ -16318,7 +16325,8 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
         text.textContent = "同步中...";
       }
       if (syncTimeout) clearTimeout(syncTimeout);
-      syncTimeout = setTimeout(async () => {
+      syncTimeout = setTimeout(pendingCloudSync = async () => {
+        pendingCloudSync = null;
         const trip = getActiveTrip();
         let ok = true;
         try {
@@ -17299,6 +17307,29 @@ function initSupabaseClient() {
       else maybeShowProfileSetup();
     }
 
+    // 2026-12-11 修正：雲端的個人紀錄（已到達、打卡、心情章、個人筆記）比手機上的少時，保留手機上的，之後再補傳。
+    // 原因：按「我到了」後還沒傳上雲端（切走 App、訊號不好），App 重開或切回來時會被雲端舊紀錄整份蓋掉。
+    // 代價：在別的裝置「取消已到達」不會蓋掉這支手機的（一人一手機的情況很少見，先接受）。回傳補回幾個行程。
+    function keepLocalPersonalMarks(merged, localTrip) {
+      if (!merged || !localTrip) return 0;
+      const localById = new Map();
+      (localTrip.days || []).forEach(d => (d.items || []).forEach(it => { if (it && it.id) localById.set(it.id, it); }));
+      let kept = 0;
+      (merged.days || []).forEach(d => (d.items || []).forEach(it => {
+        const loc = it && localById.get(it.id);
+        if (!loc) return;
+        let k = false;
+        if ((loc.status === "done" || loc.status === "cancelled") && (!it.status || it.status === "normal")) { it.status = loc.status; k = true; }
+        if (loc.checkin && !it.checkin) { it.checkin = loc.checkin; k = true; }
+        if (loc.mood && !it.mood) { it.mood = loc.mood; k = true; }
+        if (loc.personalNote && !it.personalNote) { it.personalNote = loc.personalNote; k = true; }
+        if (loc.stamps && !it.stamps) { it.stamps = loc.stamps; k = true; }
+        if (it.status === "done" && loc.doneAt && !it.doneAt) it.doneAt = loc.doneAt;   // 雲端手札沒有存到達時間：沿用手機上的
+        if (k) kept++;
+      }));
+      return kept;
+    }
+
     // Auto-pull updates on login/reload while preserving personal memories
     async function pullAllCloudTripsAndMerge() {
       if (!sbClient || !currentCloudUser) return;
@@ -17358,6 +17389,8 @@ function initSupabaseClient() {
           merged.ownerId = row.owner_id;
           merged.shareCode = row.share_code;
           carryOverLocalPhotos(merged, localIdx !== -1 ? appState.trips[localIdx] : null);
+          const keptMarks = keepLocalPersonalMarks(merged, localIdx !== -1 ? appState.trips[localIdx] : null);
+          if (keptMarks > 0) { if (merged.id === appState.activeTripId) needResyncActiveTrip = true; else if (isUserTripAdmin(merged, currentCloudUser)) tripsToPush.push(merged); }
           const keptPrivate = keepLocalPrivateItems(merged, localIdx !== -1 ? appState.trips[localIdx] : null);
           if (keptPrivate > 0 && merged.id === appState.activeTripId) needResyncActiveTrip = true;
 

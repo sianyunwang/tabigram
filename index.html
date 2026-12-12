@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=c8d36ce5"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=0a0c8047"><\/script>');
     })();
   </script>
   <script>
@@ -2419,6 +2419,8 @@
     .ldd-ai { font-size: 11.5px; color: var(--sub); text-align: center; }
     /* 新增行程：更多選項 */
     .tz-hint { font-size: 11.5px; color: var(--sub); margin: 6px 2px 0; line-height: 1.5; }
+    .u26-tsrc { color: #9A5B00; }
+    html[data-mode="dark"] .u26-tsrc { color: #F2C36B; }
     .tz-hint button { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); font-weight: 800; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
     .more-toggle { width: 100%; display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 11px 12px; border: 1px dashed var(--border); border-radius: 12px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
     .more-toggle span { font-size: 13.5px; font-weight: 800; flex: none; }
@@ -5938,6 +5940,8 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           </div>
         </div>
         <div id="fTzHint" class="tz-hint"></div>
+        <!-- 用班號帶入的是航線班表：提醒可能差幾分鐘（2026-12-12，AA810 班表 14:01，登機證 14:15） -->
+        <div id="fTimeSrcNote" class="tz-hint u26-tsrc" hidden></div>
         <div class="form-row-2 u26-fp-gate" id="u26FpGate" style="display:none;">
           <div>
             <label class="form-label" for="u26Gate">登機門</label>
@@ -11143,6 +11147,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         document.getElementById("fViaIata").value = (item.viaIata || []).join(",");
         renderAirportEntry();
         document.getElementById("fFlightNo").value = item.flightNo || "";
+        u26TimeSrcNote("");
         window.__legFlightPrefill = Array.isArray(item.legFlightNos) ? item.legFlightNos : [];
         const lfBox = document.getElementById("fLegFlights"); if (lfBox) lfBox.innerHTML = "";
         document.getElementById("fGateSeat").value = item.gateSeat || "";
@@ -11212,6 +11217,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         document.getElementById("fViaIata").value = "";
         renderAirportEntry();
         document.getElementById("fFlightNo").value = "";
+        u26TimeSrcNote("");
         window.__legFlightPrefill = [];
         const lfBox2 = document.getElementById("fLegFlights"); if (lfBox2) lfBox2.innerHTML = "";
         document.getElementById("fGateSeat").value = "";
@@ -23811,7 +23817,7 @@ function initSupabaseClient() {
         box.style.cssText = "background:var(--card); color:var(--ink); width:100%; max-width:420px; border-radius:16px; padding:18px 16px 14px; box-shadow:0 10px 40px rgba(0,0,0,.25);";
         const done = v => { el.remove(); resolve(v); };
         box.innerHTML = `<div style="font-size:16px; font-weight:800; margin-bottom:4px;">${escapeHtml(flight)} 這天有 ${opts.length} 段</div>
-          <div style="font-size:12.5px; color:var(--sub); margin-bottom:12px;">同一個班號來回共用，請選你要搭的那一段（時間是表定、當地時間）</div>
+          <div style="font-size:12.5px; color:var(--sub); margin-bottom:12px;">同一個班號來回共用，請選你要搭的那一段（時間是航線班表、當地時間，可能和當天差幾分鐘）</div>
           <div class="leg-opts" style="display:grid; gap:8px;"></div>
           <button type="button" class="ti-skip" style="margin-top:10px; width:100%; padding:8px; background:none; border:0; color:var(--sub); font:inherit; cursor:pointer;">取消</button>`;
         const list = box.querySelector(".leg-opts");
@@ -23830,6 +23836,14 @@ function initSupabaseClient() {
         document.body.appendChild(el);
       });
     }
+    // 時間下方的小字：帶入的是航線班表時提醒對照登機證；自己改了時間就收起來
+    function u26TimeSrcNote(text) {
+      const el = document.getElementById("fTimeSrcNote");
+      if (!el) return;
+      el.textContent = text || "";
+      el.hidden = !text;
+    }
+    document.addEventListener("change", e => { if (e.target && ["fStartHour", "fStartMin", "fEndHour", "fEndMin"].includes(e.target.id)) u26TimeSrcNote(""); });
     async function lookupFlightSchedule() {
       const msg = document.getElementById("fFlightLookupMsg");
       const legs = [document.getElementById("fFlightNo").value, ...[...document.querySelectorAll("#fLegFlights .leg-flight")].map(x => x.value)].map(parseFlightNo);
@@ -23837,6 +23851,7 @@ function initSupabaseClient() {
       if (!first) { msg.textContent = "先填航班編號，例如 BR12"; return; }
       const date = tripDayDateStr(getActiveTrip(), appState.activeDayIndex || 0) || cdLocalDateStr();
       msg.textContent = "查詢中…";
+      u26TimeSrcNote("");
       try {
         await ensureAirportsDb();
         const a = await fetchFlightSchedule(first, date);
@@ -23861,11 +23876,11 @@ function initSupabaseClient() {
           if (!s2) { msg.textContent = "已取消，沒有帶入"; return; }
         }
         // 昨天～明天的航班：用即時動態的表定時刻（班表資料可能過時：2026-12 AS201 班表寫 14:23，當天實際 08:20）
-        let liveUsed = false, liveOff = null;
+        let liveUsed = false, liveOff = null, liveD = false, liveA = false;
         if (Math.abs(cdCalendarDaysBetween(cdLocalDateStr(), date)) <= 1) {
           const [ld, la] = await Promise.all([fetchLiveFlightRow(first, s1.dep, "D", date, s1.arr), fetchLiveArrival(last, s2.arr, date, s2.dep)]);
-          if (ld) { s1 = { ...s1, depTime: ld.scheduled.slice(11, 16), duration: null }; liveUsed = true; }
-          if (la) { s2 = { ...s2, arrTime: la.hm }; liveOff = la.off; liveUsed = true; }
+          if (ld) { s1 = { ...s1, depTime: ld.scheduled.slice(11, 16), duration: null }; liveUsed = liveD = true; }
+          if (la) { s2 = { ...s2, arrTime: la.hm }; liveOff = la.off; liveUsed = liveA = true; }
         }
         const depEl = document.getElementById("fDepIata"), arrEl = document.getElementById("fArrIata");
         depEl.value = s1.dep; arrEl.value = s2.arr;
@@ -23894,7 +23909,8 @@ function initSupabaseClient() {
         renderAirportEntry();
         const t = document.getElementById("fTitle");
         if (!t.value.trim()) t.value = u26FlightAutoTitle() || `${s1.dep} → ${s2.arr}`;
-        msg.textContent = `已帶入 ${s1.dep} ${s1.depTime} → ${s2.arr} ${s2.arrTime}` + (liveUsed ? "（即時動態，以航空公司為準）" : "（表定，以航空公司為準）" + (a.operatesThatDay === false ? "・這天可能沒有飛，請確認日期" : ""));
+        msg.textContent = `已帶入 ${s1.dep} ${s1.depTime} → ${s2.arr} ${s2.arrTime}` + (liveUsed ? "（當天的時刻，以航空公司為準）" : "（航線班表）" + (a.operatesThatDay === false ? "・這天可能沒有飛，請確認日期" : ""));
+        u26TimeSrcNote(liveD && liveA ? "" : liveD ? "抵達時間是航線班表的時間，可能和當天實際時刻差幾分鐘；請對照登機證或訂位紀錄" : liveA ? "出發時間是航線班表的時間，可能和當天實際時刻差幾分鐘；請對照登機證或訂位紀錄" : "這是航線班表的時間，可能和當天實際時刻差幾分鐘；請對照登機證或訂位紀錄");
       } catch (e) {
         msg.textContent = "暫時查不到，請稍後再試";
       }
@@ -24134,7 +24150,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v138";
+    const APP_VERSION = "v139";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

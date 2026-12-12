@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=c154602c"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=fe993325"><\/script>');
     })();
   </script>
   <script>
@@ -5116,6 +5116,44 @@ html[data-mode="dark"] body.ui26 :is(#adminShareCodeBadge .u26-copy, .u26-stub >
 html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-line); }
 @media (prefers-reduced-motion: reduce) { body.ui26 .u26-rar { transition: none; } }
 </style>
+<style id="ui26-fix-1212">
+/* ===== 2026-12-12 創辦人 iPhone 實測修正 ===== */
+/* iOS 頂端會把貼近狀態列的內容柔焦：靜止時看得到的字和按鈕，一律離安全範圍約 22px（比照頂部列 2026-12-11） */
+@media (max-width: 899px) {
+  body.ui26 #shareModal.ed-mode .ed-top { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  body.ui26 .modal-sheet > .modal-header { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
+  body.ui26 .u26-rp-mapon .u26-rp-maphd { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
+  body.ui26 > .hd-menu { padding-top: max(calc(env(safe-area-inset-top, 0px) + 16px), 18px); }
+  .ld-deck { padding-top: max(calc(env(safe-area-inset-top, 0px) + 22px), 20px); }
+  .pol-ed-top { padding-top: 20px; }
+  .mem-inner { padding-top: max(calc(env(safe-area-inset-top, 0px) + 20px), 20px); }
+  .vault-viewer .vv-top { padding-top: 20px; }
+  /* 當日資訊卡置頂時也往下移；上方補的底色跟著加長 */
+  body.ui26.head-hidden .day-weather-card { top: calc(env(safe-area-inset-top, 0px) + 18px); }
+  body.ui26.head-hidden #stickyWeatherCard { box-shadow: 0 calc(-20px - env(safe-area-inset-top, 0px)) 0 4px var(--ui-bg, #E9E7E2); }
+  html[data-mode="dark"] body.ui26.head-hidden #stickyWeatherCard { box-shadow: 0 calc(-20px - env(safe-area-inset-top, 0px)) 0 4px var(--ui-bg) !important; }
+}
+/* 配色、紙卡、紙紋、版型：選中時的外圈不被捲動列切掉（外圈比色塊多 5.5px） */
+.ed-row:has(.ed-sw, .ed-tpl) { padding: 7px 7px 4px; margin-left: -7px; margin-right: -7px; }
+/* 封測標示 .beta：頂部標準字和首頁標準字都加回（創辦人 2026-12-12） */
+body.ui26 .app-header .beta-tag { display: inline-block; margin-left: -7px; margin-top: 0; align-self: flex-start; position: relative; top: 6px; font-size: 10px; font-weight: 700; color: var(--ui-accent, #FF4F00); }
+.ld-beta { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--accent); vertical-align: super; margin-left: 1px; line-height: 0; }
+/* 當日卡改城市：輸入框打開時自己一行，不擠到天氣（2026-12-12） */
+body.ui26 #stickyWeatherCard .weather-strip > div:has(> .day-city-wrap.open) { flex-wrap: wrap !important; row-gap: 6px; }
+body.ui26 #stickyWeatherCard .day-city-wrap.open { flex: 1 0 100%; order: 10; min-height: 40px; }
+/* 新增／編輯行程的時間：「不排時間」和時間之間留空；「結束時間」和「當日」同一列、同一條基準線（2026-12-12） */
+body.ui26 #itemModal .u26-notime + .u26-times { margin-top: 14px !important; }
+body.ui26 #itemModal .u26-tlrow { display: flex; align-items: center; justify-content: flex-end; gap: 8px; height: 22px; margin: 0 0 2px; }
+body.ui26 #itemModal .u26-tblk:not(.u26-end) .form-label { height: 22px; display: flex; align-items: center; }
+body.ui26 #itemModal .u26-tlrow .form-label { margin: 0 !important; padding: 0 !important; }
+body.ui26 #itemModal .u26-tblk.u26-end .u26-tlrow .form-label { padding-right: 0 !important; }
+body.ui26 #itemModal .u26-tlrow #fEndDayOffset { position: static; margin: 0; height: 22px; line-height: 22px; font-size: 12.5px; }
+/* 旅程回憶：機場戳章、旅行卡帶兩張卡擺正 */
+body.ui26 .u26-ms.stamp, body.ui26 .u26-ms.tape { transform: none; }
+body.ui26 .u26-ms:active { transform: scale(.98); }
+/* 打字時（鍵盤開著）先藏起底部列，收起鍵盤後再放回 */
+html.kb-open .bottom-bar-wrapper { visibility: hidden; }
+</style>
 </head>
 <body>
   <!-- ui26：Paper 主題先加上 class，避免畫面先閃一下舊樣式（之後由 setUiMaterialTheme 維護） -->
@@ -5126,7 +5164,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
   <div class="landing" id="landingScreen" role="region" aria-label="Tabigram 介紹">
     <div class="ld-deck">
       <div class="ld-top">
-        <h1 class="ld-word">Tabigram</h1>
+        <h1 class="ld-word">Tabigram<span class="ld-beta">.beta</span></h1>
         <button type="button" class="ld-link ld-lang" data-notr onclick="setAppLanguage(window.TG_LANG === 'en' ? 'zh' : 'en')" aria-label="切換語言 / Language"><span class="l-zh">English</span><span class="l-en">中文</span></button>
         <button type="button" class="ld-link" onclick="landingAction('login')">登入</button>
       </div>
@@ -5691,7 +5729,7 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
           <button type="button" class="city-edit-btn" id="cityEditBtn" onclick="toggleCityEdit()" aria-label="改天氣城市" title="天氣抓錯城市？點這裡改"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></button>
           <div class="day-meta-input-wrap day-city-wrap" title="天氣依當天行程的地點自動判斷；抓錯時在這裡填城市">
             <span style="display:inline-flex; color:var(--sub);"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></span>
-            <input type="text" class="day-meta-input" id="dayLocationInput" placeholder="所在城市" onchange="updateCurrentDayMeta('location', this.value)" />
+            <input type="text" class="day-meta-input" id="dayLocationInput" placeholder="所在城市" onchange="updateCurrentDayMeta('location', this.value); toggleCityEdit(false)" onkeydown="if (event.key === 'Enter' && !event.isComposing) this.blur()" onblur="setTimeout(() => toggleCityEdit(false), 150)" />
           </div>
         </div>
         <div id="dayCityPlaceHint" style="display:none; font-size:11px; color:var(--sub); margin:2px 0 0 2px;"></div>
@@ -5881,14 +5919,16 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
           </div>
           <span class="u26-tarrow" hidden aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10.1h13.3l-5.6-5.6 2.7-2.7L22.6 12 12.4 22.2l-2.7-2.7 5.6-5.6H2z"/></svg></span>
           <div class="u26-tblk u26-end">
-            <label class="form-label" id="fEndTimeLabel">結束時間</label>
-            <div class="time-select-group" style="grid-template-columns: auto 1fr auto 1fr; gap: 4px;">
-              <select class="form-select" id="fEndDayOffset" style="padding: 8px 6px;">
+            <div class="u26-tlrow">
+              <label class="form-label" id="fEndTimeLabel">結束時間</label>
+              <select class="form-select" id="fEndDayOffset" aria-label="結束在哪一天" style="padding: 8px 6px;">
                 <option value="-1">-1日</option>
                 <option value="0" selected>當日</option>
                 <option value="1">+1日</option>
                 <option value="2">+2日</option>
               </select>
+            </div>
+            <div class="time-select-group" style="grid-template-columns: 1fr auto 1fr; gap: 4px;">
               <select class="form-select" id="fEndHour" style="padding: 8px 6px;"></select>
               <span>:</span>
               <select class="form-select" id="fEndMin" style="padding: 8px 6px;"></select>
@@ -17637,6 +17677,29 @@ function initSupabaseClient() {
       }
     }
 
+    // iPhone：鍵盤收起後，固定在底部的列有時停在鍵盤原本的上緣（創辦人 2026-12-12 實測）。
+    // 鍵盤開著時先藏起底部列；收起後讓頁面重新定位一次再放回。
+    (function () {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      let tm = null, was = false;
+      function kbSync() {
+        const open = window.innerHeight - vv.height * vv.scale > 120;
+        document.documentElement.classList.toggle("kb-open", open);
+        if (was && !open) {
+          clearTimeout(tm);
+          tm = setTimeout(() => {
+            window.scrollTo(window.scrollX, window.scrollY);
+            const bw = document.getElementById("bottomBarWrapper");
+            if (bw) { bw.style.bottom = "0px"; void bw.offsetHeight; bw.style.bottom = ""; }
+          }, 80);
+        }
+        was = open;
+      }
+      vv.addEventListener("resize", kbSync);
+      document.addEventListener("focusout", () => setTimeout(kbSync, 300));
+    })();
+
         // === 彈窗背景捲動鎖定與底部導覽隱藏控制 ===
     function openModalBackdrop(modalId) {
       const el = document.getElementById(modalId);
@@ -18609,8 +18672,8 @@ function initSupabaseClient() {
       else out.push("回覆方式：先用幾句話說明你的建議，再把" + (has ? "「要新增、修改或刪除的行程」（沒有變動的不用列）" : "完整的行程") + "整理成「一個」表格，欄位依序是：");
       out.push(cols.join(" | "));
       const rules = en
-        ? [`${H("type")}: one of Spot, Transit, Flight, Drive`, "Times in 24-hour format, e.g. 09:30", `Flights: put airport codes in ${H("from")} and ${H("to")}, e.g. TPE, NRT`, "One row per plan; leave a cell empty if you don't know"]
-        : [`${H("type")}只能填：景點、交通、航班、自駕`, "時間用 24 小時制，例如 09:30", `航班的${H("from")}、${H("to")}填機場代碼，例如 TPE、NRT`, "一列就是一個行程；不知道的欄位留空"];
+        ? [`${H("type")}: one of Spot, Transit, Flight, Drive`, "Times in 24-hour format, e.g. 09:30", `Flights: put airport codes in ${H("from")} and ${H("to")}, e.g. TPE, NRT`, "One row per plan; leave a cell empty if you don't know", `If you add a ${H("tz")} column, write the city (e.g. Los Angeles, New York, Chicago), not just the country: the US, Canada and Australia have several time zones`]
+        : [`${H("type")}只能填：景點、交通、航班、自駕`, "時間用 24 小時制，例如 09:30", `航班的${H("from")}、${H("to")}填機場代碼，例如 TPE、NRT`, "一列就是一個行程；不知道的欄位留空", `如果有${H("tz")}欄，填「城市」（例如 洛杉磯、紐約、芝加哥），不要只寫國家：美國、加拿大、澳洲都有好幾個時區`];
       if (has) rules.unshift(...(en
         ? [`${H("action")}: Add, Change or Remove. For Change and Remove, put the plan's ${H("code")} (the letters in 〔〕); leave ${H("code")} empty for new plans`,
            `To move a plan to another day, use Change and put the new day in ${H("day")}`,
@@ -18704,7 +18767,7 @@ function initSupabaseClient() {
       { key: "start",     header: "開始時間",       group: "基本", hint: "如 09:30、9:30、下午2點" },
       { key: "end",       header: "結束時間",       group: "基本", hint: "可不填，預設 1 小時" },
       { key: "nextDay",   header: "隔天結束",       group: "基本", hint: "過了午夜才結束，填「是」" },
-      { key: "tz",        header: "時區",           group: "基本", hint: "如 日本、台灣；空白沿用上一列" },
+      { key: "tz",        header: "時區",           group: "基本", hint: "填城市，如 東京、洛杉磯、紐約；美國、加拿大、澳洲有好幾個時區，不要只寫國家；空白沿用上一列" },
       { key: "endTz",     header: "抵達時區",       group: "交通", hint: "跨時區的航班才需要填" },
       { key: "currency",  header: "幣別",           group: "費用", hint: "如 ¥、NT$、JPY、日圓；可不填" },
       { key: "cost",      header: "費用",           group: "費用", hint: "數字，可含逗號，如 3,070" },
@@ -18778,8 +18841,11 @@ function initSupabaseClient() {
       ["Asia/Singapore", ["新加坡", "singapore"]],
       ["Asia/Bangkok", ["泰國", "曼谷", "清邁", "普吉", "thailand", "bangkok", "utc+7", "gmt+7", "+7"]],
       ["Pacific/Honolulu", ["夏威夷", "檀香山", "hawaii", "honolulu", "utc-10", "gmt-10", "-10"]],
-      ["America/Los_Angeles", ["美西", "加州", "洛杉磯", "舊金山", "西雅圖", "拉斯維加斯", "losangeles", "sanfrancisco", "seattle", "california"]],
-      ["America/New_York", ["美東", "紐約", "波士頓", "華盛頓", "newyork", "boston"]],
+      ["America/Los_Angeles", ["美西", "加州", "洛杉磯", "舊金山", "西雅圖", "拉斯維加斯", "聖荷西", "波特蘭", "losangeles", "sanfrancisco", "seattle", "california", "lasvegas", "sanjose", "sandiego", "portland", "pst", "pdt", "pt", "pacifictime", "太平洋時間"]],
+      ["America/New_York", ["美東", "紐約", "波士頓", "華盛頓", "費城", "邁阿密", "奧蘭多", "亞特蘭大", "底特律", "newyork", "boston", "washington", "philadelphia", "miami", "orlando", "atlanta", "detroit", "est", "edt", "et", "easterntime", "東部時間"]],
+      ["America/Chicago", ["美中", "芝加哥", "達拉斯", "休士頓", "奧斯汀", "紐奧良", "chicago", "dallas", "houston", "austin", "neworleans", "centraltime", "中部時間"]],
+      ["America/Denver", ["丹佛", "鹽湖城", "黃石", "denver", "saltlakecity", "yellowstone", "mst", "mdt", "mountaintime", "山區時間"]],
+      ["America/Phoenix", ["鳳凰城", "大峽谷", "phoenix", "grandcanyon", "sedona", "塞多納"]],
       ["Europe/London", ["英國", "倫敦", "uk", "london"]],
       ["Europe/Paris", ["法國", "巴黎", "歐洲", "德國", "義大利", "西班牙", "荷蘭", "瑞士", "france", "paris", "europe"]]
     ];
@@ -19014,6 +19080,43 @@ function initSupabaseClient() {
       return t === undefined ? "unknown" : t;
     }
 
+    // 一個國家有好幾個時區（美國、加拿大、澳洲…）：只寫國家時看不出是哪個城市（2026-12-12，AI 常寫「美國」）
+    const CSV_TZ_MULTI = [
+      { name: "美國", aliases: ["美國", "usa", "us", "u.s.", "u.s.a.", "unitedstates", "america", "美利堅"],
+        ok: id => id === "Pacific/Honolulu" || /^America\/(Los_Angeles|Denver|Phoenix|Chicago|New_York|Anchorage|Detroit|Boise|Indiana|Kentucky|North_Dakota)/.test(id) },
+      { name: "加拿大", aliases: ["加拿大", "canada"], ok: id => /^America\/(Vancouver|Edmonton|Winnipeg|Regina|Toronto|Montreal|Halifax|St_Johns|Whitehorse)/.test(id) },
+      { name: "澳洲", aliases: ["澳洲", "澳大利亞", "australia"], ok: id => /^Australia\//.test(id) },
+      { name: "俄羅斯", aliases: ["俄羅斯", "russia"], ok: id => /^(Europe\/(Moscow|Kaliningrad|Samara)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Krasnoyarsk|Irkutsk|Yakutsk|Vladivostok|Magadan|Kamchatka))/.test(id) },
+      { name: "巴西", aliases: ["巴西", "brazil"], ok: id => /^America\/(Sao_Paulo|Manaus|Fortaleza|Recife|Bahia|Belem|Cuiaba|Porto_Velho|Rio_Branco|Noronha)/.test(id) },
+      { name: "墨西哥", aliases: ["墨西哥", "mexico"], ok: id => /^America\/(Mexico_City|Cancun|Tijuana|Monterrey|Merida|Chihuahua|Mazatlan|Hermosillo)/.test(id) }
+    ];
+    function csvTzMulti(v) {
+      const n = csvNormValue(v).replace(/[()（）]/g, "");
+      return n ? CSV_TZ_MULTI.find(c => c.aliases.includes(n)) || null : null;
+    }
+    // 地名 → 時區的對照（城市別名、中文城市名、正式時區名稱裡的英文城市名），長的先比
+    let csvTzPlaceList = null;
+    function csvTzPlaces() {
+      if (csvTzPlaceList) return csvTzPlaceList;
+      const list = [];
+      const isCountry = n => typeof COUNTRY_NAMES !== "undefined" && COUNTRY_NAMES.has(n);
+      CSV_TZ_ALIASES.forEach(([id, names]) => names.forEach(n => { if (n.length >= 2 && !/^(utc|gmt|[+-])/.test(n) && !isCountry(n)) list.push([n, id]); }));
+      Object.keys(TZ_ZH).forEach(id => TZ_ZH[id].split(/[（）、]/).forEach(n => { if (n.length >= 2 && !isCountry(n)) list.push([n.toLowerCase(), id]); }));
+      let ids = TIMEZONES.map(t => t.id);
+      try { ids = ids.concat(Intl.supportedValuesOf("timeZone")); } catch (e) {}
+      ids.forEach(id => { const c = id.split("/").pop().replace(/_/g, "").toLowerCase(); if (c.length >= 4) list.push([c, id]); });
+      list.push(["聖地牙哥", "America/Los_Angeles"], ["優勝美地", "America/Los_Angeles"], ["大峽谷", "America/Phoenix"]);
+      csvTzPlaceList = list.sort((a, b) => b[0].length - a[0].length);
+      return csvTzPlaceList;
+    }
+    // 從同一列的標題、地點、備註裡找出城市（只接受這個國家的時區）
+    function csvTzFromText(text, ok) {
+      const t = String(text || "").toLowerCase().replace(/[\s_]+/g, "");
+      if (!t) return null;
+      const hit = csvTzPlaces().find(([n, id]) => ok(id) && (n.length >= 4 || /[^\x00-\x7F]/.test(n)) && t.includes(n));   // 英文短字（pt、est）不拿來比，免得 Sept 被當成美西
+      return hit ? hit[1] : null;
+    }
+
     function parseCsvTz(v) {
       const s = String(v || "").trim();
       if (!s) return null;
@@ -19028,7 +19131,10 @@ function initSupabaseClient() {
         if (hit) return hit;
       } catch (e) {}
       const zh = Object.keys(TZ_ZH).find(id => TZ_ZH[id] === s || TZ_ZH[id].split(/[（）、]/).includes(s));
-      return zh || undefined;
+      if (zh) return zh;
+      const n = csvNormValue(s).replace(/[_.,]/g, "");
+      const place = csvTzPlaces().find(([p]) => p === n);
+      return place ? place[1] : undefined;
     }
 
     function parseCsvCurrency(v) {
@@ -19309,12 +19415,24 @@ function initSupabaseClient() {
         }
 
         // ---- 時區 ----
+        const rowText = ["title", "subtitle", "from", "to", "dayCity", "note"].map(k => get(cols, k)).join(" ");
+        // 只寫國家（如「美國」）：依序看同一列的地名、航班機場、上一列；都看不出來才提醒
+        const tzMulti = (raw, ap, text) => {
+          const c = csvTzMulti(raw);
+          if (!c) return undefined;
+          const apTz = type === "flight" && ap ? CSV_AIRPORT_TZ[ap.toUpperCase()] : null;
+          const got = (apTz && c.ok(apTz) ? apTz : null) || csvTzFromText(text, c.ok) || (lastTz && c.ok(lastTz) ? lastTz : null);
+          if (!got) warn(rowNo, `「${raw}」有好幾個時區，看不出是哪個城市，沿用上一列；可以在行程卡裡改時區`);
+          return got;
+        };
         let tz = parseCsvTz(get(cols, "tz"));
+        if (tz === undefined) tz = tzMulti(get(cols, "tz"), from, rowText);
         if (tz === undefined) { warn(rowNo, `時區「${get(cols, "tz")}」看不懂，沿用上一列`); tz = null; }
         if (!tz && type === "flight") tz = CSV_AIRPORT_TZ[from.toUpperCase()] || null;
         if (!tz) tz = lastTz || opts.homeTz || "Asia/Taipei";
         lastTz = tz;
         let endTz = parseCsvTz(get(cols, "endTz"));
+        if (endTz === undefined) endTz = tzMulti(get(cols, "endTz"), to, get(cols, "to"));
         if (endTz === undefined) { warn(rowNo, `抵達時區「${get(cols, "endTz")}」看不懂，用出發時區`); endTz = null; }
         if (!endTz && type === "flight") endTz = CSV_AIRPORT_TZ[to.toUpperCase()] || null;
         if (!endTz) endTz = tz;
@@ -23968,7 +24086,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v136";
+    const APP_VERSION = "v137";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

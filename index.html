@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=fe993325"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=c8d36ce5"><\/script>');
     })();
   </script>
   <script>
@@ -9156,7 +9156,9 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         const endOffset = getOffsetMin(tzB, eh, em, offsetDays);
         
         let diffMin = (endLocalMin - endOffset) - (startLocalMin - startOffset);
-        if (diffMin < 0) diffMin += 1440; // Fallback if negative
+        if (diffMin < 0) diffMin += 1440; // 抵達比起飛早又沒標隔天：當作隔天抵達
+        // 2026-12-12：加一天還是不合理（例如 11:25 舊金山 → 13:23 達拉斯，其實比起飛早 2 分鐘）就不要硬算成「飛 23 小時 58 分」
+        if (item.type === "flight" && (diffMin < 0 || diffMin > flightMaxMin(item))) return { bad: true };
         
         return { h: Math.floor(diffMin / 60), m: diffMin % 60 };
       } catch (e) {
@@ -9216,7 +9218,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         const trip = getActiveTrip();
         const dur = calculateTimezoneAwareDuration(item, trip);
         const en = window.TG_LANG === "en";
-        const durBadge = dur ? (en ? ` · ${dur.h}h ${dur.m}m flight` : ` · 飛行 ${dur.h} 小時 ${dur.m} 分`) : "";
+        const durBadge = dur && dur.bad ? (en ? " · Check the times: arrival looks wrong" : " · 起降時間可能有誤，請檢查") : dur ? (en ? ` · ${dur.h}h ${dur.m}m flight` : ` · 飛行 ${dur.h} 小時 ${dur.m} 分`) : "";
         const fnos = Array.isArray(item.legFlightNos) && item.legFlightNos.some(Boolean) ? item.legFlightNos.filter(Boolean).join(" / ") : (item.flightNo || "FLIGHT");
         return `${fnos} (${[(item.depIata || "DEP"), ...(item.viaIata || []), (item.arrIata || "ARR")].map(x => x.toUpperCase()).join(" → ")})${(item.viaIata || []).length ? (en ? ` · ${item.viaIata.length} stop${item.viaIata.length > 1 ? "s" : ""}` : `・轉機 ${item.viaIata.length} 次`) : ""}${item.gateSeat ? " · " + item.gateSeat : ""}${durBadge}`;
       }
@@ -14654,7 +14656,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       
       // Calculate Flight Duration
       const dur = calculateTimezoneAwareDuration(item, getActiveTrip());
-      const durText = dur ? `${dur.h}H ${dur.m}M` : "";
+      const durText = dur && !dur.bad ? `${dur.h}H ${dur.m}M` : "";
       
       ctx.textAlign = "center";
       ctx.fillStyle = "#94A3B8";
@@ -19982,7 +19984,22 @@ function initSupabaseClient() {
       let end = zonedTimeToEpoch(trip && trip.startDate, (dayIdx || 0) + (Number(it.endDayOffset) || 0), it.endTime || it.startTime || "10:00", eTz);
       if (!(end > start)) end += 86400000;           // 結束早於開始又沒標隔天 → 當作隔天
       if (!(end > start)) end = start + 3600000;
+      // 航班時間不合理（加一天變成飛 23 小時）：結束當作起飛後 1 分鐘，不拿來算「和下一個行程重疊 23 小時」
+      if (it.type === "flight" && end - start > flightMaxMin(it) * 60000) end = start + 60000;
       return { start, end };
+    }
+    // 航班的飛行時間合不合理（20 分鐘到 22 小時；有轉機放寬到 48 小時）
+    function flightMaxMin(it) { return (it && (it.viaIata || []).length) ? 48 * 60 : 22 * 60; }
+    // 時間明顯不合理（抵達比起飛早、飛超過上限）回傳 true；資料不夠算不出來回傳 false
+    function flightTimesBad(trip, dayIdx, it) {
+      if (!it || it.type !== "flight" || !it.startTime || !it.endTime || !trip || !trip.startDate) return false;
+      const home = trip.homeTz || "Asia/Taipei";
+      const sTz = it.startTz || home, eTz = it.endTz || sTz;
+      const start = zonedTimeToEpoch(trip.startDate, dayIdx || 0, it.startTime, sTz);
+      const end = zonedTimeToEpoch(trip.startDate, (dayIdx || 0) + (Number(it.endDayOffset) || 0), it.endTime, eTz);
+      if (!isFinite(start) || !isFinite(end)) return false;
+      const m = (end - start) / 60000;
+      return !(m >= 20 && m <= flightMaxMin(it));
     }
     // 航班的「+1日」不合理時（例如 TPE 23:40 → LAX 19:00 被標成隔天，變成飛 35 小時），找出合理的那一天。
     // 回傳要改成的 endDayOffset；本來就合理（或算不出來）回傳 null
@@ -23625,6 +23642,17 @@ function initSupabaseClient() {
       if (lr && lr.error === "unsupported" && (lr.kind || kind) === kind && !LIVE_FLIGHT_AIRPORTS.includes(airport) && now - (lr.at || 0) < 6 * 3600 * 1000) return null;
       return { flight, kind, date, airport };
     }
+    // AirLabs 用班號查即時動態只回一班，可能是同班號的另一段（2026-12-12：AA810 舊金山→達拉斯，查到別段的 11:25／13:23）。
+    // 另一端的機場要和卡片對得上才採用；台灣機場的資料本來就依機場查，不用核對
+    function liveOtherEnd(item, kind) {
+      const via = (item && item.viaIata || []).map(x => String(x || "").toUpperCase()).filter(Boolean);
+      return kind === "D" ? (via[0] || String(item && item.arrIata || "").toUpperCase()) : (via[via.length - 1] || String(item && item.depIata || "").toUpperCase());
+    }
+    function liveRowLegOk(f, otherEnd, source) {
+      if (!f || source !== "AirLabs") return true;
+      const c = String(f.city || "").toUpperCase(), o = String(otherEnd || "").toUpperCase();
+      return !c || !o || c === o;
+    }
     const LIVE_STATUS = {
       ontime: ["準時", "ok"], boarding: ["登機中", "ok"], departed: ["已出發", "done"], arrived: ["已抵達", "done"],
       delayed: ["延誤", "warn"], changed: ["時間更改", "warn"], cancelled: ["取消", "bad"], other: ["", "ok"]
@@ -23636,8 +23664,10 @@ function initSupabaseClient() {
       // 起飛後從「出發機場」換成「抵達機場」：舊的那份資料不再顯示，重新查
       const stale = rec && ((rec.flight && rec.flight.kind && rec.flight.kind !== tg.kind) || (rec.kind && rec.kind !== tg.kind));
       if (stale) rec = null;
-      const f = rec && rec.flight;
-      const err = rec && rec.error;
+      // 之前存下來的別段資料也不再顯示
+      const otherLeg = !!(rec && rec.flight && !liveRowLegOk(rec.flight, liveOtherEnd(item, tg.kind), rec.source));
+      const f = otherLeg ? null : rec && rec.flight;
+      const err = otherLeg ? "otherleg" : rec && rec.error;
       if (!rec || Date.now() - (rec.at || 0) > LIVE_FLIGHT_REFRESH_MS) setTimeout(() => refreshLiveFlight(item.id), 50);
       const hm = s => { const v = String(s || "").slice(11, 16); return /^\d{2}:\d{2}$/.test(v) ? v : ""; };
       let line;
@@ -23652,6 +23682,8 @@ function initSupabaseClient() {
           <span>${late ? `<s>${sch}</s> <b class="lf-late">${est}</b>` : `<b>${sch}</b>`}</span>${extra}`;
       } else if (err === "notfound") {
         line = `<span class="lf-muted">機場資料查不到這個航班</span>`;
+      } else if (err === "otherleg") {
+        line = `<span class="lf-muted">查到的是同班號的另一段航程，這段暫時沒有即時資料</span>`;
       } else if (err === "unsupported") {
         return "";
       } else if (err === "login") {
@@ -23703,7 +23735,9 @@ function initSupabaseClient() {
         if (data && /airlabs_(not_configured|usage_limit|daily_limit|user_daily_limit|unknown_api_key)/.test(data.error || "")) { rec = { at: Date.now(), error: "unsupported", kind: tg.kind }; throw "skip"; }
         if (!data || !data.ok) throw new Error((data && data.error) || "error");
         const f = (data.flights || []).find(x => x.kind === tg.kind) || null;
-        rec = f ? { at: Date.now(), flight: f, source: data.source, kind: tg.kind } : { at: Date.now(), error: "notfound", kind: tg.kind };
+        rec = !f ? { at: Date.now(), error: "notfound", kind: tg.kind }
+          : !liveRowLegOk(f, liveOtherEnd(item, tg.kind), data.source) ? { at: Date.now(), error: "otherleg", kind: tg.kind }
+          : { at: Date.now(), flight: f, source: data.source, kind: tg.kind };
       } catch (e) {
         if (e !== "skip") rec = { at: Date.now(), error: "offline", kind: tg.kind, flight: prev && prev.flight && (prev.flight.kind || prev.kind) === tg.kind ? prev.flight : undefined };
       } finally {
@@ -23742,7 +23776,8 @@ function initSupabaseClient() {
     }
     // 選一段：同一個班號那天飛好幾段時跳出來。回傳選到的那段，取消回傳 null
     // 即時動態查某一班在某機場的出發（D）或抵達（A）時刻；日期對不上或查不到回傳 null
-    async function fetchLiveFlightRow(flight, airport, kind, date) {
+    // otherEnd：這一段另一端的機場（出發看抵達機場、抵達看出發機場），對不上就當作查不到
+    async function fetchLiveFlightRow(flight, airport, kind, date, otherEnd) {
       if (!flight || !airport || !date) return null;
       try {
         const res = await fetch(`${SUPABASE_URL}/functions/v1/flight-status`, {
@@ -23753,14 +23788,15 @@ function initSupabaseClient() {
         const d = await res.json();
         if (!d || !d.ok) return null;
         const f = (d.flights || []).find(x => x.kind === kind);
+        if (f && !liveRowLegOk(f, otherEnd, d.source)) return null;
         return f && /^\d{4}-\d\d-\d\d \d\d:\d\d/.test(f.scheduled || "") && f.scheduled.startsWith(date) ? f : null;
       } catch (e) { return null; }
     }
     const addDaysStr = (ds, n) => { const [y, m, d] = ds.split("-").map(Number); return cdLocalDateStr(new Date(y, m - 1, d + n)); };
     // 抵達的即時時刻：抵達日可能是出發日或隔天，兩天都試
-    async function fetchLiveArrival(flight, airport, depDate) {
+    async function fetchLiveArrival(flight, airport, depDate, otherEnd) {
       for (const n of [0, 1]) {
-        const f = await fetchLiveFlightRow(flight, airport, "A", addDaysStr(depDate, n));
+        const f = await fetchLiveFlightRow(flight, airport, "A", addDaysStr(depDate, n), otherEnd);
         if (f) return { hm: f.scheduled.slice(11, 16), off: n };
       }
       return null;
@@ -23827,7 +23863,7 @@ function initSupabaseClient() {
         // 昨天～明天的航班：用即時動態的表定時刻（班表資料可能過時：2026-12 AS201 班表寫 14:23，當天實際 08:20）
         let liveUsed = false, liveOff = null;
         if (Math.abs(cdCalendarDaysBetween(cdLocalDateStr(), date)) <= 1) {
-          const [ld, la] = await Promise.all([fetchLiveFlightRow(first, s1.dep, "D", date), fetchLiveArrival(last, s2.arr, date)]);
+          const [ld, la] = await Promise.all([fetchLiveFlightRow(first, s1.dep, "D", date, s1.arr), fetchLiveArrival(last, s2.arr, date, s2.dep)]);
           if (ld) { s1 = { ...s1, depTime: ld.scheduled.slice(11, 16), duration: null }; liveUsed = true; }
           if (la) { s2 = { ...s2, arrTime: la.hm }; liveOff = la.off; liveUsed = true; }
         }
@@ -23869,6 +23905,8 @@ function initSupabaseClient() {
       const rec = (appState.liveFlight || {})[itemId];
       const tg = liveFlightTarget(item);
       if (!item || !rec || !rec.flight || !tg) return;
+      if (!liveRowLegOk(rec.flight, liveOtherEnd(item, tg.kind), rec.source)) { showToast("查到的是同班號的另一段航程，沒有套用"); return; }
+      const before = { startTime: item.startTime, endTime: item.endTime, endDayOffset: item.endDayOffset };
       const sch = (rec.flight.scheduled || "").slice(11, 16);
       if (!/^\d\d:\d\d$/.test(sch)) return;
       const toM = t => /^\d\d:\d\d$/.test(t || "") ? +t.slice(0, 2) * 60 + +t.slice(3) : null;
@@ -23879,7 +23917,7 @@ function initSupabaseClient() {
         item.startTime = sch;
         const legs = Array.isArray(item.legFlightNos) ? item.legFlightNos : [];
         const arrFlight = legs.length ? parseFlightNo(legs[legs.length - 1]) : tg.flight;
-        const la = item.arrIata ? await fetchLiveArrival(arrFlight, String(item.arrIata).toUpperCase(), tg.date) : null;
+        const la = item.arrIata ? await fetchLiveArrival(arrFlight, String(item.arrIata).toUpperCase(), tg.date, liveOtherEnd(item, "A")) : null;
         if (la) { item.endTime = la.hm; item.endDayOffset = la.off; }
         else if (oldS !== null && oldE !== null) {
           const end = oldE + Number(item.endDayOffset || 0) * 1440 + (toM(sch) - oldS);
@@ -23887,6 +23925,16 @@ function initSupabaseClient() {
           item.endTime = fmt(((end % 1440) + 1440) % 1440); item.endDayOffset = off;
         }
       } else item.endTime = sch;
+      // 套用後飛行時間不合理（抵達比起飛早、或比正常久很多）：不套用，維持原本的時間
+      const trip = getActiveTrip(), di = appState.activeDayIndex || 0;
+      const fixOff = plausibleFlightOffset(trip, di, item);
+      if (fixOff !== null) item.endDayOffset = fixOff;
+      if (flightTimesBad(trip, di, item)) {
+        Object.assign(item, before);
+        showToast("航班資料的時間和這一段對不上，沒有套用；請以訂位紀錄為準");
+        renderAll();
+        return;
+      }
       saveAppState(); debouncedSyncToCloud(); renderAll();
       showToast(tg.kind === "D" && item.endTime ? `已改成 ${item.startTime} → ${item.endTime}` : `已改成 ${sch}`);
     }
@@ -24086,7 +24134,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v137";
+    const APP_VERSION = "v138";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

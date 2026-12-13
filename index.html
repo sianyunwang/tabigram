@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=0a0c8047"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=73cfd421"><\/script>');
     })();
   </script>
   <script>
@@ -2980,19 +2980,14 @@
       border-radius: var(--ui-radius);
       box-shadow: none;
     }
+    /* 底部導覽：深色膠囊（2026-12-13，和 iOS App 一樣；尺寸、選中的小膠囊見「底部導覽＋新增鈕」段） */
     body.ui26 .bottom-dock {
-      background: var(--ui-card);
+      background: var(--ui-ink);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       border: 0;
-      border-radius: 10px;
+      border-radius: 999px;
       box-shadow: none;
-    }
-    body.ui26 .dock-tab { position: relative; color: var(--ui-sub); font-weight: 700; border-radius: var(--ui-radius); }
-    body.ui26 .dock-tab.active { background: transparent; color: var(--ui-ink); font-weight: 800; }
-    body.ui26 .dock-tab.active::after {
-      content: ""; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px;
-      border-radius: 50%; background: var(--ui-accent);
     }
     body.ui26 .floating-add-circle { background: var(--ui-accent); color: #fff; border: 0; box-shadow: none; }
 
@@ -3075,7 +3070,8 @@
     /* ---------- 深色模式：舊的深色樣式有 !important，這裡要壓過去 ---------- */
     html[data-mode="dark"] body.ui26 :is(.app-header, .day-weather-card, .bottom-dock) { box-shadow: none !important; border-color: transparent !important; }
     html[data-mode="dark"] body.ui26 .app-header { background: var(--ui-bg) !important; }
-    html[data-mode="dark"] body.ui26 :is(.day-weather-card, .bottom-dock) { background: var(--ui-card) !important; }
+    html[data-mode="dark"] body.ui26 .day-weather-card { background: var(--ui-card) !important; }
+    html[data-mode="dark"] body.ui26 .bottom-dock { background: var(--ui-ink) !important; }
     html[data-mode="dark"] body.ui26 .timeline-card.now-active { background: var(--ui-peach) !important; }
     html[data-mode="dark"] body.ui26 .timeline-card.done-card { background: var(--ui-card) !important; }
     html[data-mode="dark"] body.ui26 .modal-sheet { background: var(--ui-bg); }
@@ -3093,12 +3089,10 @@
     html[data-mode="dark"] body.ui26 :is(.fb-cat.on, .guide-tab.on, .rp-regions button.on, .menu-btn.open, .lock-btn.on) { background: var(--ui-charcoal) !important; color: #fff !important; }
     html[data-mode="dark"] body.ui26 .trip-tab.memories-tab { background: var(--ui-peach) !important; color: var(--ui-peach-ink); }
     html[data-mode="dark"] body.ui26 .trip-tab.viewing-memory { background: var(--ui-accent) !important; color: #fff; }
-    html[data-mode="dark"] body.ui26 .dock-tab.active { background: transparent !important; color: var(--ui-ink) !important; }
+    html[data-mode="dark"] body.ui26 .dock-tab.active { background: var(--ui-bg) !important; color: var(--ui-ink) !important; }
     html[data-mode="dark"] body.ui26 .floating-add-circle { background: var(--ui-accent) !important; color: #fff !important; }
     html[data-mode="dark"] body.ui26 .a2hs-card { background: var(--ui-charcoal); }
     html[data-mode="dark"] body.ui26 .mode-switch { background: var(--ui-line); }
-    /* 英文版底部導覽字比較長：縮小左右留白，375px 寬也放得下 */
-    html[lang="en"] body.ui26 .bottom-dock > button { padding-left: 11px; padding-right: 11px; }
     /* 深色模式：舊的深色規則有 !important，會把選中的天、進行中的「我到了」蓋成灰色，這裡補回橘色 */
     html[data-mode="dark"] body.ui26 .day-pill.active { background: var(--ui-accent, #FF4F00) !important; color: #fff !important; }
     html[data-mode="dark"] body.ui26 #timelineView .card-chip.checkin-chip.now { background: var(--ui-accent, #FF4F00) !important; color: #fff !important; }
@@ -4345,15 +4339,46 @@ body.ui26 .day-recap { border: 0; border-radius: var(--ui-radius, 7px); backgrou
 .dr-early { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: -2px 2px 10px; font-size: 12.5px; color: var(--ui-sub, var(--sub)); }
 .dr-early-btn { min-height: 32px; padding: 4px 2px; border: 0; background: none; color: var(--ui-accent, #FF4F00); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
-/* ---------- 底部導覽＋新增鈕 ---------- */
-@media (max-width: 1023px) {
-  body.ui26 .bottom-bar-wrapper { left: 14px; right: 14px; transform: none; gap: 12px; justify-content: stretch; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
-  body.ui26 .bottom-dock { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 6px 4px; border-radius: 10px; }
-  body.ui26 .bottom-dock > .dock-tab { height: 40px; padding: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12.5px; font-weight: 400; color: var(--ui-sub, #5B564F); }
-  body.ui26 .bottom-dock > .dock-tab.active { color: var(--ui-ink, #2A2724); font-weight: 700; }
-  body.ui26 .bottom-dock > .dock-tab.active::after { position: static; margin: 0; }
+/* ---------- 底部導覽＋新增鈕：深色膠囊（2026-12-13，樣板 ios/Tabigram/Tabigram/UI/BottomBar.swift） ----------
+   整條 58、膠囊內距 6、＋鈕 58×58、分頁字 13px、左右 14、膠囊和＋鈕間隔 10；不加陰影、框線、毛玻璃。
+   淺色模式：深墨膠囊＋底色字；深色模式 --ui-ink 是淺色，自動反過來。 */
+body.ui26 .bottom-bar-wrapper { gap: 10px; }
+body.ui26 .bottom-dock { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; height: 58px; padding: 6px; }
+body.ui26 .bottom-dock > .dock-tab {
+  position: relative; z-index: 1; height: 46px; min-width: 0; padding: 0 4px !important; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px; background: transparent; overflow: hidden; white-space: nowrap;
+  font: 500 13px/1 var(--sans); color: var(--ui-bg); opacity: .72;   /* 沒選中：底色字 72%（App 用 0.72） */
+  transition: opacity .2s ease-out;
 }
-body.ui26 .floating-add-circle { width: 54px; height: 54px; font: 500 30px/1 var(--ui-num); padding-bottom: 2px; }
+body.ui26 .bottom-dock > .dock-tab.active { color: var(--ui-ink); font-weight: 700; opacity: 1; background: var(--ui-bg); }
+body.ui26 .bottom-dock > .dock-tab:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+/* 選中的小膠囊：一個底色色塊，跟著 .active 滑過去（switchMainView 不用改）。不支援 :has() 的舊瀏覽器用上面那行：小膠囊直接畫在選中的分頁上 */
+@supports selector(:has(*)) {
+  body.ui26 .bottom-dock::before {
+    content: ""; position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 3);
+    border-radius: 999px; background: var(--ui-bg); transition: transform .2s ease-out;
+  }
+  body.ui26 .bottom-dock:has(#tabBtnWish.active)::before { transform: translateX(100%); }
+  body.ui26 .bottom-dock:has(#tabBtnBudget.active)::before { transform: translateX(200%); }
+  body.ui26 .bottom-dock > .dock-tab.active { background: transparent; }
+  html[data-mode="dark"] body.ui26 .bottom-dock > .dock-tab.active { background: transparent !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.ui26 .bottom-dock::before, body.ui26 .bottom-dock > .dock-tab { transition: none; }
+}
+body.ui26 .floating-add-circle { width: 58px; height: 58px; font: 500 30px/1 var(--ui-num); padding-bottom: 2px; }
+@media (max-width: 1023px) {
+  body.ui26 .bottom-bar-wrapper { left: 14px; right: 14px; transform: none; justify-content: stretch; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
+  /* 底部列變高：頁面最下面多留一點，最後一張卡、清單、想去不會被蓋住 */
+  body.ui26 { padding-bottom: max(115px, calc(env(safe-area-inset-bottom, 0px) + 104px)); }
+}
+/* 電腦版（2026-12-13 創辦人選 A）：膠囊放在左欄（時間軸）下方置中，最寬 440；三個區塊同時看得到，點分頁＝捲到那一區（scrollDeskToView） */
+@media (min-width: 1024px) {
+  body.ui26 { --u26-cw: min(100vw, 1360px); --u26-colL: calc((var(--u26-cw) - 88px) * 9 / 14); }
+  body.ui26 .bottom-dock { display: grid !important; }
+  body.ui26 .bottom-bar-wrapper { left: calc((100vw - var(--u26-cw)) / 2 + 28px + var(--u26-colL) / 2); right: auto; width: min(440px, calc(var(--u26-colL) - 28px)); transform: translateX(-50%); bottom: 24px; justify-content: stretch; }
+  body.ui26 #wishView { display: none !important; }   /* 電腦版的想去畫在右欄（#wishViewDesk） */
+}
 </style>
 <style id="ui26-v19C">
 /* ===== V19 第 C 段：新增行程卡片、選車站、路線圖、航班、分享卡編輯、新增旅行、第一次使用、彈窗（2026-12-10）===== */
@@ -4403,6 +4428,28 @@ body.ui26 #itemModal .u26-fllook { flex: none; min-height: 40px; padding: 0 14px
 body.ui26 #itemModal .u26-fllook .ic { display: none; }
 body.ui26 #itemModal #fFlightLookupMsg:empty { display: none; }
 body.ui26 #itemModal #fFlightLookupMsg { display: block; margin-top: 6px; }
+/* 轉機：每段一列（2026-12-13 轉機第 2 批） */
+#fLegFlights .u26-leg { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border, #E3DED6); }
+#fLegFlights .u26-leg-hd { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+#fLegFlights .u26-leg-hd b { font-size: 14px; }
+#fLegFlights .u26-leg-hd span { flex: 1; min-width: 0; font-family: var(--ui-num, inherit); font-size: 14px; font-weight: 700; color: var(--sub); }
+#fLegFlights .u26-leg-look { flex: none; min-height: 34px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--ui-peach, #FFE2CF); color: var(--ui-peach-ink, #A33300); font-size: 13px; font-weight: 700; }
+#fLegFlights .leg-flight { margin-bottom: 6px; font-family: var(--ui-num, inherit); font-weight: 700; }
+#fLegFlights .u26-leg-t { display: flex; align-items: flex-start; gap: 6px; }
+#fLegFlights .u26-leg-f { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; }
+#fLegFlights .u26-leg-f small { font-size: 12px; color: var(--sub); }
+#fLegFlights .u26-leg-f input[type=time] { width: 100%; min-height: 40px; font-family: var(--ui-num, inherit); font-size: 16px; font-weight: 700; }
+#fLegFlights .u26-leg-f select { width: 100%; padding: 8px 6px; }
+#fLegFlights .u26-leg-f select[hidden] { display: none; }
+#fLegFlights .u26-leg-f em { font-style: normal; font-weight: 700; color: var(--ui-peach-ink, #A33300); margin-left: 6px; }
+#fLegFlights .u26-leg-f em:empty { display: none; }
+#fLegFlights .u26-leg-arr { align-self: flex-start; margin-top: 28px; color: var(--sub); }
+#fLegFlights .leg-msg { display: block; margin-top: 4px; white-space: pre-line; }
+#fLegFlights .leg-msg:empty { display: none; }
+#fLegFlights .leg-warn { display: block; margin-top: 4px; font-size: 12.5px; color: #C2410C; }
+#fLegFlights .leg-warn[hidden] { display: none; }
+#fLegFlights .u26-leg-conn { display: block; margin-top: 8px; font-size: 12.5px; color: var(--sub); }
+#fLegFlights .u26-leg-conn:empty { display: none; }
 /* 登機證：膠帶、機場代碼大字、虛線撕線、時間下面寫哪裡的時間 */
 body.ui26 #itemModal .u26-im-tape { display: none; }
 body.ui26 #itemModal .u26-im-flight .u26-im-times { padding: 14px; }
@@ -7611,6 +7658,18 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
      */
     const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
     const TIME_RE = /^\d{1,2}:\d{2}$/;
+    // 2026-12-13：航班各段時刻（legTimes）只接受 00:00～23:59
+    const LEG_HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+    // 航班各段時刻：每段 { dep, depDay, arr, arrDay }，時間是各機場當地時間，天數相對卡片那一天（-1～3），最多 3 段
+    // iOS 的 TripSanitizer.swift 要逐字照做（tools/ios/crosscheck）
+    function sanitizeLegTimes(v) {
+      if (!Array.isArray(v)) return undefined;
+      const hm = x => (x != null && LEG_HM_RE.test(String(x))) ? String(x) : "";
+      const dd = x => Math.max(-1, Math.min(3, parseInt(x, 10) || 0));
+      return v.slice(0, 3).map(l => (l && typeof l === "object" && !Array.isArray(l))
+        ? { dep: hm(l.dep), depDay: dd(l.depDay), arr: hm(l.arr), arrDay: dd(l.arrDay) }
+        : { dep: "", depDay: 0, arr: "", arrDay: 0 });
+    }
 
     function safeIdOr(v, prefix) {
       if (typeof v === "string" && SAFE_ID_RE.test(v)) return v;
@@ -7677,6 +7736,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           if (it.costLabel != null) it.costLabel = stripMarkup(it.costLabel, 30);
           if (it.legFlightNos != null) { if (Array.isArray(it.legFlightNos)) it.legFlightNos = it.legFlightNos.slice(0, 3).map(x => stripMarkup(String(x || ""), 12)); else delete it.legFlightNos; }
           if (it.viaIata != null) it.viaIata = Array.isArray(it.viaIata) ? it.viaIata.map(x => String(x).toUpperCase()).filter(x => /^[A-Z]{3}$/.test(x)).slice(0, 2) : [];
+          if (it.legTimes != null) { const lt = sanitizeLegTimes(it.legTimes); if (lt) it.legTimes = lt; else delete it.legTimes; }
           if (it.mapUrl != null) it.mapUrl = /^https:\/\//i.test(String(it.mapUrl)) ? String(it.mapUrl).slice(0, 500) : "";
           if (it.links != null) it.links = Array.isArray(it.links) ? it.links.filter(l => l && /^(https?:\/\/|mailto:|tel:)/i.test(String(l.url || ""))).slice(0, 6).map(l => ({ url: String(l.url).slice(0, 500), label: stripMarkup(String(l.label || ""), 30) })) : [];
           if (it.stamps != null) {
@@ -7749,6 +7809,14 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         appState.memoryPicks[k] = v.map(String).filter(x => /^[A-Za-z0-9_\-\/.]{1,200}$/.test(x)).slice(0, 3);
       });
       appState.stampedTripIds = (Array.isArray(appState.stampedTripIds) ? appState.stampedTripIds : []).map(String).filter(id => SAFE_ID_RE.test(id)).slice(-200);
+      // 轉機章（本機）：{ 旅程 id: [{ itemId, iata, kind, t, seed, sync }] }；不放在旅程物件裡，才不會跟著共享行程上傳
+      const fsAll = appState.flightStamps && typeof appState.flightStamps === "object" && !Array.isArray(appState.flightStamps) ? appState.flightStamps : {};
+      appState.flightStamps = {};
+      Object.keys(fsAll).slice(0, 500).forEach(tid => {
+        if (!SAFE_ID_RE.test(tid) || !Array.isArray(fsAll[tid])) return;
+        const list = fsAll[tid].map(cleanFlightStamp).filter(Boolean).slice(0, 300);
+        if (list.length) appState.flightStamps[tid] = list;
+      });
     }
 
     function getActiveTrip() {
@@ -7839,6 +7907,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       document.body.classList.toggle("ui26", ["clean", "metallic", "lilac"].includes(appState.uiTheme));
       applyCreatorUiTheme(creator);
       if (typeof applyColorMode === "function") applyColorMode();
+      if (typeof fitDockTabs === "function") fitDockTabs();
 
       const sel = document.getElementById("uiThemeSelect");
       if (sel) { fillCreatorThemeOptions(sel); sel.value = appState.uiTheme; }
@@ -11149,6 +11218,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         document.getElementById("fFlightNo").value = item.flightNo || "";
         u26TimeSrcNote("");
         window.__legFlightPrefill = Array.isArray(item.legFlightNos) ? item.legFlightNos : [];
+        window.__legTimesPrefill = validLegTimes(item);
         const lfBox = document.getElementById("fLegFlights"); if (lfBox) lfBox.innerHTML = "";
         document.getElementById("fGateSeat").value = item.gateSeat || "";
         document.getElementById("fRoadFrom").value = item.roadFrom || "";
@@ -11219,6 +11289,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         document.getElementById("fFlightNo").value = "";
         u26TimeSrcNote("");
         window.__legFlightPrefill = [];
+        window.__legTimesPrefill = null;
         const lfBox2 = document.getElementById("fLegFlights"); if (lfBox2) lfBox2.innerHTML = "";
         document.getElementById("fGateSeat").value = "";
         document.getElementById("fRoadFrom").value = "";
@@ -11573,6 +11644,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         viaIata,
         flightNo,
         legFlightNos: legFlightNos.some(Boolean) ? legFlightNos : undefined,
+        legTimes: type === "flight" && viaIata.length ? legFormLegTimes(startTime, endTime, endDayOffset) : undefined,
         gateSeat,
         roadFrom,
         roadTo,
@@ -11643,7 +11715,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       // 航班的「+1日」跟時區對不上（例如 TPE 23:40 → LAX 19:00 其實當天就到）：自動改成合理的那一天
       { const fo = plausibleFlightOffset(trip, trip.days.indexOf(targetDay), payload);
         if (fo !== null && fo !== (Number(payload.endDayOffset) || 0)) {
-          payload.endDayOffset = fo;
+          setFlightEndDay(payload, fo);
           setTimeout(() => showToast(fo === 0 ? "依兩地時差，這班飛機是「當天」抵達（當地時間），已幫你調整" : `依兩地時差，已調整成抵達 ${fo > 0 ? "+" : ""}${fo} 日（當地時間）`, 4200), 400);
         } }
       sortDayItems(day);
@@ -15604,7 +15676,42 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       document.body.dataset.view = view;
       if (view === "budget") renderBudgetAndChecklist();
       if (view === "wish") renderWishlist();
+      if (window.matchMedia("(min-width: 1024px)").matches) scrollDeskToView(view);
+      fitDockTabs();
     }
+
+    // 電腦版三個區塊同時看得到：點分頁＝捲到那一區（2026-12-13 創辦人決定）
+    function scrollDeskToView(view) {
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      if (view === "timeline") { window.scrollTo({ top: 0, behavior }); return; }
+      const bv = document.getElementById("budgetView"); if (!bv) return;
+      const target = view === "wish" ? document.getElementById("wishViewDesk") : bv.querySelector(".u26-bud-card, .form-card");
+      if (!target) return;
+      bv.scrollTo({ top: Math.max(0, bv.scrollTop + target.getBoundingClientRect().top - bv.getBoundingClientRect().top), behavior });
+    }
+
+    // 底部分頁字放不下時縮小，最多縮到 80%（和 App 的 minimumScaleFactor 0.8 一樣；英文「Lists & budget」用得到）
+    function fitDockTabs() {
+      const d = document.getElementById("bottomNavDock"); if (!d) return;
+      const on = document.body.classList.contains("ui26");
+      d.querySelectorAll(".dock-tab").forEach(b => {
+        b.style.fontSize = "";
+        if (!on || !b.clientWidth) return;
+        let fs = parseFloat(getComputedStyle(b).fontSize) || 13;
+        const min = fs * 0.8;
+        while (b.scrollWidth > b.clientWidth + 0.5 && fs > min) { fs = Math.max(min, fs - 0.25); b.style.fontSize = fs + "px"; }
+      });
+    }
+    (function initDockFit() {
+      const go = () => {
+        const d = document.getElementById("bottomNavDock"); if (!d) return;
+        if (window.ResizeObserver) new ResizeObserver(() => fitDockTabs()).observe(d);   // 畫面寬度改變、對話框關掉後重新出現
+        new MutationObserver(() => fitDockTabs()).observe(d, { subtree: true, childList: true, characterData: true });   // 切換語言
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDockTabs);
+        fitDockTabs();
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+    })();
 
     /*************************************************************************
      * 11. DUAL-TRACK FINANCE & CHECKLIST VIEW
@@ -17554,6 +17661,7 @@ function initSupabaseClient() {
           try { await publishActiveTripToCloud(true, t); } catch (e) { console.warn(e); }
         }
         await uploadLocalOnlyTrips();
+        pullFlightStamps().catch(() => {});   // 轉機章（另一張表，失敗不影響行程同步；雲端還沒執行 V19 時安靜略過）
         lastCloudPullAt = Date.now();
       } catch (e) {}
     }
@@ -19892,7 +20000,7 @@ function initSupabaseClient() {
           setTimeout(() => wishGeocode(trip, w), 1500 * nWishAdded);   // 背景補座標（每秒最多查一次）
         });
       }
-      trip.days.forEach((d, di) => { (d.items || []).forEach(it => { const o = plausibleFlightOffset(trip, di, it); if (o !== null) it.endDayOffset = o; }); sortItemsByTime(trip, di, d.items); });
+      trip.days.forEach((d, di) => { (d.items || []).forEach(it => { const o = plausibleFlightOffset(trip, di, it); if (o !== null) setFlightEndDay(it, o); }); sortItemsByTime(trip, di, d.items); });
       sanitizeTripData(trip);
 
       appState.activeTripId = trip.id;
@@ -20054,7 +20162,7 @@ function initSupabaseClient() {
         const items = (day && day.items) || [];
         items.forEach(it => {
           const o = plausibleFlightOffset(trip, di, it);
-          if (o !== null && o !== (Number(it.endDayOffset) || 0)) { it.endDayOffset = o; changed = true; }
+          if (o !== null && o !== (Number(it.endDayOffset) || 0)) { setFlightEndDay(it, o); changed = true; }
         });
         if (new Set(items.map(i => i && i.startTz).filter(Boolean)).size > 1) {
           const before = items.map(i => i && i.id).join("|");
@@ -23612,6 +23720,171 @@ function initSupabaseClient() {
       const m = String(s || "").toUpperCase().match(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?0*(\d{1,4})\b/);
       return m ? m[1] + m[2] : "";
     }
+
+    // ---------- 2026-12-13 一張航班卡多段：路線、各段時刻（docs/flight-legs-plan-2026-12-13.md 第 3.1 節）----------
+    // 路線＝出發、轉機（最多 2 個）、抵達；段數＝轉機個數＋1
+    function flightRoute(item) {
+      const up = x => String(x || "").trim().toUpperCase();
+      const via = (Array.isArray(item && item.viaIata) ? item.viaIata : []).map(up).filter(x => /^[A-Z]{3}$/.test(x)).slice(0, 2);
+      return [up(item && item.depIata), ...via, up(item && item.arrIata)];
+    }
+    // 卡片時間 "9:05" → "09:05"；格式不對 → ""
+    function legHm(s) { return TIME_RE.test(String(s || "")) ? String(s).padStart(5, "0") : ""; }
+    // 讀各段時刻前先核對：舊版改過卡片（時間或轉機機場）後 legTimes 會過期，對不上就當作沒有
+    function validLegTimes(item) {
+      if (!item || item.type !== "flight") return null;
+      const lt = sanitizeLegTimes(item.legTimes);
+      const n = flightRoute(item).length - 1;
+      if (!lt || n < 2 || lt.length !== n) return null;
+      const first = lt[0], last = lt[n - 1];
+      if (first.dep !== legHm(item.startTime) || first.depDay !== 0) return null;
+      if (last.arr !== legHm(item.endTime) || last.arrDay !== Math.max(-1, Math.min(3, parseInt(item.endDayOffset, 10) || 0))) return null;
+      return lt;
+    }
+    function airportTzOf(code) { return CSV_AIRPORT_TZ[code] || (AIRPORTS_DB[code] && AIRPORTS_DB[code].tz) || ""; }
+    // 每一段：班號、起訖機場、起降的絕對時間（毫秒；算不出來是 NaN）
+    // 第一段起飛用卡片的出發時區、最後一段抵達用卡片的抵達時區（和卡片時間一致）；轉機機場用機場的時區
+    function flightLegs(trip, dayIdx, item) {
+      const route = flightRoute(item), n = route.length - 1;
+      const nos = Array.isArray(item && item.legFlightNos) ? item.legFlightNos : [];
+      const lt = validLegTimes(item);
+      const day0 = tripDayDateStr(trip, dayIdx);
+      const startTz = (item && item.startTz) || (trip && trip.homeTz) || "Asia/Taipei", endTz = (item && item.endTz) || startTz;
+      const at = (hm, off, tz) => {
+        if (!day0 || !hm || !tz) return NaN;
+        const [y, m, d] = day0.split("-").map(Number);
+        const ds = cdLocalDateStr(new Date(y, m - 1, d + off));
+        return Date.parse(`${ds}T${hm}:00Z`) - tzOffsetAt(tz, ds, hm) * 60000;
+      };
+      const endOff = Math.max(-3, Math.min(3, parseInt(item && item.endDayOffset, 10) || 0));
+      const legs = [];
+      for (let i = 0; i < n; i++) {
+        const flight = parseFlightNo(nos[i] || (i === 0 ? item.flightNo : "")) || (i === 0 && n === 1 ? parseFlightNo(item.title) : "");
+        const depHm = lt ? lt[i].dep : (i === 0 ? legHm(item.startTime) : ""), depOff = lt ? lt[i].depDay : 0;
+        const arrHm = lt ? lt[i].arr : (i === n - 1 ? legHm(item.endTime || item.startTime) : ""), arrOff = lt ? lt[i].arrDay : (i === n - 1 ? endOff : 0);
+        legs.push({
+          i, flight, from: route[i], to: route[i + 1],
+          depAt: at(depHm, depOff, i === 0 ? startTz : airportTzOf(route[i])),
+          arrAt: at(arrHm, arrOff, i === n - 1 ? endTz : airportTzOf(route[i + 1]))
+        });
+      }
+      return legs;
+    }
+
+    // ---------- 轉機章：本機 appState.flightStamps ＋ 雲端 public.flight_stamps（SUPABASE_FLIGHT_STAMPS_V19.sql）----------
+    // 不放進手札 journal_data：舊版的清理規則只留出境、入境（L7684 一帶），上傳手札時會把轉機章清掉。
+    // 也不放在旅程物件裡：舊版上傳共享行程時只刪 stamps，別的欄位會跟著上傳給旅伴。
+    // 一枚章：{ itemId, iata, kind: via（轉機章）| dep | arr（改機場後保留、不佔卡片格子）, t, seed, sync }
+    // sync：add 還沒上傳、del 等著從雲端刪除、re 先刪再新增；沒有 sync＝和雲端一致
+    function cleanFlightStamp(s) {
+      if (!s || typeof s !== "object") return null;
+      const iata = String(s.iata || "").toUpperCase();
+      if (!SAFE_ID_RE.test(String(s.itemId || "")) || !/^[A-Z]{3}$/.test(iata) || !["via", "dep", "arr"].includes(s.kind) || !isFinite(s.t) || +s.t < Date.UTC(2020, 0, 1)) return null;
+      const o = { itemId: String(s.itemId), iata, kind: s.kind, t: +s.t, seed: String(s.seed || "").slice(0, 80) };
+      if (["add", "del", "re"].includes(s.sync)) o.sync = s.sync;
+      return o;
+    }
+    const flightStampKey = s => `${s.itemId}|${s.iata}|${s.kind}`;
+    function flightStampsFor(tripId, itemId) {
+      return (((appState.flightStamps || {})[tripId]) || []).filter(s => s.sync !== "del" && (!itemId || s.itemId === itemId));
+    }
+    function addFlightStamp(tripId, st) {
+      const s = cleanFlightStamp({ ...st, sync: "add" });
+      if (!s || !SAFE_ID_RE.test(String(tripId || ""))) return false;
+      appState.flightStamps = appState.flightStamps || {};
+      const list = appState.flightStamps[tripId] = appState.flightStamps[tripId] || [];
+      const old = list.find(x => flightStampKey(x) === flightStampKey(s));
+      if (old && old.sync !== "del") return false;               // 已經有這枚
+      if (old) Object.assign(old, s, { sync: "re" });             // 剛移除、還沒同步就又蓋：雲端先刪再新增
+      else if (list.length >= 300) return false;
+      else list.push(s);
+      saveAppState();
+      flushFlightStamps();
+      return true;
+    }
+    function removeFlightStamp(tripId, itemId, iata, kind) {
+      const list = (appState.flightStamps || {})[tripId];
+      if (!list) return false;
+      const i = list.findIndex(x => x.itemId === itemId && x.iata === iata && x.kind === kind && x.sync !== "del");
+      if (i < 0) return false;
+      const trip = (appState.trips || []).find(t => t.id === tripId);
+      if (!trip || !trip.shareCode) list.splice(i, 1);           // 從沒上過雲端的旅程：直接拿掉
+      else list[i].sync = "del";
+      if (!list.length) delete appState.flightStamps[tripId];
+      saveAppState();
+      flushFlightStamps();
+      return true;
+    }
+    let flightStampsUnavailable = false;   // 雲端還沒執行 V19：這次開啟不再試，章先留在手機
+    let flightStampsFlushP = null, flightStampsAgain = false;
+    function flightStampTableMissing(e) {
+      return !!e && (e.code === "42P01" || e.code === "PGRST205" || (/flight_stamps/.test(String(e.message || "")) && /could not find|does not exist/i.test(String(e.message || ""))));
+    }
+    function flushFlightStamps() {
+      if (flightStampsFlushP) { flightStampsAgain = true; return flightStampsFlushP; }
+      flightStampsFlushP = (async () => {
+        do { flightStampsAgain = false; await flushFlightStampsOnce(); } while (flightStampsAgain && !flightStampsUnavailable);
+      })().catch(() => {}).finally(() => { flightStampsFlushP = null; });
+      return flightStampsFlushP;
+    }
+    async function flushFlightStampsOnce() {
+      if (!sbClient || !currentCloudUser || flightStampsUnavailable) return;
+      const uid = currentCloudUser.id;
+      let changed = false;
+      try {
+        for (const tid of Object.keys(appState.flightStamps || {})) {
+          const trip = (appState.trips || []).find(t => t.id === tid);
+          if (!trip || !trip.shareCode || trip.cloudStatus) continue;   // 還沒上雲端、別的身分的、已退出的旅程：先留在手機
+          const list = appState.flightStamps[tid] || [];
+          for (const s of list.filter(x => x.sync)) {
+            if (!currentCloudUser || currentCloudUser.id !== uid) return;
+            if (s.sync === "del" || s.sync === "re") {
+              const { error } = await sbClient.from("flight_stamps").delete()
+                .eq("user_id", uid).eq("trip_id", tid).eq("item_id", s.itemId).eq("iata", s.iata).eq("kind", s.kind);
+              if (error) { if (flightStampTableMissing(error)) { flightStampsUnavailable = true; return; } continue; }
+              if (s.sync === "del") { const k = list.indexOf(s); if (k >= 0) list.splice(k, 1); changed = true; continue; }
+              s.sync = "add"; changed = true;
+            }
+            const { error } = await sbClient.from("flight_stamps").insert({
+              trip_id: tid, item_id: s.itemId, iata: s.iata, kind: s.kind, stamped_at: new Date(s.t).toISOString(), seed: s.seed
+            });
+            if (!error || error.code === "23505") { delete s.sync; changed = true; }   // 23505：雲端已經有這枚
+            else if (flightStampTableMissing(error)) { flightStampsUnavailable = true; return; }
+          }
+          if (appState.flightStamps[tid] === list && !list.length) delete appState.flightStamps[tid];
+        }
+      } finally {
+        if (changed) saveAppState();
+      }
+    }
+    // 登入或重新整理時：先把手機上還沒上傳的送出去，再拿雲端的章（只有自己的，RLS 擋住別人的）
+    async function pullFlightStamps() {
+      if (!sbClient || !currentCloudUser || flightStampsUnavailable) return;
+      await flushFlightStamps();
+      if (!currentCloudUser || flightStampsUnavailable) return;
+      const uid = currentCloudUser.id;
+      const { data, error } = await sbClient.from("flight_stamps").select("trip_id,item_id,iata,kind,stamped_at,seed").eq("user_id", uid).limit(5000);
+      if (error) { if (flightStampTableMissing(error)) flightStampsUnavailable = true; return; }
+      if (!currentCloudUser || currentCloudUser.id !== uid || flightStampsFlushP) return;   // 換了帳號、或中途又蓋了章：下次再合併
+      const cloud = {};
+      (data || []).forEach(r => {
+        const s = cleanFlightStamp({ itemId: r.item_id, iata: r.iata, kind: r.kind, t: Date.parse(r.stamped_at), seed: r.seed });
+        if (s && SAFE_ID_RE.test(String(r.trip_id || ""))) (cloud[r.trip_id] = cloud[r.trip_id] || []).push(s);
+      });
+      const mine = new Set((appState.trips || []).map(t => t.id));
+      const next = {};
+      // 不在目前身分旅程裡的（訪客的、別的帳號的）：原樣留著
+      Object.keys(appState.flightStamps || {}).forEach(tid => { if (!mine.has(tid)) next[tid] = appState.flightStamps[tid]; });
+      mine.forEach(tid => {
+        const pending = (((appState.flightStamps || {})[tid]) || []).filter(s => s.sync);
+        const pendKeys = new Set(pending.map(flightStampKey));
+        // 雲端沒有、手機上也不是待上傳的：在別的裝置移除了，這裡也拿掉
+        const list = [...pending, ...(cloud[tid] || []).filter(s => !pendKeys.has(flightStampKey(s)))].slice(0, 300);
+        if (list.length) next[tid] = list;
+      });
+      appState.flightStamps = next;
+      saveAppState();
+    }
     // 這張航班卡要不要顯示即時資訊：桃園出發或抵達、有航班編號、日期在昨天～明天
     function liveFlightTarget(item) {
       if (!item || item.type !== "flight" || item.status === "cancelled") return null;
@@ -23844,8 +24117,94 @@ function initSupabaseClient() {
       el.hidden = !text;
     }
     document.addEventListener("change", e => { if (e.target && ["fStartHour", "fStartMin", "fEndHour", "fEndMin"].includes(e.target.id)) u26TimeSrcNote(""); });
+    function flightLookupErrText(e) {
+      e = e || "";
+      return /not_configured/.test(e) ? "這個功能還沒開通（需要設定 AirLabs）" : /login_required/.test(e) ? "台灣以外的航班要登入後才能自動帶入時刻，也可以手動填寫" : /daily_limit/.test(e) ? "今天的查詢次數用完了，明天再試，或先手動填寫" : /usage_limit/.test(e) ? "本月免費查詢次數用完了" : "暫時查不到，請稍後再試";
+    }
+    // 轉機：帶入第 i 段的時刻（2026-12-13 轉機第 2 批）。日期＝這段起飛那天（還沒填就用前一段抵達那天）
+    // 回傳 { ok, live（起降都是當天的時刻）, err }
+    async function lookupFlightLeg(i) {
+      const rows = legFormRows(), row = rows[i];
+      if (!row) return { ok: false };
+      const msg = row.querySelector(".leg-msg");
+      const flight = parseFlightNo(i === 0 ? document.getElementById("fFlightNo").value : (row.querySelector(".leg-flight") || {}).value);
+      if (!flight) { msg.textContent = i === 0 ? "先在上面填第 1 段的航班編號" : `先填第 ${i + 1} 段的航班編號`; return { ok: false }; }
+      const st = legFormUpdate();
+      const days = (st && st.days) || [];
+      const di = i === 0 ? 0 : (st && st.pts[2 * i].hm ? days[2 * i] : (days[2 * i - 1] || 0));
+      const date = addDaysStr(legFormDate(), di || 0);
+      const route = legFormRoute(), want = route[i] !== "?" ? route[i] : "", wantArr = route[i + 1] !== "?" ? route[i + 1] : "";
+      msg.textContent = "查詢中…";
+      try {
+        await ensureAirportsDb();
+        const a = await fetchFlightSchedule(flight, date);
+        if (!a.ok) { msg.textContent = flightLookupErrText(a.error); return { ok: false, err: a.error }; }
+        let s = a.schedule;
+        if (!s) { msg.textContent = "查不到這段的表定時刻，請手動填寫"; return { ok: false }; }
+        const opts = a.options || [];
+        if (opts.length > 1) {
+          // 同班號好幾段：路線上的起訖機場剛好對到一段就直接用，否則讓使用者選
+          const hit = opts.filter(o => (!want || o.dep === want) && (!wantArr || o.arr === wantArr));
+          if (hit.length === 1 && (want || wantArr)) s = hit[0];
+          else {
+            msg.textContent = "這個班號有好幾段，請選一段";
+            s = await chooseFlightLeg(flight, opts, want);
+            if (!s) { msg.textContent = "已取消，沒有帶入"; return { ok: false }; }
+          }
+        }
+        let depT = s.depTime, arrT = s.arrTime, liveD = false, liveA = false;
+        // 前一段抵達後、這段起飛的鐘面比較早（同一座機場）：這段是隔天起飛，查當天時刻要用隔天
+        let liveDate = date;
+        const prevArr = i > 0 && st ? st.pts[2 * i - 1].hm : "";
+        if (prevArr && !(st.pts[2 * i].hm) && /^\d\d:\d\d$/.test(depT || "") && depT < prevArr) liveDate = addDaysStr(date, 1);
+        if (Math.abs(cdCalendarDaysBetween(cdLocalDateStr(), liveDate)) <= 1) {
+          const date = liveDate;
+          const [ld, la] = await Promise.all([fetchLiveFlightRow(flight, s.dep, "D", date, s.arr), fetchLiveArrival(flight, s.arr, date, s.dep)]);
+          if (ld) { depT = ld.scheduled.slice(11, 16); liveD = true; }
+          if (la) { arrT = la.hm; liveA = true; }
+        }
+        const r2 = legFormRows()[i];
+        if (/^\d\d:\d\d$/.test(depT || "")) r2.querySelector(".leg-dep").value = depT;
+        if (/^\d\d:\d\d$/.test(arrT || "")) r2.querySelector(".leg-arr").value = arrT;
+        // 路線還沒填的機場補上；和路線不同就提醒，不覆蓋
+        let airportsChanged = false;
+        if (i === 0 && !want && s.dep) { document.getElementById("fDepIata").value = s.dep; airportsChanged = true; }
+        if (i === rows.length - 1 && !wantArr && s.arr) { document.getElementById("fArrIata").value = s.arr; airportsChanged = true; }
+        const tzD = airportTzOf(s.dep), tzA = airportTzOf(s.arr);
+        if (i === 0 || i === rows.length - 1) autoSetItemTz(i === 0 ? (tzD || null) : null, i === rows.length - 1 ? (tzA || null) : null);
+        legFormUpdate();
+        const differs = (want && s.dep !== want) || (wantArr && s.arr !== wantArr);
+        // 分行寫：英文版一行一行翻譯
+        msg.textContent = [`已帶入 ${s.dep} ${depT} → ${s.arr} ${arrT}`, liveD && liveA ? "當天的時刻，以航空公司為準" : "航線班表，可能和當天差幾分鐘",
+          a.operatesThatDay === false ? "這天可能沒有飛，請確認日期" : "", differs ? `查到的是 ${s.dep} → ${s.arr}，和這段路線不同，請確認` : ""].filter(Boolean).join("\n");
+        if (airportsChanged) renderAirportEntry();
+        return { ok: true, live: liveD && liveA };
+      } catch (e) {
+        msg.textContent = "暫時查不到，請稍後再試";
+        return { ok: false };
+      }
+    }
+    // 轉機：上面的「全部帶入」＝逐段帶入
+    async function lookupAllLegs() {
+      const msg = document.getElementById("fFlightLookupMsg");
+      if (!parseFlightNo(document.getElementById("fFlightNo").value)) { msg.textContent = "先填第 1 段的航班編號，例如 BR12"; return; }
+      msg.textContent = "查詢中…";
+      u26TimeSrcNote("");
+      const n = legFormRows().length, res = [];
+      for (let i = 0; i < n; i++) {
+        const r = await lookupFlightLeg(i);
+        res.push(r);
+        if (r.err && /not_configured|login_required|daily_limit|usage_limit/.test(r.err)) { msg.textContent = flightLookupErrText(r.err); return; }
+      }
+      const okN = res.filter(r => r.ok).length;
+      const t = document.getElementById("fTitle");
+      if (okN && !t.value.trim()) t.value = u26FlightAutoTitle() || "";
+      msg.textContent = okN === n ? `已帶入 ${n} 段的時刻` : okN ? `${okN} 段已帶入，第 ${res.map((r, i) => r.ok ? "" : i + 1).filter(Boolean).join(window.TG_LANG === "en" ? ", " : "、")} 段沒有帶入，見下方` : "沒有帶入，見下方各段的說明";
+      if (res.some(r => r.ok && !r.live)) u26TimeSrcNote("有幾段是航線班表的時間，可能和當天實際時刻差幾分鐘；請對照登機證或訂位紀錄");
+    }
     async function lookupFlightSchedule() {
       const msg = document.getElementById("fFlightLookupMsg");
+      if (legFormRows().length) return lookupAllLegs();
       const legs = [document.getElementById("fFlightNo").value, ...[...document.querySelectorAll("#fLegFlights .leg-flight")].map(x => x.value)].map(parseFlightNo);
       const first = legs[0], last = legs[legs.length - 1] || first;
       if (!first) { msg.textContent = "先填航班編號，例如 BR12"; return; }
@@ -23857,8 +24216,7 @@ function initSupabaseClient() {
         const a = await fetchFlightSchedule(first, date);
         const b = last && last !== first ? await fetchFlightSchedule(last, date) : a;
         if (!a.ok || !b.ok) {
-          const e = a.error || b.error || "";
-          msg.textContent = /not_configured/.test(e) ? "這個功能還沒開通（需要設定 AirLabs）" : /login_required/.test(e) ? "台灣以外的航班要登入後才能自動帶入時刻，也可以手動填寫" : /daily_limit/.test(e) ? "今天的查詢次數用完了，明天再試，或先手動填寫" : /usage_limit/.test(e) ? "本月免費查詢次數用完了" : "暫時查不到，請稍後再試";
+          msg.textContent = flightLookupErrText(a.error || b.error || "");
           return;
         }
         let s1 = a.schedule, s2 = b.schedule;
@@ -23923,6 +24281,7 @@ function initSupabaseClient() {
       if (!item || !rec || !rec.flight || !tg) return;
       if (!liveRowLegOk(rec.flight, liveOtherEnd(item, tg.kind), rec.source)) { showToast("查到的是同班號的另一段航程，沒有套用"); return; }
       const before = { startTime: item.startTime, endTime: item.endTime, endDayOffset: item.endDayOffset };
+      const lt0 = validLegTimes(item);   // 套用後各段時刻的頭尾跟著改，才不會被當成過期（逐段即時動態在第 4 批）
       const sch = (rec.flight.scheduled || "").slice(11, 16);
       if (!/^\d\d:\d\d$/.test(sch)) return;
       const toM = t => /^\d\d:\d\d$/.test(t || "") ? +t.slice(0, 2) * 60 + +t.slice(3) : null;
@@ -23945,12 +24304,18 @@ function initSupabaseClient() {
       const trip = getActiveTrip(), di = appState.activeDayIndex || 0;
       const fixOff = plausibleFlightOffset(trip, di, item);
       if (fixOff !== null) item.endDayOffset = fixOff;
+      if (lt0) {
+        lt0[0].dep = legHm(item.startTime);
+        lt0[lt0.length - 1].arr = legHm(item.endTime);
+        lt0[lt0.length - 1].arrDay = Math.max(-1, Math.min(3, parseInt(item.endDayOffset, 10) || 0));
+      }
       if (flightTimesBad(trip, di, item)) {
         Object.assign(item, before);
         showToast("航班資料的時間和這一段對不上，沒有套用；請以訂位紀錄為準");
         renderAll();
         return;
       }
+      if (lt0) item.legTimes = lt0;
       saveAppState(); debouncedSyncToCloud(); renderAll();
       showToast(tg.kind === "D" && item.endTime ? `已改成 ${item.startTime} → ${item.endTime}` : `已改成 ${sch}`);
     }
@@ -24150,7 +24515,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v139";
+    const APP_VERSION = "v140";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -26501,16 +26866,183 @@ function initSupabaseClient() {
     function getVia() { return document.getElementById("fViaIata").value.split(",").filter(Boolean); }
     function setVia(list) { document.getElementById("fViaIata").value = list.slice(0, 2).join(","); renderAirportEntry(); }
     function removeVia(i) { const v = getVia(); v.splice(i, 1); setVia(v); }
-    // 有轉機時，每一段各填一個航班編號
+    // 有轉機時每段一列（2026-12-13 轉機第 2 批）：起飛、抵達、帶入；第 2 段起多一格班號（第 1 段的班號是上面的 #fFlightNo）
+    // 第 1 段起飛＝整趟開始、最後一段抵達＝整趟結束，兩邊互相同步；跨日依機場時區自動算，算不出來才給天數選單
+    function legFormRoute() { return [document.getElementById("fDepIata").value.trim().toUpperCase() || "?", ...getVia(), document.getElementById("fArrIata").value.trim().toUpperCase() || "?"]; }
+    function legFormRows() { return [...document.querySelectorAll("#fLegFlights .u26-leg")]; }
+    function legFormWholeHm(which) {
+      const h = document.getElementById(which === "end" ? "fEndHour" : "fStartHour").value, m = document.getElementById(which === "end" ? "fEndMin" : "fStartMin").value;
+      return /^\d\d$/.test(h) && /^\d\d$/.test(m) ? `${h}:${m}` : "";
+    }
+    function legDayOptions(v) { return [-1, 0, 1, 2].map(d => `<option value="${d}"${d === v ? " selected" : ""}>${d === 0 ? "當日" : d > 0 ? `+${d}日` : "-1日"}</option>`).join(""); }
     function renderLegFlightInputs() {
       const box = document.getElementById("fLegFlights");
       if (!box) return;
-      const prev = [...box.querySelectorAll("input")].map(x => x.value);
-      const pts = [document.getElementById("fDepIata").value.trim().toUpperCase() || "?", ...getVia(), document.getElementById("fArrIata").value.trim().toUpperCase() || "?"];
+      const prev = legFormRows().map(r => ({ no: (r.querySelector(".leg-flight") || {}).value, dep: r.querySelector(".leg-dep").value, arr: r.querySelector(".leg-arr").value }));
+      const pts = legFormRoute(), n = pts.length - 1;
       const lbl = document.getElementById("fFlightNoLabel");
-      if (lbl) lbl.textContent = pts.length > 2 ? `第 1 段航班（${pts[0]} → ${pts[1]}）` : "航班編號";
-      box.innerHTML = pts.slice(1, -1).map((p, i) => `<div style="margin-top:8px;"><label class="form-label">第 ${i + 2} 段航班（${escapeHtml(p)} → ${escapeHtml(pts[i + 2])}）</label><input type="text" class="form-input leg-flight" placeholder="CX500" autocapitalize="characters" value="${escapeHtml(prev[i] != null ? prev[i] : (window.__legFlightPrefill || [])[i + 1] || "")}" /></div>`).join("");
+      if (lbl) lbl.textContent = n > 1 ? `第 1 段航班（${pts[0]} → ${pts[1]}）` : "航班編號";
+      const lookBtn = document.querySelector("#flightFieldsBox .u26-fllook span");
+      if (lookBtn) lookBtn.textContent = n > 1 ? "全部帶入" : "帶入時刻";
+      if (n < 2) { box.innerHTML = ""; return; }
+      const pre = prev.length ? null : (window.__legTimesPrefill || null);
+      const nos = window.__legFlightPrefill || [];
+      const startHm = legFormWholeHm("start"), endHm = legFormWholeHm("end");
+      box.innerHTML = pts.slice(0, -1).map((p, i) => {
+        const pv = prev[i] || {}, pl = (pre && pre[i]) || {};
+        const no = pv.no != null ? pv.no : (nos[i] || "");
+        const dep = i === 0 ? startHm : (pv.dep != null ? pv.dep : (pl.dep || ""));
+        const arr = i === n - 1 ? endHm : (pv.arr != null ? pv.arr : (pl.arr || ""));
+        return `<div class="u26-leg" data-i="${i}">
+          <div class="u26-leg-hd"><b>第 ${i + 1} 段</b><span>${escapeHtml(p)} → ${escapeHtml(pts[i + 1])}</span><button type="button" class="mini-btn u26-leg-look" onclick="lookupFlightLeg(${i})">帶入</button></div>
+          ${i > 0 ? `<input type="text" class="form-input leg-flight" placeholder="CX500" autocapitalize="characters" aria-label="第 ${i + 1} 段航班編號" value="${escapeHtml(no)}" />` : ""}
+          <div class="u26-leg-t">
+            <div class="u26-leg-f"><small>起飛時間<em class="leg-depbadge"></em></small><input type="time" class="form-input leg-dep" aria-label="第 ${i + 1} 段起飛時間" value="${escapeHtml(dep)}" /><select class="form-select leg-depday" aria-label="起飛在哪一天" hidden>${legDayOptions(0)}</select></div>
+            <span class="u26-leg-arr" aria-hidden="true">→</span>
+            <div class="u26-leg-f"><small>抵達時間<em class="leg-arrbadge"></em></small><input type="time" class="form-input leg-arr" aria-label="第 ${i + 1} 段抵達時間" value="${escapeHtml(arr)}" /><select class="form-select leg-arrday" aria-label="抵達在哪一天" hidden>${legDayOptions(0)}</select></div>
+          </div>
+          <small class="leg-msg flk-msg"></small><small class="leg-warn" hidden></small>
+          ${i < n - 1 ? `<small class="u26-leg-conn"></small>` : ""}
+        </div>`;
+      }).join("");
+      if (pre) legFormRows().forEach((r, i) => {
+        // 舊卡片的各段天數先放進選單：時區算不出來時就用它
+        const pl = pre[i]; if (!pl) return;
+        r.querySelector(".leg-depday").value = String(Math.max(-1, Math.min(2, pl.depDay || 0)));
+        r.querySelector(".leg-arrday").value = String(Math.max(-1, Math.min(2, pl.arrDay || 0)));
+      });
+      legFormUpdate();
+      ensureAirportsDb().then(() => legFormUpdate()).catch(() => {});
     }
+    // 各段的跨日：依時區推算。每段飛 20 分～22 小時、轉機 30 分～48 小時，挑最早合理的那一天（-1～2）；
+    // 當天就太短（不到 20／30 分）算對不上，不會自動跳到隔天
+    // pts：依序 [第 1 段起飛, 第 1 段抵達, 第 2 段起飛, …]，每個 { hm, tz }
+    // 回傳 { days, bad（第一個對不上的點，-1＝都合理）, unknown（有時區算不出來的點）}；空白的時間沿用前一點的天數
+    function computeLegDays(dateStr, pts) {
+      const days = [0];
+      let bad = -1, unknown = -1, ref = pts[0] && pts[0].hm ? 0 : -1;
+      const toM = hm => +hm.slice(0, 2) * 60 + +hm.slice(3);
+      for (let i = 1; i < pts.length; i++) {
+        const p = pts[i];
+        if (!p.hm || ref < 0) { days.push(days[i - 1]); if (p.hm) ref = i; continue; }
+        const r = pts[ref], rd = days[ref];
+        const guess = Math.min(2, toM(p.hm) < toM(r.hm) ? rd + 1 : rd);
+        if (!p.tz || !r.tz) { if (unknown < 0) unknown = i; days.push(guess); ref = i; continue; }
+        const isLeg = i % 2 === 1 && ref === i - 1;
+        const lo = isLeg ? 20 : 30, hi = isLeg ? 22 * 60 : 48 * 60;
+        const t0 = zonedTimeToEpoch(dateStr, rd, r.hm, r.tz);
+        let found = null;
+        for (let d = Math.max(-1, rd - 1); d <= 2; d++) {
+          const m = (zonedTimeToEpoch(dateStr, d, p.hm, p.tz) - t0) / 60000;
+          if (m >= 0 && m < lo) break;   // 太短（例如轉機 10 分）：當成打錯，不要跳到隔天
+          if (m >= lo && m <= hi) { found = d; break; }
+        }
+        if (found === null) { if (bad < 0) bad = i; found = guess; }
+        days.push(found);
+        ref = i;
+      }
+      return { days, bad, unknown };
+    }
+    function legFormDate() {
+      const trip = getActiveTrip();
+      const ds = (document.getElementById("fDayIdx") || {}).value;
+      const di = ds !== "" && ds != null && trip && trip.days && trip.days[Number(ds)] ? Number(ds) : (appState.activeDayIndex || 0);
+      return (trip && tripDayDateStr(trip, di)) || cdLocalDateStr();
+    }
+    function legFmtDur(m) { m = Math.round(m); const h = Math.floor(m / 60), mm = m % 60, en = window.TG_LANG === "en"; return en ? (h ? `${h}h${mm ? ` ${mm}m` : ""}` : `${mm}m`) : (h ? `${h} 小時${mm ? ` ${mm} 分` : ""}` : `${mm} 分`); }
+    // 讀表單、算天數、更新小字與整趟時間；回傳 { pts, days }（沒有轉機時回傳 null）
+    function legFormUpdate() {
+      const rows = legFormRows();
+      if (!rows.length) { window.__legDays = null; return null; }
+      const route = legFormRoute(), n = rows.length;
+      const startTz = (document.getElementById("fStartTz") || {}).value, endTz = (document.getElementById("fEndTz") || {}).value;
+      const tzOf = (code, i) => (code !== "?" && airportTzOf(code)) || (i === 0 ? startTz : i === 2 * n - 1 ? endTz : "");
+      const pts = [];
+      rows.forEach((r, i) => {
+        pts.push({ hm: legHm(r.querySelector(".leg-dep").value), tz: tzOf(route[i], 2 * i), code: route[i] });
+        pts.push({ hm: legHm(r.querySelector(".leg-arr").value), tz: tzOf(route[i + 1], 2 * i + 1), code: route[i + 1] });
+      });
+      const date = legFormDate();
+      const auto = computeLegDays(date, pts);
+      const manual = auto.unknown >= 0;
+      // 時區算不出來：改用選單的天數（選單預設＝依鐘面推算的天數）
+      const days = auto.days.slice();
+      rows.forEach((r, i) => {
+        [["dep", 2 * i], ["arr", 2 * i + 1]].forEach(([k, pi]) => {
+          const sel = r.querySelector(`.leg-${k}day`), badge = r.querySelector(`.leg-${k}badge`);
+          const show = manual && pi > 0;
+          if (show && sel.hidden) { if (!sel.dataset.touched) sel.value = String(days[pi]); }
+          sel.hidden = !show;
+          if (show) days[pi] = Number(sel.value) || 0; else sel.value = String(days[pi]);
+          badge.textContent = !show && pts[pi].hm && days[pi] ? (days[pi] > 0 ? `+${days[pi]}日` : "-1日") : "";
+        });
+      });
+      // 提醒：時區查不到、或時間對不上；轉機時間
+      const at = pi => pts[pi].hm && pts[pi].tz ? zonedTimeToEpoch(date, days[pi], pts[pi].hm, pts[pi].tz) : NaN;
+      rows.forEach((r, i) => {
+        const warn = r.querySelector(".leg-warn");
+        let w = "";
+        if (manual && (auto.unknown === 2 * i || auto.unknown === 2 * i + 1)) w = `查不到 ${pts[auto.unknown].code} 的時區，請選擇是哪一天`;
+        else if (!manual && auto.bad === 2 * i + 1) w = "這段的飛行時間對不上（要在 20 分到 22 小時之間），請檢查起飛、抵達時間";
+        else if (!manual && auto.bad === 2 * i) w = "轉機時間對不上（要在 30 分到 48 小時之間），請檢查前一段抵達和這段起飛";
+        else if (manual) {
+          const d = (at(2 * i + 1) - at(2 * i)) / 60000;
+          if (isFinite(d) && !(d >= 20 && d <= 22 * 60)) w = "這段的飛行時間對不上（要在 20 分到 22 小時之間），請檢查時間和天數";
+        }
+        warn.textContent = w; warn.hidden = !w;
+        const conn = r.querySelector(".u26-leg-conn");
+        if (conn) {
+          const c = (at(2 * i + 2) - at(2 * i + 1)) / 60000;
+          conn.textContent = isFinite(c) && c >= 0 ? `在 ${route[i + 1]} 轉機 ${legFmtDur(c)}` : "";
+        }
+      });
+      // 整趟時間跟著第 1 段起飛、最後一段抵達
+      const setWhole = (hId, mId, hm) => { if (!hm) return; const h = document.getElementById(hId); if (h.value !== hm.slice(0, 2)) h.value = hm.slice(0, 2); if (document.getElementById(mId).value !== hm.slice(3)) setMinuteSelect(mId, hm.slice(3)); };
+      setWhole("fStartHour", "fStartMin", pts[0].hm);
+      const last = pts[pts.length - 1];
+      setWhole("fEndHour", "fEndMin", last.hm);
+      if (last.hm) { const off = document.getElementById("fEndDayOffset"); if (off.value !== String(days[days.length - 1])) off.value = String(days[days.length - 1]); }
+      if (typeof u26SyncTimes === "function") u26SyncTimes();
+      window.__legDays = days;
+      return { pts, days };
+    }
+    // 存檔用：各段時刻（第 1 批的 legTimes 格式）。沒有轉機、或中間的時間全空就回傳 undefined
+    function legFormLegTimes(startTime, endTime, endDayOffset) {
+      const st = legFormUpdate();
+      if (!st) return undefined;
+      const { pts, days } = st, n = pts.length / 2;
+      const lt = [];
+      for (let i = 0; i < n; i++) lt.push({ dep: pts[2 * i].hm, depDay: i === 0 ? 0 : days[2 * i], arr: pts[2 * i + 1].hm, arrDay: days[2 * i + 1] });
+      if (!pts.slice(1, -1).some(p => p.hm)) return undefined;
+      lt[0].dep = legHm(startTime); lt[0].depDay = 0;
+      lt[n - 1].arr = legHm(endTime); lt[n - 1].arrDay = Math.max(-1, Math.min(3, parseInt(endDayOffset, 10) || 0));
+      return lt;
+    }
+    // 卡片的 +1 日被修正時，各段時刻的最後一段跟著改（不然 validLegTimes 會當作過期）
+    function setFlightEndDay(it, o) {
+      const lt = validLegTimes(it);
+      it.endDayOffset = o;
+      if (lt) { lt[lt.length - 1].arrDay = Math.max(-1, Math.min(3, parseInt(o, 10) || 0)); it.legTimes = lt; }
+    }
+    document.addEventListener("input", e => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("#fLegFlights") && t.classList.contains("leg-flight")) return;
+      if (t.closest("#fLegFlights")) { if (/day$/.test(t.className.split(" ").pop() || "")) t.dataset.touched = "1"; legFormUpdate(); }
+    });
+    document.addEventListener("change", e => {
+      const t = e.target;
+      if (!t) return;
+      if (t.closest && t.closest("#fLegFlights")) { if (t.classList.contains("leg-depday") || t.classList.contains("leg-arrday")) t.dataset.touched = "1"; legFormUpdate(); return; }
+      // 整趟時間改了：同步到第 1 段起飛、最後一段抵達
+      if (["fStartHour", "fStartMin", "fEndHour", "fEndMin", "fStartTz", "fEndTz"].includes(t.id) && legFormRows().length) {
+        const rows = legFormRows();
+        const s = legFormWholeHm("start"), en = legFormWholeHm("end");
+        if (s) rows[0].querySelector(".leg-dep").value = s;
+        if (en) rows[rows.length - 1].querySelector(".leg-arr").value = en;
+        legFormUpdate();
+      }
+    });
     function renderAirportEntry() {
       setTimeout(renderLegFlightInputs, 0);
       if (typeof u26UpdateTitleHint === "function") u26UpdateTitleHint();

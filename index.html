@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=541b0e25"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=593370a7"><\/script>');
     })();
   </script>
   <script>
@@ -415,7 +415,7 @@
         grid-area: weather;
         margin-bottom: 20px;
       }
-      #timelineView {
+      :is(#timelineView, .ld-tl) {
         grid-area: timeline;
         display: block !important;
       }
@@ -1304,8 +1304,8 @@
     .move-day-opt:not(.cur):active { transform: scale(.98); }
     .move-day-hint { margin: 12px 2px 2px; font-size: 12px; color: var(--sub); }
     .tc-acts .tc-del { color: #C2412D; }
-    #timelineView > .can-drag { -webkit-touch-callout: none; }
-    #timelineView > .dragging { box-shadow: 0 18px 40px rgba(0,0,0,.22); transform: scale(1.02); transition: transform .15s, box-shadow .15s; pointer-events: none; opacity: .96; }
+    :is(#timelineView, .ld-tl) > .can-drag { -webkit-touch-callout: none; }
+    :is(#timelineView, .ld-tl) > .dragging { box-shadow: 0 18px 40px rgba(0,0,0,.22); transform: scale(1.02); transition: transform .15s, box-shadow .15s; pointer-events: none; opacity: .96; }
     .drag-ph { border: 2px dashed var(--border); border-radius: 18px; margin: 0 0 12px; background: color-mix(in srgb, var(--card) 50%, transparent); }
     html.tl-dragging, html.tl-dragging body { user-select: none; -webkit-user-select: none; cursor: grabbing; }
     .undo-toast { display: flex; align-items: center; gap: 14px; }
@@ -1933,8 +1933,59 @@
     .ld-stage > * { position: absolute; left: 50%; top: 50%; transition: opacity .8s ease, transform .9s cubic-bezier(.2, .9, .3, 1), scale .8s ease; }
     .ld-stage .ld-ring { width: min(190px, 48vw); height: auto; margin: 0; translate: -50% -50%; }
     .ld-card { height: 100%; top: 0; width: auto; aspect-ratio: 9 / 16; translate: -50% 0; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.2); opacity: 0; will-change: transform; }
-    .ld-card.drop { transition: transform .85s cubic-bezier(.3, 1.3, .5, 1), opacity .25s ease; }
-    .ld-card.rise { transition: transform .9s cubic-bezier(.2, .9, .3, 1), opacity .7s ease; }
+    /* ---- 入口頁第二版（2026-12-13）：用 App 真正的元件，加進場動畫 ---- */
+    .ld-fit { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .ld-tl { width: 343px; flex: none; transform-origin: 50% 50%; }
+    .ld-tl > * { pointer-events: none; }
+    .ld-tl .card-footer { display: none; }
+    /* 進場：卡片像被貼上去（用 translate／rotate／scale 屬性，不蓋掉卡片原本的傾斜） */
+    .ld-tl > *, .ld-a { opacity: 0; translate: 0 -18px; rotate: -2deg; transition: opacity .45s ease, translate .65s cubic-bezier(.2, 1.25, .4, 1), rotate .65s cubic-bezier(.2, 1.25, .4, 1); }
+    .ld-tl > .ld-on, .ld-a.ld-on { opacity: 1; translate: 0 0; rotate: 0deg; }
+    .ld-tl .card-stamps .ap-stamp, .ld-tl .ink-seal-badge { opacity: 0; scale: 1.9; transition: opacity .2s ease, scale .38s cubic-bezier(.2, 1.4, .4, 1); }
+    .ld-tl .card-stamps .ap-stamp.ld-on, .ld-tl .ink-seal-badge.ld-on { opacity: 1; scale: 1; }
+    .ld-tl .mood-chip { opacity: 0; scale: .4; transition: opacity .2s ease, scale .35s cubic-bezier(.2, 1.6, .4, 1); }
+    .ld-tl .mood-chip.ld-on { opacity: 1; scale: 1; }
+    /* 想去：扭蛋機 */
+    .ld-wish { width: 100%; max-width: 343px; }
+    body.ui26 .ld-gc, .ld-gc { height: min(300px, 44vh); }
+    .ld-wish-bar { display: flex; justify-content: flex-end; padding: 10px 2px 0; }
+    .ld-wish-bar .u26-lnk { animation: ldNudge 2.4s 2.2s ease-in-out infinite; }
+    @keyframes ldNudge { 0%, 70%, 100% { translate: 0 0; } 80% { translate: 4px 0; } 90% { translate: 0 0; } }
+    /* 車站：景點之間自動接車站（不用車站標，只用路線色） */
+    .ld-rp { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .ld-tl-rp .timeline-card .card-full-body { padding-bottom: 4px; }
+    .ld-mid { position: relative; height: 46px; transition: height .55s cubic-bezier(.3, .9, .3, 1); margin: 2px 0 8px; }
+    .ld-tl-rp[data-ph="2"] .ld-mid { height: 168px; } .ld-tl-rp[data-ph="3"] .ld-mid { height: 236px; } .ld-tl-rp[data-ph="4"] .ld-mid { height: 0; margin: 0; }
+    .ld-mid > * { position: absolute; left: 0; right: 0; top: 0; opacity: 0; translate: 0 10px; transition: opacity .35s ease, translate .45s ease, scale .2s ease; pointer-events: none; }
+    .ld-tl-rp[data-ph="0"] .ld-p0, .ld-tl-rp[data-ph="1"] .ld-p0, .ld-tl-rp[data-ph="2"] .ld-p2, .ld-tl-rp[data-ph="3"] .ld-p3 { opacity: 1; translate: 0 0; }
+    .ld-mid .tl-gap { margin: 8px 0 0 18px; }
+    .ld-tl-rp[data-ph="1"] .tl-gap-btn { scale: .92; color: var(--accent); border-color: var(--accent); }
+    .ld-mid .u26-rp-card { background: var(--ui-card, #fff); border-radius: var(--ui-radius, 7px); padding: 10px 12px; }
+    .ld-mid .u26-rp-lbl { font-size: 11px; color: var(--ui-mute, #7A746B); margin: 2px 0 4px; }
+    .ld-st { display: grid; grid-template-columns: 6px auto 1fr auto; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 5px; margin-bottom: 4px; }
+    .ld-st.ld-on { background: var(--ui-peach, #FFE2CF); }
+    .ld-st b { font-size: 14px; } .ld-st small { font-size: 11px; color: var(--ui-mute, #7A746B); } .ld-st em { font-style: normal; font-size: 11px; color: var(--ui-mute, #7A746B); }
+    .ld-line { display: block; width: 6px; height: 22px; border-radius: 3px; background: var(--c); }
+    .ld-route .rp-route { display: block; width: 100%; text-align: left; }
+    .ld-route .rp-leg { display: grid; grid-template-columns: 6px 1fr auto; align-items: center; gap: 8px; }
+    .ld-tl-rp:not([data-ph="4"]) > .ld-tcx { display: none !important; }
+    .ld-tl-rp[data-ph="4"] > .ld-tcx { animation: ldDrop .6s cubic-bezier(.2, 1.25, .4, 1) both; }
+    @keyframes ldDrop { from { opacity: 0; translate: 0 -14px; } to { opacity: 1; translate: 0 0; } }
+    /* 旅伴：邀請碼格子＋共享卡片 */
+    .ld-mate { width: 100%; max-width: 343px; display: grid; gap: 18px; }
+    .ld-code { background: var(--ui-card, #fff); border-radius: var(--ui-radius, 7px); padding: 14px; }
+    .ld-code small { display: block; font-size: 12px; color: var(--ui-mute, #7A746B); margin-bottom: 8px; }
+    .ld-mate .u26-cells { display: flex; gap: 5px; }
+    .ld-mate .u26-cells span { flex: 1 1 0; transition: background .2s ease; }
+    .ld-tl-sh { width: 100%; }
+    .ld-tl-sh .att-av.ld-a { scale: .3; translate: 0 0; rotate: 0deg; }
+    .ld-tl-sh .att-av.ld-a.ld-on { scale: 1; }
+    @media (prefers-reduced-motion: reduce) {
+      .ld-tl > *, .ld-a, .ld-tl .card-stamps .ap-stamp, .ld-tl .ink-seal-badge, .ld-tl .mood-chip { opacity: 1; translate: none; rotate: none; scale: none; transition: none; }
+      .ld-wish-bar .u26-lnk { animation: none; }
+    }
+    .ld-card.drop { transition: transform .5s cubic-bezier(.3, 1.25, .5, 1), opacity .18s ease; }
+    .ld-card.rise { transition: transform .5s cubic-bezier(.2, .9, .3, 1), opacity .35s ease; }
     .ld-card.out { transition: opacity .6s ease, transform .6s ease; }
     .ld-stage[data-step="0"] .ld-ring { opacity: 1; scale: 1; }
     .ld-stage:not([data-step="0"]) .ld-ring { opacity: 0; scale: .6; }
@@ -2580,6 +2631,18 @@
     /* ---------- 站牌（參考各地實際站牌重畫，不使用官方標誌檔） ---------- */
     .rsign { --s: 30px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
       width: var(--s); height: var(--s); font-family: 'Barlow Semi Condensed', 'Roboto Condensed', 'Arial Narrow', var(--sans); font-weight: 700; line-height: .92; color: #191919; background: #fff; letter-spacing: -.01em; }
+    .rsign.a { flex-direction: row; justify-content: flex-start; gap: calc(var(--s) * .2); width: auto !important; min-width: 0; height: var(--s); padding: 0; border: 0 !important; border-radius: 0; background: none !important; color: var(--ui-ink, var(--ink)); }
+    .rsign.a > i { display: block; flex: none; width: max(4px, calc(var(--s) * .18)); height: 100%; border-radius: 2px; background: var(--c); }
+    .rsign.a > b { font: 700 calc(var(--s) * .5)/1 var(--ui-num, var(--sans)); letter-spacing: .01em; white-space: nowrap; color: inherit; font-variant-numeric: tabular-nums; }
+    /* 時間軸交通條收合時：左欄只放路線色直條（站號在展開後每一段才寫），不擠到起訖站名 */
+    body.ui26 .u26-tc-sign .rsign.a { justify-content: center; width: 100% !important; }
+    body.ui26 .u26-tc-sign .rsign.a > b { display: none; }
+    body.ui26 .u26-tc-sign .rsign.a > i { width: 8px; border-radius: 1px; }
+    /* 展開後：左欄已有路線色膠帶，車站那一列只寫站號 */
+    body.ui26 .u26-tco-legs { grid-template-columns: 40px minmax(0, 1fr) !important; }
+    body.ui26 .u26-tco-sign .rsign.a { justify-content: center; width: 100% !important; }
+    body.ui26 .u26-tco-sign .rsign.a > i { display: none; }
+    body.ui26 .u26-tco-sign .rsign.a > b { font-size: 11.5px; }
     .rsign .c { font-size: calc(var(--s) * .27); }
     .rsign .n { font-size: calc(var(--s) * .42); margin-top: calc(var(--s) * .01); }
     .rsign.only .c { font-size: calc(var(--s) * .4); }
@@ -2849,18 +2912,18 @@
     .ldd-tape .ldd-tt span { font: 800 12px var(--mono); color: #FF4F00; }
     .ldd-tape .ldc-reel, .ldd-tape .ldc-hub { transform-box: fill-box; transform-origin: center; }
     .ldd-tape .ldc-r { transform: scale(.48); }
-    .ld-deck.last .ldd-tape .ldc-l { animation: ldcL 9s ease-in-out infinite alternate; }
-    .ld-deck.last .ldd-tape .ldc-r { animation: ldcR 9s ease-in-out infinite alternate; }
-    .ld-deck.last .ldd-tape .ldc-hub { animation: ldcSpin 2.4s linear infinite; }
+    .ld-deck.tape .ldd-tape .ldc-l { animation: ldcL 9s ease-in-out infinite alternate; }
+    .ld-deck.tape .ldd-tape .ldc-r { animation: ldcR 9s ease-in-out infinite alternate; }
+    .ld-deck.tape .ldd-tape .ldc-hub { animation: ldcSpin 2.4s linear infinite; }
     @keyframes ldcL { to { transform: scale(.48); } }
     @keyframes ldcR { from { transform: scale(.48); } to { transform: none; } }
     @keyframes ldcSpin { to { transform: rotate(360deg); } }
     /* 機場章：用 App 裡真正的章（桃園出境），滑到第 5 張時「咚」一聲蓋在卡帶右上角 */
     .ldd-tape .ld-stamp { position: absolute; left: calc(100% - 6px); top: 10px; width: 94px; line-height: 0; opacity: 0; transform: rotate(-11deg); pointer-events: none; }
     .ldd-tape .ld-stamp svg { display: block; width: 100%; height: auto; }
-    .ld-deck.last .ldd-tape .ld-stamp { animation: ldStampIn .45s .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+    .ld-deck.tape .ldd-tape .ld-stamp { animation: ldStampIn .45s .35s cubic-bezier(.2, 1.4, .4, 1) both; }
     @keyframes ldStampIn { 0% { opacity: 0; transform: rotate(-11deg) scale(1.9); } 60% { opacity: 1; } 100% { opacity: 1; transform: rotate(-11deg) scale(1); } }
-    @media (prefers-reduced-motion: reduce) { .ld-deck.last .ldd-tape :is(.ldc-l, .ldc-r, .ldc-hub) { animation: none; } .ld-deck.last .ldd-tape .ld-stamp { animation: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .ld-deck.tape .ldd-tape :is(.ldc-l, .ldc-r, .ldc-hub) { animation: none; } .ld-deck.tape .ldd-tape .ld-stamp { animation: none; opacity: 1; } }
 
     /* ===== 開始的四步 ===== */
     .start-guide { background: var(--card); border: 1.5px solid var(--ink); border-radius: 18px; padding: 14px 16px 10px; margin-bottom: 14px; }
@@ -3009,7 +3072,7 @@
     body.ui26 :is(.app-toast, .a2hs-toast, .a2hs-card) { border-radius: var(--ui-radius); box-shadow: none; }
     body.ui26 .a2hs-card { background: var(--ui-charcoal); }
     body.ui26 .a2hs-actions button { border-radius: var(--ui-radius-sm); }
-    body.ui26 #timelineView > .dragging { box-shadow: none; }
+    body.ui26 :is(#timelineView, .ld-tl) > .dragging { box-shadow: none; }
     body.ui26 .drag-ph { border: 0; border-radius: var(--ui-radius); background: var(--ui-grey); }
 
     /* ---------- 按鈕：色塊，不加邊框；主要＝國際橘、次要＝淡杏／炭灰／淺灰 ---------- */
@@ -3095,7 +3158,7 @@
     html[data-mode="dark"] body.ui26 .mode-switch { background: var(--ui-line); }
     /* 深色模式：舊的深色規則有 !important，會把選中的天、進行中的「我到了」蓋成灰色，這裡補回橘色 */
     html[data-mode="dark"] body.ui26 .day-pill.active { background: var(--ui-accent, #FF4F00) !important; color: #fff !important; }
-    html[data-mode="dark"] body.ui26 #timelineView .card-chip.checkin-chip.now { background: var(--ui-accent, #FF4F00) !important; color: #fff !important; }
+    html[data-mode="dark"] body.ui26 :is(#timelineView, .ld-tl) .card-chip.checkin-chip.now { background: var(--ui-accent, #FF4F00) !important; color: #fff !important; }
     /* ---------- Silver A（冷鋁＋鋼藍）、Lilac A（薰衣草＋咖啡）：結構和 Paper 相同，只換色票（2026-12-10 創辦人選定） ---------- */
     body.ui26.theme-metallic {
       --ui-bg: #DDE2E8; --ui-card: #F8FAFC; --ui-ink: #1E2630; --ui-sub: #556170; --ui-mute: #7B8794;
@@ -3120,7 +3183,7 @@
     /* Lilac：降飽和、輕透（2026-12-10 創辦人：深咖啡太重，飽和度要低、克制跳色）
        有白字的大色塊不用咖啡：主要按鈕改淡奶茶底＋深咖啡字；日期、＋、「我到了」（現在卡片本身是淡奶茶底）、現在的步驟編號改灰紫；咖啡只剩小記號（箭頭、圓點、進度） */
     html body.ui26.theme-lilac :is(.pill-btn.primary, .sheet-main, .ts-btn, .ld-btn.dark, .u26-dlg-ok, #stampViewerModal .tape-invite .pill-btn.primary, #tapeShelfModal .pill-btn.primary, #tapePlayModal .tape-export-msg .pill-btn.primary, #countdownShareModal .pill-btn.primary, #dayListShareModal .pill-btn.primary, #dayRecapShareModal .pill-btn.primary, #itemModal .pill-btn.primary, #newTripModal .pill-btn.primary, #onboardingModal .pill-btn.primary) { background: var(--ui-peach) !important; color: var(--ui-peach-ink) !important; }
-    html body.ui26.theme-lilac :is(.floating-add-circle, .day-pill.active, #timelineView .card-chip.checkin-chip.now, #timelineView .timeline-card.u26-now .step-circle, #timelineView .timetable-compact.u26-now .step-circle, #tapeWriteModal .rec-btn) { background: var(--ui-charcoal) !important; color: #fff !important; }
+    html body.ui26.theme-lilac :is(.floating-add-circle, .day-pill.active, :is(#timelineView, .ld-tl) .card-chip.checkin-chip.now, :is(#timelineView, .ld-tl) .timeline-card.u26-now .step-circle, :is(#timelineView, .ld-tl) .timetable-compact.u26-now .step-circle, #tapeWriteModal .rec-btn) { background: var(--ui-charcoal) !important; color: #fff !important; }
     html body.ui26.theme-lilac .day-pill.active .today-tag { color: var(--ui-charcoal) !important; }
     /* 舊 Silver／Lilac 的玻璃、漸層、外框、陰影在新外觀下關掉 */
     body.ui26:is(.theme-metallic, .theme-lilac) { background: var(--ui-bg) !important; background-image: none !important; }
@@ -3139,7 +3202,7 @@
     body.ui26 .now-pin .now-badge { background: none; border: 0; box-shadow: none; padding: 0; color: var(--ui-accent, #FF4F00); font-weight: 800; animation: none; }
     body.ui26 .now-pin .np-btns .pill-btn { background: var(--ui-card, #fff); border: 0; box-shadow: none; color: var(--ui-ink, #2A2724); border-radius: var(--ui-radius-sm, 6px); }
     /* 卡片右上角「取消」（標記沒去）：改成灰色小字，點擊範圍仍有 44px 高 */
-    body.ui26 #timelineView .status-btn:not(.active-cancel) { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ui-mute, #7A746B) !important; font-size: 12px; font-weight: 600; padding: 13px 6px; margin: -13px 0; min-width: 44px; }
+    body.ui26 :is(#timelineView, .ld-tl) .status-btn:not(.active-cancel) { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ui-mute, #7A746B) !important; font-size: 12px; font-weight: 600; padding: 13px 6px; margin: -13px 0; min-width: 44px; }
     /* 旅行設定 › 旅行資料：只留「儲存修改」是橘色 */
     body.ui26 #tripManagerModal button[onclick^="switchActiveTripFromModal"].primary { background: var(--ui-charcoal, #6B6661) !important; color: #fff !important; border: 0 !important; box-shadow: none !important; }
     body.ui26 #tripManagerModal button[onclick="joinTripByShareCode()"].primary { background: var(--ui-peach, #FFE2CF) !important; color: var(--ui-peach-ink, #A33300) !important; border: 0 !important; box-shadow: none !important; }
@@ -3678,86 +3741,86 @@ body.ui26 .solar-thumb-item.shared-dot.done-dot { background: var(--ui-mute, #7A
 body.ui26 .solar-thumb-now { width: 9px; height: 9px; border: 0; background: #fff; box-shadow: none; z-index: 2; }
 
 /* ---------- 行程卡：色塊、錯落、時間分級 ---------- */
-body.ui26 #timelineView .timeline-card { background: var(--ui-card, #fff); border: 0; border-radius: var(--ui-radius, 7px); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 10px 12px; margin-bottom: 14px; opacity: 1; }
-body.ui26 #timelineView .timeline-card.focus-dimmed, body.ui26 #timelineView .timeline-card.focus-active { opacity: 1; transform: none; box-shadow: none; }
-body.ui26 #timelineView > .timeline-card.u26-l, body.ui26 #timelineView > .timeline-card.u26-l.focus-dimmed, body.ui26 #timelineView > .timeline-card.u26-l.focus-active { margin-right: 40px; transform: rotate(-.7deg); }
-body.ui26 #timelineView > .timeline-card.u26-r, body.ui26 #timelineView > .timeline-card.u26-r.focus-dimmed, body.ui26 #timelineView > .timeline-card.u26-r.focus-active { margin-left: 40px; transform: rotate(.6deg); }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card { background: var(--ui-card, #fff); border: 0; border-radius: var(--ui-radius, 7px); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 10px 12px; margin-bottom: 14px; opacity: 1; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.focus-dimmed, body.ui26 :is(#timelineView, .ld-tl) .timeline-card.focus-active { opacity: 1; transform: none; box-shadow: none; }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-l, body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-l.focus-dimmed, body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-l.focus-active { margin-right: 40px; transform: rotate(-.7deg); }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-r, body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-r.focus-dimmed, body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-r.focus-active { margin-left: 40px; transform: rotate(.6deg); }
 /* 紙膠帶只貼在行程卡（當日資訊卡用鉚釘） */
-body.ui26 #timelineView > .timeline-card.u26-l:not(.shared-card)::after, body.ui26 #timelineView > .timeline-card.u26-r:not(.shared-card)::after { content: ""; position: absolute; top: -7px; width: 52px; height: 15px; background: rgba(255, 190, 150, .55); pointer-events: none; z-index: 1; }
-body.ui26 #timelineView > .timeline-card.u26-l::after { left: min(var(--u26-tl, 46%), calc(100% - var(--u26-tw, 52px) - 48px)); top: var(--u26-tt, -7px); width: var(--u26-tw, 52px); transform: rotate(var(--u26-tr, 3deg)); }
-body.ui26 #timelineView > .timeline-card.u26-r::after { left: min(var(--u26-tl, 18px), calc(100% - var(--u26-tw, 52px) - 48px)); top: var(--u26-tt, -7px); width: var(--u26-tw, 52px); transform: rotate(var(--u26-tr, -3deg)); }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-l:not(.shared-card)::after, body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-r:not(.shared-card)::after { content: ""; position: absolute; top: -7px; width: 52px; height: 15px; background: rgba(255, 190, 150, .55); pointer-events: none; z-index: 1; }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-l::after { left: min(var(--u26-tl, 46%), calc(100% - var(--u26-tw, 52px) - 48px)); top: var(--u26-tt, -7px); width: var(--u26-tw, 52px); transform: rotate(var(--u26-tr, 3deg)); }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-r::after { left: min(var(--u26-tl, 18px), calc(100% - var(--u26-tw, 52px) - 48px)); top: var(--u26-tt, -7px); width: var(--u26-tw, 52px); transform: rotate(var(--u26-tr, -3deg)); }
 /* Silver：霧面鋁箔（一道斜光）；Lilac：鼠尾草綠、奶茶、奶油黃、霧玫瑰隨機 */
-body.ui26.theme-metallic #timelineView > .timeline-card:not(.shared-card)::after { background: linear-gradient(100deg, #C3CAD2 0%, #F1F4F7 38%, #BCC4CD 62%, #E2E6EB 100%); opacity: .9; }
-html[data-mode="dark"] body.ui26.theme-metallic #timelineView > .timeline-card:not(.shared-card)::after { opacity: .62; }
-body.ui26.theme-lilac #timelineView > .timeline-card.u26-tc0:not(.shared-card)::after { background: rgba(178, 194, 160, .62); }
-body.ui26.theme-lilac #timelineView > .timeline-card.u26-tc1:not(.shared-card)::after { background: rgba(214, 188, 160, .62); }
-body.ui26.theme-lilac #timelineView > .timeline-card.u26-tc2:not(.shared-card)::after { background: rgba(240, 224, 160, .7); }
-body.ui26.theme-lilac #timelineView > .timeline-card.u26-tc3:not(.shared-card)::after { background: rgba(224, 190, 196, .62); }
-body.ui26 #timelineView > .timeline-card.u26-now::after { background: rgba(255, 255, 255, .75); }
+body.ui26.theme-metallic :is(#timelineView, .ld-tl) > .timeline-card:not(.shared-card)::after { background: linear-gradient(100deg, #C3CAD2 0%, #F1F4F7 38%, #BCC4CD 62%, #E2E6EB 100%); opacity: .9; }
+html[data-mode="dark"] body.ui26.theme-metallic :is(#timelineView, .ld-tl) > .timeline-card:not(.shared-card)::after { opacity: .62; }
+body.ui26.theme-lilac :is(#timelineView, .ld-tl) > .timeline-card.u26-tc0:not(.shared-card)::after { background: rgba(178, 194, 160, .62); }
+body.ui26.theme-lilac :is(#timelineView, .ld-tl) > .timeline-card.u26-tc1:not(.shared-card)::after { background: rgba(214, 188, 160, .62); }
+body.ui26.theme-lilac :is(#timelineView, .ld-tl) > .timeline-card.u26-tc2:not(.shared-card)::after { background: rgba(240, 224, 160, .7); }
+body.ui26.theme-lilac :is(#timelineView, .ld-tl) > .timeline-card.u26-tc3:not(.shared-card)::after { background: rgba(224, 190, 196, .62); }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-now::after { background: rgba(255, 255, 255, .75); }
 /* 拿起來排順序：卡片轉正、稍微放大；原位是淺灰色空位 */
-body.ui26 #timelineView > .timeline-card.dragging { transform: scale(1.02) !important; box-shadow: none; }
-body.ui26 #timelineView > .timeline-card.dragging::after { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.dragging { transform: scale(1.02) !important; box-shadow: none; }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.dragging::after { display: none; }
 body.ui26 .drag-ph { border: 0; border-radius: var(--ui-radius, 7px); background: var(--ui-grey, #DDD9D2); }
-body.ui26 #timelineView .card-top-bar { margin-bottom: 2px; gap: 8px; }
-body.ui26 #timelineView .card-time-group { gap: 8px; }
-body.ui26 #timelineView .step-circle { width: 20px; height: 20px; background: var(--ui-line, #ECE9E3); color: var(--ui-ink, #2A2724); font-family: var(--sans); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
-body.ui26 #timelineView .time-text { color: var(--ui-ink, #2A2724); font-family: var(--sans); font-size: 15px; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-body.ui26 #timelineView .card-title { font-size: 15px; font-weight: 700; margin-top: 2px; }
-body.ui26 #timelineView .card-full-body { margin-top: 0; }
-body.ui26 #timelineView .card-subtitle { font-size: 12px; color: var(--ui-sub, #5B564F); }
-body.ui26 #timelineView .now-badge { display: none; }
-body.ui26 #timelineView .status-btns { margin-left: auto; position: relative; display: flex; align-items: center; gap: 6px; }
-body.ui26 #timelineView .status-btn { border: 0; background: var(--ui-line, #ECE9E3); border-radius: 6px; color: var(--ui-sub, #5B564F); }
-body.ui26 #timelineView .ink-seal-badge { position: static; font-size: 9px; color: var(--ui-peach-ink, #A33300); border: 1.5px solid #E39A73; background: transparent; box-shadow: none; padding: 1px 4px; transform: rotate(-7deg); }
-body.ui26 #timelineView .done-card .card-title-row, body.ui26 #timelineView .cancelled-card .card-title-row { padding-right: 0; }
-body.ui26 #timelineView .note-box { border: 0; border-radius: 6px; background: var(--ui-soft, #F3F1EC); }
-body.ui26 #timelineView .card-finance-box { border: 0; border-radius: 6px; background: var(--ui-soft, #F3F1EC); }
-body.ui26 #timelineView .url-chip { border: 0; border-radius: 6px; background: var(--ui-line, #ECE9E3); }
+body.ui26 :is(#timelineView, .ld-tl) .card-top-bar { margin-bottom: 2px; gap: 8px; }
+body.ui26 :is(#timelineView, .ld-tl) .card-time-group { gap: 8px; }
+body.ui26 :is(#timelineView, .ld-tl) .step-circle { width: 20px; height: 20px; background: var(--ui-line, #ECE9E3); color: var(--ui-ink, #2A2724); font-family: var(--sans); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+body.ui26 :is(#timelineView, .ld-tl) .time-text { color: var(--ui-ink, #2A2724); font-family: var(--sans); font-size: 15px; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+body.ui26 :is(#timelineView, .ld-tl) .card-title { font-size: 15px; font-weight: 700; margin-top: 2px; }
+body.ui26 :is(#timelineView, .ld-tl) .card-full-body { margin-top: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .card-subtitle { font-size: 12px; color: var(--ui-sub, #5B564F); }
+body.ui26 :is(#timelineView, .ld-tl) .now-badge { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .status-btns { margin-left: auto; position: relative; display: flex; align-items: center; gap: 6px; }
+body.ui26 :is(#timelineView, .ld-tl) .status-btn { border: 0; background: var(--ui-line, #ECE9E3); border-radius: 6px; color: var(--ui-sub, #5B564F); }
+body.ui26 :is(#timelineView, .ld-tl) .ink-seal-badge { position: static; font-size: 9px; color: var(--ui-peach-ink, #A33300); border: 1.5px solid #E39A73; background: transparent; box-shadow: none; padding: 1px 4px; transform: rotate(-7deg); }
+body.ui26 :is(#timelineView, .ld-tl) .done-card .card-title-row, body.ui26 :is(#timelineView, .ld-tl) .cancelled-card .card-title-row { padding-right: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .note-box { border: 0; border-radius: 6px; background: var(--ui-soft, #F3F1EC); }
+body.ui26 :is(#timelineView, .ld-tl) .card-finance-box { border: 0; border-radius: 6px; background: var(--ui-soft, #F3F1EC); }
+body.ui26 :is(#timelineView, .ld-tl) .url-chip { border: 0; border-radius: 6px; background: var(--ui-line, #ECE9E3); }
 /* 分享＝純箭頭（右上），大小顏色跟著時間分級；可以點的範圍仍是 44px */
 body.ui26 .u26-share { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: -12px -14px -12px 0; padding: 0; border: 0; background: transparent; color: var(--ui-ink, #2A2724); font-size: 20px; cursor: pointer; }
 body.ui26 .u26-share.u26-sh-past { color: var(--ui-mute, #7A746B); font-size: 15px; }
 body.ui26 .u26-share.u26-sh-now { color: var(--ui-accent, #FF4F00); font-size: 25px; }
 /* 已結束：淡、小 */
-body.ui26 #timelineView .timeline-card.u26-past { padding: 8px 12px; }
-body.ui26 #timelineView .timeline-card.u26-past .time-text { font-size: 13px; color: var(--ui-mute, #7A746B); }
-body.ui26 #timelineView .timeline-card.u26-past .card-title { font-size: 14px; color: var(--ui-sub, #5B564F); }
-body.ui26 #timelineView .timeline-card.done-card, body.ui26 #timelineView .timeline-card.cancelled-card { background: var(--ui-card, #fff); }
-body.ui26 #timelineView .timeline-card.cancelled-card .card-full-body { opacity: .6; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-past { padding: 8px 12px; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-past .time-text { font-size: 13px; color: var(--ui-mute, #7A746B); }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-past .card-title { font-size: 14px; color: var(--ui-sub, #5B564F); }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.done-card, body.ui26 :is(#timelineView, .ld-tl) .timeline-card.cancelled-card { background: var(--ui-card, #fff); }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.cancelled-card .card-full-body { opacity: .6; }
 /* 進行中：放大、淡杏底、橘色 */
-body.ui26 #timelineView .timeline-card.u26-now:not(.shared-card) { background: var(--ui-peach, #FFE2CF); padding: 12px 14px; }
-body.ui26 #timelineView .timeline-card.u26-now .time-text, body.ui26 #timelineView .timeline-card.u26-now .card-title { font-size: 17px; }
-body.ui26 #timelineView .timeline-card.u26-now:not(.shared-card) .step-circle { background: var(--ui-accent, #FF4F00); color: #fff; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-now:not(.shared-card) { background: var(--ui-peach, #FFE2CF); padding: 12px 14px; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-now .time-text, body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-now .card-title { font-size: 17px; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-now:not(.shared-card) .step-circle { background: var(--ui-accent, #FF4F00); color: #fff; }
 body.ui26 .u26-left { display: block; font-size: 12px; color: var(--ui-sub, #5B564F); font-variant-numeric: tabular-nums; }
 /* 我到了、心情 */
-body.ui26 #timelineView .card-chip-row { margin-top: 8px; }
-body.ui26 #timelineView .card-chip { min-height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--ui-line, #ECE9E3); color: var(--ui-ink, #2A2724); font-size: 12px; font-weight: 500; box-shadow: none; }
-body.ui26 #timelineView .u26-now .card-chip { background: var(--ui-card, #fff); }
-body.ui26 #timelineView .card-chip.checkin-chip.now { background: var(--ui-accent, #FF4F00); color: #fff; font-weight: 700; font-size: 14px; min-height: 32px; padding: 0 12px; }
-body.ui26 #timelineView .checkin-chip.now small { display: none; }
-body.ui26 #timelineView .card-chip.checkin-chip.done, body.ui26 #timelineView .card-chip.mood-chip.stamped { background: var(--ui-peach, #FFE2CF); color: var(--ui-peach-ink, #A33300); font-weight: 700; }
-body.ui26 #timelineView .checkin-chip.done svg circle { fill: var(--ui-peach, #FFE2CF); }
+body.ui26 :is(#timelineView, .ld-tl) .card-chip-row { margin-top: 8px; }
+body.ui26 :is(#timelineView, .ld-tl) .card-chip { min-height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--ui-line, #ECE9E3); color: var(--ui-ink, #2A2724); font-size: 12px; font-weight: 500; box-shadow: none; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-now .card-chip { background: var(--ui-card, #fff); }
+body.ui26 :is(#timelineView, .ld-tl) .card-chip.checkin-chip.now { background: var(--ui-accent, #FF4F00); color: #fff; font-weight: 700; font-size: 14px; min-height: 32px; padding: 0 12px; }
+body.ui26 :is(#timelineView, .ld-tl) .checkin-chip.now small { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .card-chip.checkin-chip.done, body.ui26 :is(#timelineView, .ld-tl) .card-chip.mood-chip.stamped { background: var(--ui-peach, #FFE2CF); color: var(--ui-peach-ink, #A33300); font-weight: 700; }
+body.ui26 :is(#timelineView, .ld-tl) .checkin-chip.done svg circle { fill: var(--ui-peach, #FFE2CF); }
 /* 展開鈕：純箭頭；編輯列：像撕票根的虛線撕線，下面一排純圖示 */
-body.ui26 #timelineView .card-footer { flex-wrap: wrap; border-top: 0; margin-top: 2px; padding-top: 0; overflow: visible; }
-body.ui26 #timelineView .footer-corner-toggle { position: relative; z-index: 2; order: 1; margin-left: auto; width: 44px; height: 28px; margin: -2px -12px -4px auto; border: 0; background: transparent; color: var(--ui-sub, #5B564F); font-size: 14px; }
-body.ui26 #timelineView .footer-corner-toggle.expanded { background: transparent; color: var(--ui-accent, #FF4F00); }
-body.ui26 #timelineView .footer-corner-toggle .u26-ar { width: 14px; height: 14px; }
-body.ui26 #timelineView .footer-actions-drawer { order: 2; flex: 1 0 100%; max-width: none; display: none; transform: none; transition: none; }
+body.ui26 :is(#timelineView, .ld-tl) .card-footer { flex-wrap: wrap; border-top: 0; margin-top: 2px; padding-top: 0; overflow: visible; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle { position: relative; z-index: 2; order: 1; margin-left: auto; width: 44px; height: 28px; margin: -2px -12px -4px auto; border: 0; background: transparent; color: var(--ui-sub, #5B564F); font-size: 14px; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle.expanded { background: transparent; color: var(--ui-accent, #FF4F00); }
+body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle .u26-ar { width: 14px; height: 14px; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer { order: 2; flex: 1 0 100%; max-width: none; display: none; transform: none; transition: none; }
 /* 撕線編輯列：每個動作至少 44×44；「刪除」和其他五個隔開（推到最右邊、中間至少 16px），紅色 */
-body.ui26 #timelineView .footer-actions-drawer.open, body.ui26 .u26-tray { display: flex; align-items: stretch; opacity: 1; border-top: 1.5px dashed #CFC7BA; margin: 4px -12px 0; padding: 6px 4px 2px; overflow: visible; }
-body.ui26 #timelineView .u26-now .footer-actions-drawer.open { margin: 4px -14px 0; border-top-color: #E9B597; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open, body.ui26 .u26-tray { display: flex; align-items: stretch; opacity: 1; border-top: 1.5px dashed #CFC7BA; margin: 4px -12px 0; padding: 6px 4px 2px; overflow: visible; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-now .footer-actions-drawer.open { margin: 4px -14px 0; border-top-color: #E9B597; }
 body.ui26 .footer-text-btn .u26-ic { display: block; }
-body.ui26 #timelineView .footer-text-btn, body.ui26 .u26-tray button { position: relative; flex: 1 1 0; min-width: 44px; min-height: 48px; flex-direction: column; gap: 2px; padding: 2px 0; border: 0; background: transparent; color: var(--ui-sub, #5B564F); font-family: var(--sans); font-size: 11px; font-weight: 500; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
-body.ui26 #timelineView .footer-text-btn.delete-text, body.ui26 .u26-tray .u26-del { margin-left: auto; flex: 0 0 52px; color: var(--ui-danger, #B42318); }
-body.ui26 #timelineView .footer-text-btn.delete-text::before, body.ui26 .u26-tray .u26-del::before { content: ""; position: absolute; left: -9px; top: 10px; bottom: 10px; width: 1px; background: #E3DED6; }
-body.ui26 #timelineView .footer-text-btn.delete-text .u26-ic, body.ui26 .u26-tray .u26-del .u26-ic { stroke: var(--ui-danger, #B42318); }
-body.ui26 #timelineView .footer-text-btn.delete-text, body.ui26 .u26-tray .u26-del { margin-left: 16px; }
-body.ui26 #timelineView .footer-text-btn.share-text { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn, body.ui26 .u26-tray button { position: relative; flex: 1 1 0; min-width: 44px; min-height: 48px; flex-direction: column; gap: 2px; padding: 2px 0; border: 0; background: transparent; color: var(--ui-sub, #5B564F); font-family: var(--sans); font-size: 11px; font-weight: 500; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.delete-text, body.ui26 .u26-tray .u26-del { margin-left: auto; flex: 0 0 52px; color: var(--ui-danger, #B42318); }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.delete-text::before, body.ui26 .u26-tray .u26-del::before { content: ""; position: absolute; left: -9px; top: 10px; bottom: 10px; width: 1px; background: #E3DED6; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.delete-text .u26-ic, body.ui26 .u26-tray .u26-del .u26-ic { stroke: var(--ui-danger, #B42318); }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.delete-text, body.ui26 .u26-tray .u26-del { margin-left: 16px; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.share-text { display: none; }
 body.ui26 .u26-ic { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-body.ui26 #timelineView .footer-text-btn.u26-on, body.ui26 #timelineView .footer-text-btn.map-set, body.ui26 .u26-tray button.u26-on { color: var(--ui-peach-ink, #A33300) !important; font-weight: 700; }
-body.ui26 #timelineView .footer-text-btn.u26-on .u26-ic, body.ui26 #timelineView .footer-text-btn.map-set .u26-ic, body.ui26 .u26-tray button.u26-on .u26-ic { stroke: var(--ui-accent, #FF4F00); }
-body.ui26 #timelineView .footer-text-btn.map-set::after { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.u26-on, body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.map-set, body.ui26 .u26-tray button.u26-on { color: var(--ui-peach-ink, #A33300) !important; font-weight: 700; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.u26-on .u26-ic, body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.map-set .u26-ic, body.ui26 .u26-tray button.u26-on .u26-ic { stroke: var(--ui-accent, #FF4F00); }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.map-set::after { display: none; }
 body.ui26 .footer-text-btn .u26-n { display: block; position: absolute; top: 0; right: 10%; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--ui-accent, #FF4F00); color: #fff; font: 700 9px/14px var(--sans); font-style: normal; text-align: center; }
-body.ui26 #timelineView .quick-expense-drawer { border: 0; border-radius: 6px; background: var(--ui-soft, #F3F1EC); }
+body.ui26 :is(#timelineView, .ld-tl) .quick-expense-drawer { border: 0; border-radius: 6px; background: var(--ui-soft, #F3F1EC); }
 
 /* ---------- 卡片之間：只留低調的灰字「＋ 交通」 ---------- */
 body.ui26 .tl-gap { margin: 18px 18px 18px 30px; }
@@ -3802,16 +3865,16 @@ body.ui26 .transit-conn .tc-merge { border: 0; background: var(--ui-soft, #F3F1E
 body.ui26 .transit-conn:not(.open) .tc-merge { display: none; }
 
 /* ---------- 共享卡片：整張炭灰、白字 ---------- */
-body.ui26 #timelineView .timeline-card.shared-card { background: var(--ui-charcoal, #6B6661) !important; color: #fff; border: 0 !important; }
-body.ui26 #timelineView .shared-card .time-text, body.ui26 #timelineView .shared-card .card-title { color: #fff; }
-body.ui26 #timelineView .shared-card .card-subtitle { color: var(--ui-bg, #E9E7E2); }
-body.ui26 #timelineView .shared-card .shared-head { padding: 0 0 5px; margin-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .25); }
-body.ui26 #timelineView .shared-card .shared-tag { color: #fff; font-size: 10.5px; font-weight: 500; margin: 0; }
-body.ui26 #timelineView .shared-card .note-box { background: rgba(255, 255, 255, .12); color: #fff; }
-body.ui26 #timelineView .shared-card .shared-open { border: 0; background: transparent; color: #fff; padding: 4px 0; font-weight: 700; }
-body.ui26 #timelineView .shared-card .ink-seal-badge { color: #fff; border-color: rgba(255, 255, 255, .6); }
-body.ui26 #timelineView .shared-card .att-av { border-color: var(--ui-charcoal, #6B6661); }
-body.ui26 #timelineView .shared-card.done-card { opacity: .85; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.shared-card { background: var(--ui-charcoal, #6B6661) !important; color: #fff; border: 0 !important; }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .time-text, body.ui26 :is(#timelineView, .ld-tl) .shared-card .card-title { color: #fff; }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .card-subtitle { color: var(--ui-bg, #E9E7E2); }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .shared-head { padding: 0 0 5px; margin-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .25); }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .shared-tag { color: #fff; font-size: 10.5px; font-weight: 500; margin: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .note-box { background: rgba(255, 255, 255, .12); color: #fff; }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .shared-open { border: 0; background: transparent; color: #fff; padding: 4px 0; font-weight: 700; }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .ink-seal-badge { color: #fff; border-color: rgba(255, 255, 255, .6); }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .att-av { border-color: var(--ui-charcoal, #6B6661); }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card.done-card { opacity: .85; }
 body.ui26 .tl-pair { gap: 8px; }
 body.ui26 .tl-pair > .timeline-card:not(.shared-card) { transform: rotate(-.5deg); }
 body.ui26 .tl-pair > .timeline-card.shared-card { transform: rotate(.5deg); }
@@ -3824,30 +3887,30 @@ body.ui26 .attend-bar-txt { color: var(--ui-ink, #2A2724); }
 body.ui26 .attend-bar .mini-btn { border: 0; background: transparent; color: var(--ui-peach-ink, #A33300); font-weight: 700; }
 
 /* ---------- Timetable：一張白卡片上的時刻表，不錯落 ---------- */
-body.ui26 #timelineView .timeline-card.timetable-compact { margin: 0; border-radius: 0; padding: 0 12px; min-height: 40px; display: flex; align-items: center; transform: none; box-shadow: inset 0 1px 0 #EFECE6; }
-body.ui26 #timelineView :not(.timetable-compact) + .timeline-card.timetable-compact, body.ui26 #timelineView > .timeline-card.timetable-compact:first-child { border-top-left-radius: var(--ui-radius, 7px); border-top-right-radius: var(--ui-radius, 7px); box-shadow: none; padding-top: 4px; }
-body.ui26 #timelineView .timeline-card.timetable-compact:not(:has(+ .timetable-compact)) { border-bottom-left-radius: var(--ui-radius, 7px); border-bottom-right-radius: var(--ui-radius, 7px); padding-bottom: 4px; margin-bottom: 12px; }
-body.ui26 #timelineView .timetable-compact > div { width: 100%; }
-body.ui26 #timelineView .timetable-compact .step-circle { width: 20px !important; height: 20px !important; font-size: 10px !important; }
-body.ui26 #timelineView .timetable-compact .time-text { font-size: 13.5px !important; width: 44px; flex: none; }
-body.ui26 #timelineView .timetable-compact .time-text + span { font-size: 13.5px !important; font-weight: 700 !important; }
-body.ui26 #timelineView .timetable-compact.u26-past .time-text, body.ui26 #timelineView .timetable-compact.u26-past .time-text + span { color: var(--ui-mute, #7A746B) !important; font-weight: 500 !important; }
-body.ui26 #timelineView .timetable-compact.u26-tt-tr { min-height: 32px; }
-body.ui26 #timelineView .timetable-compact.u26-tt-tr .step-circle { display: none; }
-body.ui26 #timelineView .timetable-compact.u26-tt-tr .time-text { font-size: 12.5px !important; font-weight: 500; color: var(--ui-sub, #5B564F); }
-body.ui26 #timelineView .timetable-compact.u26-tt-tr .time-text + span { font-size: 12.5px !important; font-weight: 500 !important; color: var(--ui-sub, #5B564F) !important; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.timetable-compact { margin: 0; border-radius: 0; padding: 0 12px; min-height: 40px; display: flex; align-items: center; transform: none; box-shadow: inset 0 1px 0 #EFECE6; }
+body.ui26 :is(#timelineView, .ld-tl) :not(.timetable-compact) + .timeline-card.timetable-compact, body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.timetable-compact:first-child { border-top-left-radius: var(--ui-radius, 7px); border-top-right-radius: var(--ui-radius, 7px); box-shadow: none; padding-top: 4px; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.timetable-compact:not(:has(+ .timetable-compact)) { border-bottom-left-radius: var(--ui-radius, 7px); border-bottom-right-radius: var(--ui-radius, 7px); padding-bottom: 4px; margin-bottom: 12px; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact > div { width: 100%; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact .step-circle { width: 20px !important; height: 20px !important; font-size: 10px !important; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact .time-text { font-size: 13.5px !important; width: 44px; flex: none; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact .time-text + span { font-size: 13.5px !important; font-weight: 700 !important; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-past .time-text, body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-past .time-text + span { color: var(--ui-mute, #7A746B) !important; font-weight: 500 !important; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-tt-tr { min-height: 32px; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-tt-tr .step-circle { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-tt-tr .time-text { font-size: 12.5px !important; font-weight: 500; color: var(--ui-sub, #5B564F); }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-tt-tr .time-text + span { font-size: 12.5px !important; font-weight: 500 !important; color: var(--ui-sub, #5B564F) !important; }
 body.ui26 .u26-tt-band { display: flex; width: 20px; justify-content: center; flex: none; }
 body.ui26 .u26-tt-band i { display: block; width: 6px; height: 18px; }
-body.ui26 #timelineView .timeline-card.timetable-compact.u26-now:not(.shared-card) { background: var(--ui-card, #fff); padding: 0 12px; }
-body.ui26 #timelineView .timetable-compact.u26-now > div { background: var(--ui-peach, #FFE2CF); border-radius: 6px; margin: 2px -6px; padding: 0 6px; min-height: 38px; }
-body.ui26 #timelineView .timetable-compact.u26-now:not(.shared-card) .step-circle { background: var(--ui-accent, #FF4F00); color: #fff; }
-body.ui26 #timelineView .timetable-compact.u26-now + .timetable-compact { box-shadow: none; }
-body.ui26 #timelineView .timeline-card.timetable-compact.shared-card { background: var(--ui-card, #fff) !important; color: var(--ui-ink, #2A2724); }
-body.ui26 #timelineView .timetable-compact.shared-card .time-text { color: var(--ui-ink, #2A2724); }
-body.ui26 #timelineView .timetable-compact.shared-card .shared-dot { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.timetable-compact.u26-now:not(.shared-card) { background: var(--ui-card, #fff); padding: 0 12px; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-now > div { background: var(--ui-peach, #FFE2CF); border-radius: 6px; margin: 2px -6px; padding: 0 6px; min-height: 38px; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-now:not(.shared-card) .step-circle { background: var(--ui-accent, #FF4F00); color: #fff; }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.u26-now + .timetable-compact { box-shadow: none; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.timetable-compact.shared-card { background: var(--ui-card, #fff) !important; color: var(--ui-ink, #2A2724); }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.shared-card .time-text { color: var(--ui-ink, #2A2724); }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact.shared-card .shared-dot { display: none; }
 body.ui26 .u26-tt-sh { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--ui-charcoal, #6B6661); color: #fff; font-size: 10px; font-weight: 700; }
-body.ui26 #timelineView .tt-share { width: auto; border: 0; background: transparent; color: var(--ui-peach-ink, #A33300); font-weight: 700; padding: 4px 4px; margin: 0 0 8px; justify-content: flex-start; box-shadow: none; }
-body.ui26 #timelineView .tt-share .ic { color: var(--ui-accent, #FF4F00); }
+body.ui26 :is(#timelineView, .ld-tl) .tt-share { width: auto; border: 0; background: transparent; color: var(--ui-peach-ink, #A33300); font-weight: 700; padding: 4px 4px; margin: 0 0 8px; justify-content: flex-start; box-shadow: none; }
+body.ui26 :is(#timelineView, .ld-tl) .tt-share .ic { color: var(--ui-accent, #FF4F00); }
 
 /* ---------- 開始的四步：鉚釘固定、四步畫成小路線圖 ---------- */
 body.ui26 .start-guide { position: relative; background: var(--ui-card, #fff); border: 0; border-radius: var(--ui-radius, 7px); padding: 16px 14px 6px; box-shadow: none; }
@@ -3876,14 +3939,14 @@ body.ui26 .sg-list li.next .sg-go { grid-column: 2; justify-self: start; margin-
 body.ui26 .sg-later { font-size: 11.5px; font-weight: 500; color: var(--ui-mute, #7A746B); padding: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  body.ui26 #timelineView .timeline-card { transition: none; }
+  body.ui26 :is(#timelineView, .ld-tl) .timeline-card { transition: none; }
 }
 /* 深色：膠帶、鉚釘、撕線跟著變暗 */
 html[data-mode="dark"] body.ui26 #stickyWeatherCard::before, html[data-mode="dark"] body.ui26 #stickyWeatherCard::after,
 html[data-mode="dark"] body.ui26 .start-guide::before, html[data-mode="dark"] body.ui26 .start-guide::after { background: #4A4540; }
-html[data-mode="dark"] body.ui26 #timelineView > .timeline-card.u26-l::after, html[data-mode="dark"] body.ui26 #timelineView > .timeline-card.u26-r::after { background: rgba(255, 190, 150, .22); }
+html[data-mode="dark"] body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-l::after, html[data-mode="dark"] body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-r::after { background: rgba(255, 190, 150, .22); }
 html[data-mode="dark"] body.ui26 #stickyWeatherCard .day-meta-input-wrap { background: var(--ui-line, #3A3632); }
-html[data-mode="dark"] body.ui26 #timelineView .footer-actions-drawer.open, html[data-mode="dark"] body.ui26 .u26-tray { border-top-color: #4A4540; }
+html[data-mode="dark"] body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open, html[data-mode="dark"] body.ui26 .u26-tray { border-top-color: #4A4540; }
 html[data-mode="dark"] body.ui26 .footer-text-btn.delete-text::before, html[data-mode="dark"] body.ui26 .u26-tray .u26-del::before { background: #4A4540; }
 html[data-mode="dark"] body.ui26 .drag-ph { background: var(--ui-line, #3A3632); }
 html[data-mode="dark"] body.ui26 .sg-list li::before, html[data-mode="dark"] body.ui26 .sg-n { background: #4A4540; }
@@ -4103,8 +4166,8 @@ body.ui26 .app-header .icon-btn.active, body.ui26 .app-header .icon-btn[aria-pre
 .u26-empty-tape, .u26-lnk .u26-ar, .u26-own-lbl { display: none; }
 
 /* ---------- 數字字型 ---------- */
-body.ui26 .u26-num, body.ui26 #timelineView .time-text, body.ui26 #timelineView .step-circle, body.ui26 .solar-thumb-item, body.ui26 .solar-meta,
-body.ui26 #timelineView .ink-seal-badge, body.ui26 .u26-tc-meta, body.ui26 .u26-tco-head, body.ui26 .vault-badge, body.ui26 .footer-text-btn .u26-n { font-family: var(--ui-num); font-variant-numeric: tabular-nums; }
+body.ui26 .u26-num, body.ui26 :is(#timelineView, .ld-tl) .time-text, body.ui26 :is(#timelineView, .ld-tl) .step-circle, body.ui26 .solar-thumb-item, body.ui26 .solar-meta,
+body.ui26 :is(#timelineView, .ld-tl) .ink-seal-badge, body.ui26 .u26-tc-meta, body.ui26 .u26-tco-head, body.ui26 .vault-badge, body.ui26 .footer-text-btn .u26-n { font-family: var(--ui-num); font-variant-numeric: tabular-nums; }
 
 /* ---------- 頂部：圖示間距（22px 圖示、間隔 14px）、數字徽章 ---------- */
 body.ui26 #appTopHeader > div > div:last-child { gap: 0 !important; }
@@ -4190,29 +4253,29 @@ body.ui26 .u26-flap.go .u26-lid { animation: u26Flip .55s cubic-bezier(.4, 0, .6
 body.ui26 .u26-cd-line { margin-top: 10px; font-size: 12.5px; color: var(--ui-sub, #5B564F); }
 
 /* ---------- 空白的一天：中間一段紙膠帶，兩個文字＋箭頭 ---------- */
-body.ui26 #timelineView .timeline-card.u26-empty { padding: 26px 16px !important; color: var(--ui-ink, #2A2724) !important; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-empty { padding: 26px 16px !important; color: var(--ui-ink, #2A2724) !important; }
 body.ui26 .u26-empty-tape { display: block; width: 60px; height: 16px; margin: 0 auto 14px; background: rgba(255, 190, 150, .55); transform: rotate(-4deg); }
 body.ui26 .u26-empty-t { font-size: 16px !important; font-weight: 700 !important; margin-bottom: 4px !important; color: var(--ui-ink, #2A2724); }
 body.ui26 .u26-empty-d { font-size: 12.5px !important; color: var(--ui-sub, #5B564F); }
 body.ui26 .u26-empty-acts { flex-direction: column; align-items: center; gap: 8px !important; }
-body.ui26 #timelineView .mini-btn.u26-lnk, body.ui26 .u26-lnk { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 !important; background: transparent !important; border: 0; box-shadow: none; color: var(--ui-peach-ink, #A33300); font-size: 13px; font-weight: 700; }
+body.ui26 :is(#timelineView, .ld-tl) .mini-btn.u26-lnk, body.ui26 .u26-lnk { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 !important; background: transparent !important; border: 0; box-shadow: none; color: var(--ui-peach-ink, #A33300); font-size: 13px; font-weight: 700; }
 body.ui26 .u26-lnk .u26-ar { display: block; width: 15px; height: 15px; fill: var(--ui-accent, #FF4F00); }
-body.ui26 #timelineView .mini-btn.u26-lnk-ink { color: var(--ui-ink, #2A2724); }
+body.ui26 :is(#timelineView, .ld-tl) .mini-btn.u26-lnk-ink { color: var(--ui-ink, #2A2724); }
 body.ui26 .u26-lnk-ink .u26-ar { fill: var(--ui-ink, #2A2724); }
 
 /* ---------- 行程卡 ---------- */
-body.ui26 #timelineView .card-subtitle { font-weight: 400; }
-body.ui26 #timelineView .ink-seal-badge { font-weight: 700; letter-spacing: .04em; }
-body.ui26 #timelineView .home-tz-sub { background: transparent; padding: 0; color: var(--ui-mute, #7A746B); font-family: var(--ui-num); }
-body.ui26 #timelineView > .timeline-card.u26-notape::after { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .card-subtitle { font-weight: 400; }
+body.ui26 :is(#timelineView, .ld-tl) .ink-seal-badge { font-weight: 700; letter-spacing: .04em; }
+body.ui26 :is(#timelineView, .ld-tl) .home-tz-sub { background: transparent; padding: 0; color: var(--ui-mute, #7A746B); font-family: var(--ui-num); }
+body.ui26 :is(#timelineView, .ld-tl) > .timeline-card.u26-notape::after { display: none; }
 /* 收合：只有時間、標題、副標（進行中另有剩餘時間、「我到了」「＋ 心情」）；展開才出現備註、連結、消費明細、照片、撕線列 */
 /* 2026-12-10 創辦人：備註、網址、心得、照片收合時也要看得到；只有消費明細、記帳列收起來 */
-body.ui26 #timelineView .timeline-card:not(.u26-open):not(.shared-card):not(.timetable-compact) :is(.card-finance-box, .quick-expense-drawer) { display: none !important; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card:not(.u26-open):not(.shared-card):not(.timetable-compact) :is(.card-finance-box, .quick-expense-drawer) { display: none !important; }
 /* 2026-12-11 創辦人：已到達、蓋過的心情章收起時也要看得到；只有沒按的「我到了」、沒蓋的心情章收起時才藏 */
-body.ui26 #timelineView .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row:not(:has(.checkin-chip.done, .checkin-chip.anytime, .mood-chip.stamped, .u26-refl)) { display: none; }
-body.ui26 #timelineView .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row > :is(.checkin-chip:not(.done):not(.anytime), .mood-chip:not(.stamped)) { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row:not(:has(.checkin-chip.done, .checkin-chip.anytime, .mood-chip.stamped, .u26-refl)) { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row > :is(.checkin-chip:not(.done):not(.anytime), .mood-chip:not(.stamped)) { display: none; }
 /* 不排時間的行程（2026-12）：時間列寫「有空去」；收起時也看得到「我到了」 */
-body.ui26 #timelineView .time-text.u26-anytime { font-weight: 700; color: var(--ui-sub, #5B564F); letter-spacing: .02em; }
+body.ui26 :is(#timelineView, .ld-tl) .time-text.u26-anytime { font-weight: 700; color: var(--ui-sub, #5B564F); letter-spacing: .02em; }
 #itemModal .u26-notime { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.04); cursor: pointer; }
 html[data-mode="dark"] #itemModal .u26-notime { background: rgba(255,255,255,.06); }
 #itemModal .u26-notime input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--ui-accent, #FF4F00); }
@@ -4220,16 +4283,16 @@ html[data-mode="dark"] #itemModal .u26-notime { background: rgba(255,255,255,.06
 #itemModal .u26-notime b { font-size: 14px; }
 #itemModal .u26-notime small { font-size: 12px; color: var(--ui-sub, #5B564F); font-weight: 400; }
 /* 有心得時收合也顯示這一排，但只留已蓋的心情章、已到達和氣泡 */
-body.ui26 #timelineView .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row.u26-has-refl > :is(.checkin-chip:not(.done):not(.anytime), .mood-chip:not(.stamped)) { display: none; }
-body.ui26 #timelineView .card-chip.checkin-chip.now svg { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card:not(.u26-open):not(.u26-now):not(.shared-card) .card-chip-row.u26-has-refl > :is(.checkin-chip:not(.done):not(.anytime), .mood-chip:not(.stamped)) { display: none; }
+body.ui26 :is(#timelineView, .ld-tl) .card-chip.checkin-chip.now svg { display: none; }
 /* 下緣摺紙（2026-12-10 取代左下掀頁角）：卡片底部像還有一截紙往後摺著；點一下或往下拉就攤開，露出撕線編輯列；再點或往上推收回。
    點擊範圍：卡片底部 30px＋卡片下方 14px＝44px */
-body.ui26 #timelineView .timeline-card { --u26-flap: color-mix(in srgb, var(--ui-card, #fff) 86%, var(--ui-sub, #5B564F)); }
-body.ui26 #timelineView .timeline-card.u26-now:not(.shared-card) { --u26-flap: color-mix(in srgb, var(--ui-peach, #FFE2CF) 82%, var(--ui-peach-ink, #A33300)); }
-body.ui26 #timelineView .card-footer { margin: 0; padding: 0; min-height: 0; }
-body.ui26 #timelineView .footer-corner-toggle { position: absolute !important; left: 0; right: 0; bottom: -14px; width: auto; height: 44px; margin: 0 !important; padding: 0; border: 0; background: transparent !important; z-index: 1; border-radius: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
-body.ui26 #timelineView .footer-corner-toggle:focus-visible { outline: none; }
-body.ui26 #timelineView .footer-corner-toggle:focus-visible .u26-fold { outline: 2px solid var(--ui-accent, #FF4F00); outline-offset: 2px; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card { --u26-flap: color-mix(in srgb, var(--ui-card, #fff) 86%, var(--ui-sub, #5B564F)); }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-now:not(.shared-card) { --u26-flap: color-mix(in srgb, var(--ui-peach, #FFE2CF) 82%, var(--ui-peach-ink, #A33300)); }
+body.ui26 :is(#timelineView, .ld-tl) .card-footer { margin: 0; padding: 0; min-height: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle { position: absolute !important; left: 0; right: 0; bottom: -14px; width: auto; height: 44px; margin: 0 !important; padding: 0; border: 0; background: transparent !important; z-index: 1; border-radius: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle:focus-visible { outline: none; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle:focus-visible .u26-fold { outline: 2px solid var(--ui-accent, #FF4F00); outline-offset: 2px; }
 /* 摺起來的那截紙：上面一道摺痕（深），往下漸亮的紙背；下面再露出一條更窄、更深的紙邊，像紙收在卡片後面 */
 body.ui26 .u26-fold { position: absolute; left: 0; right: 0; bottom: 14px; height: 13px; pointer-events: none;
   border-radius: 0 0 var(--ui-radius, 7px) var(--ui-radius, 7px);
@@ -4243,62 +4306,62 @@ body.ui26 .u26-fold::after { content: ""; position: absolute; left: 7px; right: 
 body.ui26 .u26-fold::before { content: ""; position: absolute; left: 50%; top: 5px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: color-mix(in srgb, var(--u26-flap) 62%, #000); opacity: .32; }
 body.ui26 .footer-corner-toggle:hover .u26-fold, body.ui26 .footer-corner-toggle:active .u26-fold { height: 16px; }
 /* 攤開後：摺邊壓平成一條細邊（仍可點來收回） */
-body.ui26 #timelineView .footer-corner-toggle.expanded .u26-fold { height: 6px; background: var(--u26-flap); opacity: .7; }
-body.ui26 #timelineView .footer-corner-toggle.expanded .u26-fold::before, body.ui26 #timelineView .footer-corner-toggle.expanded .u26-fold::after { opacity: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle.expanded .u26-fold { height: 6px; background: var(--u26-flap); opacity: .7; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle.expanded .u26-fold::before, body.ui26 :is(#timelineView, .ld-tl) .footer-corner-toggle.expanded .u26-fold::after { opacity: 0; }
 /* 摺邊不壓到最後一行字；最後一排小按鈕（我到了、心情）、照片疊在點擊範圍上面 */
-body.ui26 #timelineView .timeline-card:not(.shared-card):has(> .card-footer .footer-corner-toggle, .footer-corner-toggle) { padding-bottom: 28px; }
-body.ui26 #timelineView .timeline-card :is(.card-chip-row, .card-photos-strip, .quick-expense-drawer) { position: relative; z-index: 2; }
-body.ui26 #timelineView .timeline-card.u26-open { padding-bottom: 18px; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card:not(.shared-card):has(> .card-footer .footer-corner-toggle, .footer-corner-toggle) { padding-bottom: 28px; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card :is(.card-chip-row, .card-photos-strip, .quick-expense-drawer) { position: relative; z-index: 2; }
+body.ui26 :is(#timelineView, .ld-tl) .timeline-card.u26-open { padding-bottom: 18px; }
 /* 攤開動畫：編輯列從摺痕往下翻開（高度＋角度），摺痕的陰影慢慢淡掉 */
-body.ui26 #timelineView .footer-actions-drawer.open.u26-unfold { transform-origin: top center; animation: u26Unfold .34s cubic-bezier(.2, .8, .2, 1) both; }
-body.ui26 #timelineView .footer-actions-drawer.open.u26-refold { transform-origin: top center; animation: u26Unfold .22s ease-in reverse both; pointer-events: none; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open.u26-unfold { transform-origin: top center; animation: u26Unfold .34s cubic-bezier(.2, .8, .2, 1) both; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open.u26-refold { transform-origin: top center; animation: u26Unfold .22s ease-in reverse both; pointer-events: none; }
 @keyframes u26Unfold {
   0% { max-height: 0; opacity: .2; transform: perspective(420px) rotateX(-82deg); box-shadow: inset 0 16px 12px -8px rgba(0, 0, 0, .22); }
   60% { opacity: 1; box-shadow: inset 0 10px 10px -8px rgba(0, 0, 0, .12); }
   100% { max-height: 96px; opacity: 1; transform: none; box-shadow: inset 0 0 0 0 rgba(0, 0, 0, 0); } }
-body.ui26 #timelineView .footer-actions-drawer.open { position: relative; z-index: 2; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open { position: relative; z-index: 2; }
 /* 撕線列放 7 個動作（多了「取消」）也不超出卡片：每格至少 38px（點擊高度仍 48px） */
-body.ui26 #timelineView .footer-actions-drawer.open { box-sizing: border-box; width: auto; min-width: 0; flex: 1 1 auto; }
-body.ui26 #timelineView .footer-text-btn { min-width: 38px; flex: 1 1 0; }
-body.ui26 #timelineView .footer-text-btn.delete-text { flex: 0 0 44px; margin-left: 12px; }
-body.ui26 #timelineView .footer-text-btn.delete-text::before { left: -7px; }
-@media (prefers-reduced-motion: reduce) { body.ui26 .u26-fold, body.ui26 .u26-fold::after { transition: none; } body.ui26 #timelineView .footer-actions-drawer.open:is(.u26-unfold, .u26-refold) { animation: none; } }
+body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open { box-sizing: border-box; width: auto; min-width: 0; flex: 1 1 auto; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn { min-width: 38px; flex: 1 1 0; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.delete-text { flex: 0 0 44px; margin-left: 12px; }
+body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.delete-text::before { left: -7px; }
+@media (prefers-reduced-motion: reduce) { body.ui26 .u26-fold, body.ui26 .u26-fold::after { transition: none; } body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open:is(.u26-unfold, .u26-refold) { animation: none; } }
 /* 紙膠帶多一款白素色穿插（Paper、Silver；Lilac 本來就有四色） */
-body.ui26:not(.theme-lilac) #timelineView > .timeline-card:is(.u26-tc1, .u26-tc3):not(.shared-card):not(.u26-now)::after { background: rgba(253, 251, 247, .86); opacity: 1; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 1px 1px rgba(0, 0, 0, .04); }
-html[data-mode="dark"] body.ui26:not(.theme-lilac) #timelineView > .timeline-card:is(.u26-tc1, .u26-tc3):not(.shared-card):not(.u26-now)::after { background: rgba(255, 255, 255, .2); box-shadow: none; }
+body.ui26:not(.theme-lilac) :is(#timelineView, .ld-tl) > .timeline-card:is(.u26-tc1, .u26-tc3):not(.shared-card):not(.u26-now)::after { background: rgba(253, 251, 247, .86); opacity: 1; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 1px 1px rgba(0, 0, 0, .04); }
+html[data-mode="dark"] body.ui26:not(.theme-lilac) :is(#timelineView, .ld-tl) > .timeline-card:is(.u26-tc1, .u26-tc3):not(.shared-card):not(.u26-now)::after { background: rgba(255, 255, 255, .2); box-shadow: none; }
 /* 心得：心情章旁邊的對話氣泡（只有自己看得到，有鎖頭）；收合時最多三行，展開看全文 */
-body.ui26 #timelineView .u26-refl { position: relative; flex: 1 1 120px; min-width: 0; max-width: 100%; display: flex; align-items: flex-start; gap: 6px; margin-left: 6px; padding: 6px 10px; border: 0; border-radius: 10px; background: var(--ui-soft, #F3F1EC); color: var(--ui-ink, #2A2724); font: inherit; font-size: 13px; line-height: 1.5; text-align: left; cursor: pointer; --u26-bub: var(--ui-soft, #F3F1EC); }
-body.ui26 #timelineView .u26-refl::before { content: ""; position: absolute; left: -6px; top: 9px; border-style: solid; border-width: 5px 7px 5px 0; border-color: transparent var(--u26-bub) transparent transparent; }
-body.ui26 #timelineView .u26-now .u26-refl { background: rgba(255, 255, 255, .72); --u26-bub: rgba(255, 255, 255, .72); }
-html[data-mode="dark"] body.ui26 #timelineView .u26-now .u26-refl { background: rgba(255, 255, 255, .1); --u26-bub: rgba(255, 255, 255, .1); }
-body.ui26 #timelineView .u26-refl-txt { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-body.ui26 #timelineView .u26-open .u26-refl-txt { display: block; -webkit-line-clamp: unset; overflow: visible; }
-body.ui26 #timelineView .u26-refl-lock { display: inline-flex; flex: none; margin-top: 3px; color: var(--ui-sub, #5B564F); opacity: .55; }
-body.ui26 #timelineView .u26-refl-lock .ic { width: 12px; height: 12px; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-refl { position: relative; flex: 1 1 120px; min-width: 0; max-width: 100%; display: flex; align-items: flex-start; gap: 6px; margin-left: 6px; padding: 6px 10px; border: 0; border-radius: 10px; background: var(--ui-soft, #F3F1EC); color: var(--ui-ink, #2A2724); font: inherit; font-size: 13px; line-height: 1.5; text-align: left; cursor: pointer; --u26-bub: var(--ui-soft, #F3F1EC); }
+body.ui26 :is(#timelineView, .ld-tl) .u26-refl::before { content: ""; position: absolute; left: -6px; top: 9px; border-style: solid; border-width: 5px 7px 5px 0; border-color: transparent var(--u26-bub) transparent transparent; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-now .u26-refl { background: rgba(255, 255, 255, .72); --u26-bub: rgba(255, 255, 255, .72); }
+html[data-mode="dark"] body.ui26 :is(#timelineView, .ld-tl) .u26-now .u26-refl { background: rgba(255, 255, 255, .1); --u26-bub: rgba(255, 255, 255, .1); }
+body.ui26 :is(#timelineView, .ld-tl) .u26-refl-txt { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-open .u26-refl-txt { display: block; -webkit-line-clamp: unset; overflow: visible; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-refl-lock { display: inline-flex; flex: none; margin-top: 3px; color: var(--ui-sub, #5B564F); opacity: .55; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-refl-lock .ic { width: 12px; height: 12px; }
 /* 有照片時，心情＋氣泡這一排排到照片下面，氣泡才有空間、尾巴對著心情章 */
-body.ui26 #timelineView .card-chip-row.u26-has-refl { clear: right; }
+body.ui26 :is(#timelineView, .ld-tl) .card-chip-row.u26-has-refl { clear: right; }
 /* 照片：貼在卡片右邊、微微傾斜，右下角摺起來（像可以拾起來）；兩張以上後面疊一張、右上角數字 */
-body.ui26 #timelineView .card-full-body { display: flow-root; }
-body.ui26 #timelineView .card-full-body > .card-title-row { width: auto; }
-body.ui26 #timelineView .card-full-body > :is(.note-box, .card-finance-box) { display: flow-root; }
-body.ui26 #timelineView .u26-ph { float: right; position: relative; z-index: 2; width: 66px; height: 66px; margin: 4px 0 8px 12px; padding: 0; border: 0; background: transparent; cursor: pointer; transform: rotate(var(--r, 3deg)); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .18)); -webkit-tap-highlight-color: transparent; }
-body.ui26 #timelineView .u26-ph :is(.u26-ph-front, .u26-ph-back) { position: absolute; inset: 0; padding: 3px; background: #fff; }
-body.ui26 #timelineView .u26-ph-back { transform: rotate(calc(var(--r, 3deg) * -1.8)) translate(-4px, 2px); opacity: .95; }
-body.ui26 #timelineView .u26-ph-front { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%); }
-body.ui26 #timelineView .u26-ph-front::after { content: ""; position: absolute; right: 0; bottom: 0; width: 15px; height: 15px; background: linear-gradient(to top left, transparent 50%, #E4DED3 50%, #F4F0E9 100%); }
-body.ui26 #timelineView .u26-ph img { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; }
-body.ui26 #timelineView .u26-ph-n { position: absolute; right: -6px; top: -6px; z-index: 1; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ui-ink, #2A2724); color: #fff; font: 700 10.5px/18px var(--ui-num, sans-serif); font-style: normal; text-align: center; }
-body.ui26 #timelineView .u26-ph:active { transform: rotate(var(--r, 3deg)) scale(.96); }
+body.ui26 :is(#timelineView, .ld-tl) .card-full-body { display: flow-root; }
+body.ui26 :is(#timelineView, .ld-tl) .card-full-body > .card-title-row { width: auto; }
+body.ui26 :is(#timelineView, .ld-tl) .card-full-body > :is(.note-box, .card-finance-box) { display: flow-root; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph { float: right; position: relative; z-index: 2; width: 66px; height: 66px; margin: 4px 0 8px 12px; padding: 0; border: 0; background: transparent; cursor: pointer; transform: rotate(var(--r, 3deg)); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .18)); -webkit-tap-highlight-color: transparent; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph :is(.u26-ph-front, .u26-ph-back) { position: absolute; inset: 0; padding: 3px; background: #fff; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-back { transform: rotate(calc(var(--r, 3deg) * -1.8)) translate(-4px, 2px); opacity: .95; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-front { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%); }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-front::after { content: ""; position: absolute; right: 0; bottom: 0; width: 15px; height: 15px; background: linear-gradient(to top left, transparent 50%, #E4DED3 50%, #F4F0E9 100%); }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph img { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-n { position: absolute; right: -6px; top: -6px; z-index: 1; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ui-ink, #2A2724); color: #fff; font: 700 10.5px/18px var(--ui-num, sans-serif); font-style: normal; text-align: center; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph:active { transform: rotate(var(--r, 3deg)) scale(.96); }
 /* 2026-12-11：照片放到分享箭頭那一列下方（不和箭頭擠在一起）；可以左右撥動換最上面那張 */
-body.ui26 #timelineView .card-full-body > .u26-ph { margin-top: 14px; touch-action: pan-y; }
+body.ui26 :is(#timelineView, .ld-tl) .card-full-body > .u26-ph { margin-top: 14px; touch-action: pan-y; }
 /* 照片不能被拖成「拖曳圖片」（會中斷撥動） */
-body.ui26 #timelineView .u26-ph { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-body.ui26 #timelineView .u26-ph img { pointer-events: none; -webkit-user-drag: none; }
-body.ui26 #timelineView .u26-ph-front { transition: transform .2s ease-in, opacity .2s ease-in; }
-body.ui26 #timelineView .u26-ph-front.out-l { transform: translateX(-70px) rotate(-14deg); opacity: 0; }
-body.ui26 #timelineView .u26-ph-front.out-r { transform: translateX(70px) rotate(14deg); opacity: 0; }
-body.ui26 #timelineView .u26-ph-pos { position: absolute; left: 50%; bottom: -22px; z-index: 3; transform: translateX(-50%); padding: 1px 7px; border-radius: 9px; background: var(--ui-ink, #2A2724); color: #fff; font: 700 10.5px/16px var(--ui-num, sans-serif); font-style: normal; white-space: nowrap; transition: opacity .3s; }
-body.ui26 #timelineView .u26-ph-pos.off { opacity: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph img { pointer-events: none; -webkit-user-drag: none; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-front { transition: transform .2s ease-in, opacity .2s ease-in; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-front.out-l { transform: translateX(-70px) rotate(-14deg); opacity: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-front.out-r { transform: translateX(70px) rotate(14deg); opacity: 0; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-pos { position: absolute; left: 50%; bottom: -22px; z-index: 3; transform: translateX(-50%); padding: 1px 7px; border-radius: 9px; background: var(--ui-ink, #2A2724); color: #fff; font: 700 10.5px/16px var(--ui-num, sans-serif); font-style: normal; white-space: nowrap; transition: opacity .3s; }
+body.ui26 :is(#timelineView, .ld-tl) .u26-ph-pos.off { opacity: 0; }
 /* 時間重疊並排：自己的卡片精簡 */
 body.ui26 .tl-pair > .timeline-card:not(.shared-card) .step-circle { display: none; }
 body.ui26 .tl-pair > .timeline-card:not(.shared-card) .time-text { font-size: 13px; }
@@ -4314,17 +4377,17 @@ body.ui26 .tl-gap-btn .ic, body.ui26 .tl-gap-btn .u26-tr-ic { width: 14px; heigh
 body.ui26 .u26-tco-head { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--ui-ink, #2A2724); font: inherit; font-weight: 700; font-size: 13.5px; text-align: left; cursor: pointer; }
 
 /* ---------- 共享卡片：頂端一條「共享 · 段落名稱」，右邊頭像 ---------- */
-body.ui26 #timelineView .shared-card .shared-head.u26-sh-band { margin: -10px -12px 6px; padding: 5px 12px; border-bottom: 1px solid rgba(255, 255, 255, .25); }
-body.ui26 #timelineView .shared-card .u26-sh-band .shared-tag .ic { width: 13px; height: 13px; }
-body.ui26 #timelineView .shared-card .shared-open { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
-body.ui26 #timelineView .shared-card .shared-open .u26-ar { width: 15px; height: 15px; fill: #fff; }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .shared-head.u26-sh-band { margin: -10px -12px 6px; padding: 5px 12px; border-bottom: 1px solid rgba(255, 255, 255, .25); }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .u26-sh-band .shared-tag .ic { width: 13px; height: 13px; }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .shared-open { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+body.ui26 :is(#timelineView, .ld-tl) .shared-card .shared-open .u26-ar { width: 15px; height: 15px; fill: #fff; }
 body.ui26 .attend-bar .mini-btn { display: inline-flex; align-items: center; gap: 5px; }
 body.ui26 .attend-bar .mini-btn .u26-ar { width: 15px; height: 15px; fill: var(--ui-accent, #FF4F00); }
 
 /* ---------- Timetable ---------- */
-body.ui26 #timelineView .timetable-compact .time-text { width: 40px; }
-body.ui26 #timelineView .tt-share { display: inline-flex; align-items: center; gap: 5px; margin: 0 6px 8px; min-height: 28px; font-size: 13px; }
-body.ui26 #timelineView .tt-share .u26-ar { width: 15px; height: 15px; fill: var(--ui-accent, #FF4F00); }
+body.ui26 :is(#timelineView, .ld-tl) .timetable-compact .time-text { width: 40px; }
+body.ui26 :is(#timelineView, .ld-tl) .tt-share { display: inline-flex; align-items: center; gap: 5px; margin: 0 6px 8px; min-height: 28px; font-size: 13px; }
+body.ui26 :is(#timelineView, .ld-tl) .tt-share .u26-ar { width: 15px; height: 15px; fill: var(--ui-accent, #FF4F00); }
 
 /* ---------- 開始的四步 ---------- */
 body.ui26 .sg-list li.next { background: transparent; }
@@ -5217,69 +5280,43 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         <button type="button" class="ld-link ld-lang" data-notr onclick="setAppLanguage(window.TG_LANG === 'en' ? 'zh' : 'en')" aria-label="切換語言 / Language"><span class="l-zh">English</span><span class="l-en">中文</span></button>
         <button type="button" class="ld-link" onclick="landingAction('login')">登入</button>
       </div>
-      <!-- 首頁五張卡（2026-12-11 創辦人定案順序）：成果 → 排行程不費力 → 旅途中不慌 → 旅伴 → 機場章與卡帶＋開始 -->
+      <!-- 首頁六張卡（2026-12-13 第二版）：手帳時間軸 → 想去 → 車站 → 旅伴 → 分享卡 → 機場章與卡帶＋開始。畫面用 App 真正的元件（樣式跟著 App 改） -->
       <div class="ld-track" id="ldTrack" tabindex="0" aria-label="Tabigram 亮點" onscroll="ldOnScroll()" onkeydown="ldKey(event)">
-        <section class="ld-slide" id="ldSlide1" aria-label="1 / 5">
-          <div class="ld-vis">
-            <div class="ld-stage" id="ldStage" data-step="0">
-              <div class="tg-ring ld-ring" role="img" aria-label="Tabigram 圓形標誌"></div>
-              <img class="ld-card" src="sample-route-card.jpg" width="450" height="800" alt="路線圖分享卡範例：從松山機場搭捷運到西門" decoding="async" />
-              <img class="ld-card" src="sample-flight-card.jpg" width="450" height="800" alt="登機證分享卡範例：台北飛紐約甘迺迪機場" decoding="async" />
-              <img class="ld-card" src="sample-countdown-card.jpg" width="450" height="800" alt="出發倒數分享卡範例：秋天的京都，27 天後出發" decoding="async" />
-              <img class="ld-card" src="sample-memory-card.jpg" width="450" height="800" alt="旅程回憶紀念卡範例：天數、公里、照片" decoding="async" />
-            </div>
-          </div>
+        <section class="ld-slide" id="ldSlideJ" data-ld="tl" aria-label="1 / 6">
+          <div class="ld-vis"><div class="ld-fit"><div class="ld-tl" id="ldTl" inert aria-hidden="true"></div></div></div>
           <div class="ld-txt">
-            <h2 class="ld-t" data-cms="landing.tag" data-cms-label="入口頁・第 1 張標題">從想去，到下次還要去</h2>
-            <p class="ld-d" data-cms="landing.c1.d" data-cms-label="入口頁・第 1 張說明">一趟旅行，收成一張張可以發限動的卡片</p>
+            <h2 class="ld-t" data-cms="landing.j.t" data-cms-label="入口頁・手帳卡標題">一天一頁，貼成旅行手帳</h2>
+            <p class="ld-d" data-cms="landing.j.d" data-cms-label="入口頁・手帳卡說明">航班、車站、景點排在同一頁，到了就蓋章</p>
           </div>
         </section>
-        <section class="ld-slide" id="ldSlide2" aria-label="2 / 5">
-          <div class="ld-vis">
-              <div class="ldd-phone">
-                <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><b>南禪寺水路閣</b><em>有位置</em></div></div>
-                <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><b>一保堂茶舖</b><em>有位置</em></div></div>
-                <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><b>嵐山竹林</b><em>有位置</em></div></div>
-                <div class="ldd-ai">依距離排進天數</div>
-                <div class="ldd-x">第 1 天：嵐山竹林 → 金閣寺　第 2 天：南禪寺 → 一保堂</div>
+        <section class="ld-slide" id="ldSlide2" data-ld="wish" aria-label="2 / 6">
+          <div class="ld-vis"><div class="ld-wish" inert aria-hidden="true">
+              <div class="u26-gc ld-gc" id="ldGc"></div>
+              <div class="u26-gc-bar ld-wish-bar"><span class="u26-lnk r">依距離幫我排進天數<svg class="ic u26-arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5h11.2l-4.1-4.1 2.1-2.1 7.7 7.7-7.7 7.7-2.1-2.1 4.1-4.1H4z"/></svg></span></div>
+            </div></div>
+          <div class="ld-txt">
+            <h2 class="ld-t" data-cms="landing.c2.t" data-cms-label="入口頁・想去卡標題">想去的地方先丟進來</h2>
+            <p class="ld-d" data-cms="landing.c2.d" data-cms-label="入口頁・想去卡說明">按一下，依距離排進每一天</p>
+          </div>
+        </section>
+        <section class="ld-slide" id="ldSlide3" data-ld="rp" aria-label="3 / 6">
+          <div class="ld-vis"><div class="ld-rp" inert aria-hidden="true"><div class="ld-tl ld-tl-rp" id="ldRp" data-ph="0">
+              <div class="timeline-card u26-l u26-tc2" style="--u26-tl: 30%; --u26-tr: -2deg; --u26-tw: 56px; --u26-tt: -7px;"><div class="card-top-bar"><div class="card-time-group"><span class="step-circle">2</span><span class="time-text">15:30 → 17:30</span></div><div class="status-btns"></div><span class="u26-share u26-sh-past"><svg viewBox="0 0 24 24" class="u26-ar" aria-hidden="true"><path transform="rotate(-45 12 12)" d="M2 10.1h13.3l-5.6-5.6 2.7-2.7L22.6 12 12.4 22.2l-2.7-2.7 5.6-5.6H2z"/></svg></span></div><div class="card-full-body"><div class="card-title-row"><h3 class="card-title">伏見稻荷大社</h3></div><div class="card-subtitle"><span>千本鳥居</span></div></div></div>
+              <div class="ld-mid">
+                <div class="tl-gap ld-p0"><span class="tl-gap-btn"><svg class="ic u26-tr-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l1.5-3M15 21l-1.5-3"/><circle cx="9.5" cy="14" r=".6"/><circle cx="14.5" cy="14" r=".6"/></svg><span>＋ 交通</span></span></div>
+                <div class="u26-rp-card ld-sug ld-p2"><div class="u26-rp-lbl">「伏見稻荷大社」附近</div><div class="ld-st ld-a"><i class="ld-line" style="--c:#BA7C31"></i><b lang="ja">稲荷</b><small>奈良線</small><em>410 m</em></div>
+                  <div class="u26-rp-lbl">「嵐山竹林」附近</div><div class="ld-st ld-a"><i class="ld-line" style="--c:#B8193F"></i><b lang="ja">嵐山</b><small>嵐山本線</small><em>下一個行程</em></div></div>
+                <div class="u26-rp-card ld-route ld-p3"><div class="rp-route"><div class="rt"><b>推薦走法</b><span>10 站・換 2 次・約 38 分</span></div><div class="rp-leg ld-a"><i class="ld-line" style="--c:#BA7C31"></i><span class="rp-leg-st">稲荷 → 京都</span><small>奈良線・2&nbsp;站</small></div><div class="rp-xfer ld-a">在 京都 換車 <span class="rp-xt same">同站轉乘</span></div><div class="rp-leg ld-a"><i class="ld-line" style="--c:#7785C2"></i><span class="rp-leg-st">京都 → 嵯峨嵐山</span><small>嵯峨野線・7&nbsp;站</small></div><div class="rp-xfer ld-a">在 嵯峨嵐山 換車・站外步行約 5 分</div><div class="rp-leg ld-a"><i class="ld-line" style="--c:#B8193F"></i><span class="rp-leg-st">嵐電嵯峨 → 嵐山</span><small>嵐山本線・1&nbsp;站</small></div></div></div>
               </div>
-          </div>
+              <div class="transit-conn ld-tcx" style="--stripe: linear-gradient(#BA7C31 0% 34%, #7785C2 34% 67%, #B8193F 67% 100%);"><div class="tc-row"><span class="tc-route"><span><span lang="ja">稲荷</span></span><span class="ar">→</span><span><span lang="ja">嵐山</span></span></span><span class="tc-meta">17:40・38 分・換 2 次</span></div><div class="u26-tc"><span class="u26-tc-sign"><span class="u26-tc-dot" style="background:#BA7C31"></span></span><span class="u26-tc-route"><span lang="ja">稲荷</span> → <span lang="ja">嵐山</span></span><span class="u26-share u26-sh-past"><svg viewBox="0 0 24 24" class="u26-ar" aria-hidden="true"><path transform="rotate(-45 12 12)" d="M2 10.1h13.3l-5.6-5.6 2.7-2.7L22.6 12 12.4 22.2l-2.7-2.7 5.6-5.6H2z"/></svg></span><span class="u26-tc-tape" aria-hidden="true"></span><span class="u26-tc-meta">17:40・38 分・換 2 次</span></div></div>
+              <div class="timeline-card u26-r u26-tc1" style="--u26-tl: 52%; --u26-tr: 2deg; --u26-tw: 58px; --u26-tt: -7px;"><div class="card-top-bar"><div class="card-time-group"><span class="step-circle">3</span><span class="time-text">18:20 → 19:30</span></div><div class="status-btns"></div><span class="u26-share u26-sh-past"><svg viewBox="0 0 24 24" class="u26-ar" aria-hidden="true"><path transform="rotate(-45 12 12)" d="M2 10.1h13.3l-5.6-5.6 2.7-2.7L22.6 12 12.4 22.2l-2.7-2.7 5.6-5.6H2z"/></svg></span></div><div class="card-full-body"><div class="card-title-row"><h3 class="card-title">嵐山竹林</h3></div><div class="card-subtitle"><span>竹林小徑</span></div></div></div>
+            </div></div></div>
           <div class="ld-txt">
-            <h2 class="ld-t" data-cms="landing.c2.t" data-cms-label="入口頁・第 2 張標題">想去的地方先丟進來</h2>
-            <p class="ld-d" data-cms="landing.c2.d" data-cms-label="入口頁・第 2 張說明">按一下，依距離排進每一天</p>
+            <h2 class="ld-t" data-cms="landing.c3.t" data-cms-label="入口頁・車站卡標題">景點之間，車站自動接好</h2>
+            <p class="ld-d" data-cms="landing.c3.d" data-cms-label="入口頁・車站卡說明">從前後行程找最近的車站，排好轉乘走法</p>
           </div>
         </section>
-        <section class="ld-slide" id="ldSlide3" aria-label="3 / 5">
-          <div class="ld-vis">
-              <div class="ldd-phone">
-                <div class="ldd-step"><span>上車</span><b>松山機場</b></div>
-                <div class="ldd-step"><span>下車</span><b>西門</b></div>
-                <div class="ldd-route on"><div class="ldd-tags"><i>轉乘最少</i><i>不用出站</i></div>
-                  <div class="ldd-leg"><span class="sg" style="--c:#C48C31">BR</span><span>松山機場 → 南京復興</span><small>文湖線・2 站</small></div>
-                  <div class="ldd-x">在 南京復興 換車・同站轉乘</div>
-                  <div class="ldd-leg"><span class="sg" style="--c:#008659">G</span><span>南京復興 → 西門</span><small>松山新店線・4 站</small></div>
-                </div>
-              </div>
-          </div>
-          <div class="ld-txt">
-            <h2 class="ld-t" data-cms="landing.c3.t" data-cms-label="入口頁・第 3 張標題">點車站，轉乘幫你排好</h2>
-            <p class="ld-d" data-cms="landing.c3.d" data-cms-label="入口頁・第 3 張說明">東京、大阪京都、首爾、台灣都能用</p>
-          </div>
-        </section>
-        <section class="ld-slide" id="ldSlide4" aria-label="4 / 5">
-          <div class="ld-vis">
-              <div class="ldd-phone">
-                <div class="ldd-code"><small>旅伴邀請碼</small><b>K7Q2MX</b><em>傳給朋友，輸入就能加入</em></div>
-                <div class="ldd-mates"><span style="--c:#3E7CB1">小</span><span style="--c:#E0A100">阿</span><span style="--c:#16A34A">Y</span><em>3 位旅伴一起編輯</em></div>
-                <div class="ldd-card"><i class="dot" style="--c:var(--accent)"></i><div><small>19:00 → 20:30</small><b>一蘭拉麵</b><em><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> 我的私人筆記：記得點加麵</em></div></div>
-              </div>
-          </div>
-          <div class="ld-txt">
-            <h2 class="ld-t" data-cms="landing.c4.t" data-cms-label="入口頁・第 4 張標題">分頭出發，也是同一份行程</h2>
-            <p class="ld-d" data-cms="landing.c4.d" data-cms-label="入口頁・第 4 張說明">輸入邀請碼一起編，私人筆記各自保存</p>
-          </div>
-        </section>
-        <section class="ld-slide" id="ldSlide5" aria-label="5 / 5">
+        <section class="ld-slide" id="ldSlide5" data-ld="tape" aria-label="4 / 6">
           <div class="ld-vis">
               <div class="ldd-phone">
                 <div class="ldd-tape" aria-hidden="true">
@@ -5293,21 +5330,45 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
               </div>
           </div>
           <div class="ld-txt">
-            <h2 class="ld-t" data-cms="landing.c5.t" data-cms-label="入口頁・第 5 張標題">在機場蓋一枚章</h2>
-            <p class="ld-d" data-cms="landing.c5.d" data-cms-label="入口頁・第 5 張說明">出發錄一卷卡帶，回家才能播放</p>
+            <h2 class="ld-t" data-cms="landing.c5.t" data-cms-label="入口頁・卡帶卡標題">出發錄一卷卡帶</h2>
+            <p class="ld-d" data-cms="landing.c5.d" data-cms-label="入口頁・卡帶卡說明">去程錄好 A 面，回家那天才能播放</p>
+          </div>
+        </section>
+        <section class="ld-slide" id="ldSlide1" data-ld="cards" aria-label="5 / 6">
+          <div class="ld-vis">
+            <div class="ld-stage" id="ldStage" data-step="0">
+              <img class="ld-card" src="sample-route-card.jpg" width="450" height="800" alt="路線圖分享卡範例：從松山機場搭捷運到西門" decoding="async" />
+              <img class="ld-card" src="sample-flight-card.jpg" width="450" height="800" alt="登機證分享卡範例：台北飛紐約甘迺迪機場" decoding="async" />
+              <img class="ld-card" src="sample-countdown-card.jpg" width="450" height="800" alt="出發倒數分享卡範例：秋天的京都，27 天後出發" decoding="async" />
+              <img class="ld-card" src="sample-memory-card.jpg" width="450" height="800" alt="旅程回憶紀念卡範例：天數、公里、照片" decoding="async" />
+            </div>
+          </div>
+          <div class="ld-txt">
+            <h2 class="ld-t" data-cms="landing.cards.t" data-cms-label="入口頁・分享卡標題">每一段，都能做成限動卡</h2>
+            <p class="ld-d" data-cms="landing.cards.d" data-cms-label="入口頁・分享卡說明">路線、登機證、出發倒數、旅程回憶，存成圖就能分享</p>
+          </div>
+        </section>
+        <section class="ld-slide" id="ldSlide4" data-ld="mate" aria-label="6 / 6">
+          <div class="ld-vis"><div class="ld-mate" inert aria-hidden="true">
+              <div class="ld-code"><small>旅程邀請碼</small><div class="u26-cells" id="ldCells"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+              <div class="ld-tl ld-tl-sh"><div class="timeline-card shared-card ld-a"><div class="shared-head u26-sh-band"><span class="shared-tag"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span><span>共享</span> · <span>京都三人行</span></span></span><span class="att-avs"><span class="att-av ld-a" style="background:hsl(205 38% 46%)">小</span><span class="att-av ld-a" style="background:hsl(32 52% 50%)">阿</span><span class="att-av ld-a" style="background:hsl(140 34% 42%)">Y</span></span></div><div class="card-top-bar"><div class="card-time-group"><span class="time-text">19:00 → 20:30</span></div><div class="status-btns"></div></div><div class="card-full-body"><div class="card-title-row"><h3 class="card-title">一蘭拉麵</h3></div><div class="card-subtitle ld-a"><span><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> 我的私人筆記：記得點加麵</span></div></div></div></div>
+            </div></div>
+          <div class="ld-txt">
+            <h2 class="ld-t" data-cms="landing.c4.t" data-cms-label="入口頁・旅伴卡標題">分頭出發，也是同一份行程</h2>
+            <p class="ld-d" data-cms="landing.c4.d" data-cms-label="入口頁・旅伴卡說明">輸入旅程邀請碼一起編，私人筆記各自保存</p>
           </div>
           <div class="ld-btns">
             <button type="button" class="ld-btn dark" data-cms="landing.cta_start" data-cms-label="入口頁・主要按鈕" onclick="landingAction('start')">開始規劃旅程</button>
-            <button type="button" class="ld-btn ghost" data-cms="landing.cta_join" data-cms-label="入口頁・次要按鈕" onclick="landingAction('join')">我有邀請碼</button>
+            <button type="button" class="ld-btn ghost" data-cms="landing.cta_join" data-cms-label="入口頁・次要按鈕" onclick="landingAction('join')">我有旅程邀請碼</button>
           </div>
           <div class="ld-foot"><a href="highlights/" class="ld-all">看全部功能</a><br><span>不放廣告・不賣資料</span><br><a href="terms.html">服務條款</a>　·　<a href="privacy.html">隱私權政策</a></div>
         </section>
       </div>
       <div class="ld-nav">
         <div class="ld-dots" role="group" aria-label="選擇第幾張">
-          <button type="button" class="on" aria-current="true" aria-label="第 1 張" onclick="ldGo(0)"></button><button type="button" aria-label="第 2 張" onclick="ldGo(1)"></button><button type="button" aria-label="第 3 張" onclick="ldGo(2)"></button><button type="button" aria-label="第 4 張" onclick="ldGo(3)"></button><button type="button" aria-label="第 5 張" onclick="ldGo(4)"></button>
+          <button type="button" class="on" aria-current="true" aria-label="第 1 張" onclick="ldGo(0)"></button><button type="button" aria-label="第 2 張" onclick="ldGo(1)"></button><button type="button" aria-label="第 3 張" onclick="ldGo(2)"></button><button type="button" aria-label="第 4 張" onclick="ldGo(3)"></button><button type="button" aria-label="第 5 張" onclick="ldGo(4)"></button><button type="button" aria-label="第 6 張" onclick="ldGo(5)"></button>
         </div>
-        <button type="button" class="ld-skip" id="ldSkip" onclick="ldGo(4)">略過</button>
+        <button type="button" class="ld-skip" id="ldSkip" onclick="ldGo(LD_COUNT - 1)">略過</button>
       </div>
     </div>
   </div>
@@ -10053,7 +10114,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
               ? `<div class="u26-stub big"><div><small>旅伴邀請碼</small><b data-notr>${escapeHtml(d.done.code)}</b></div><button type="button" onclick="copyShareSectionCode()">複製</button></div>`
               : `<div class="ss-code" data-notr>${escapeHtml(d.done.code)}</div>`}
             <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:11px;" onclick="copyShareSectionCode()">複製邀請碼</button>
-            <small>朋友：首頁「我有邀請碼」，或行程管理裡輸入邀請碼加入。</small>
+            <small>朋友：首頁「我有旅程邀請碼」，或行程管理裡輸入邀請碼加入。</small>
           </div>`;
         return;
       }
@@ -13704,23 +13765,21 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         return { runs: runs.map(r => r.map(px)), nodes: drawn.map(px), broken };
       };
     })();
-    function routeSignW(sg, S) { return (sg.sg === "fillr" || !sg.no || sg.sg === "shin") ? S * 1.32 : S; }
+    // 分享卡上的車站標：和畫面一樣，路線色直條＋站號文字（2026-12-14 創辦人選 A）
+    function routeSignText(sg) { return railSignText({ g: sg.g, sg: sg.sg, n: sg.n, code: sg.code }, sg.no || ""); }
+    let routeSignCtx = null;
+    function routeSignW(sg, S) {
+      routeSignCtx = routeSignCtx || document.createElement("canvas").getContext("2d");
+      routeSignCtx.font = `700 ${S * 0.62}px 'Inter Tight','Noto Sans TC',sans-serif`;
+      return S * 0.38 + routeSignCtx.measureText(routeSignText(sg)).width + S * 0.08;
+    }
     function drawRouteSign(ctx, sg, x, y, S) {
-      const c = sg.c, w = routeSignW(sg, S);
-      const m = /^([A-Za-z]+)(.*)$/.exec(sg.no || ""), code = m ? m[1] : (sg.code || ""), num = m ? m[2] : (sg.no || "");
-      const word = sg.g === "台鐵" ? "台鐵" : sg.g === "台灣高鐵" ? "高鐵" : (!sg.no ? (sg.code || RAIL_SHORT[sg.n] || String(sg.n || "").slice(0, 2)) : "");
-      const fgc = railFg(c);
+      const t = routeSignText(sg);
       ctx.save();
-      const rr = (x0, y0, ww, hh, r) => { ctx.beginPath(); ctx.roundRect(x0, y0, ww, hh, r); };
-      let col = "#191919";
-      if (word) { rr(x, y, w, S, S * 0.22); ctx.fillStyle = c; ctx.fill(); col = fgc; }
-      else if (sg.sg === "metro") { ctx.beginPath(); ctx.arc(x + S / 2, y + S / 2, S / 2 - S * 0.07, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = S * 0.13; ctx.strokeStyle = c; ctx.stroke(); }
-      else if (sg.sg === "jr" || sg.sg === "pvt") { rr(x + S * 0.06, y + S * 0.06, S * 0.88, S * 0.88, sg.sg === "jr" ? S * 0.16 : S * 0.28); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = S * 0.12; ctx.strokeStyle = c; ctx.stroke(); }
-      else if (sg.sg === "fillc") { ctx.beginPath(); ctx.arc(x + S / 2, y + S / 2, S / 2, 0, 7); ctx.fillStyle = c; ctx.fill(); col = fgc; }
-      else { rr(x, y, w, S, S * 0.22); ctx.fillStyle = c; ctx.fill(); col = fgc; }
-      ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-      if (word) { ctx.font = `900 ${S * 0.42}px 'Noto Sans TC', sans-serif`; ctx.fillText(word, x + w / 2, y + S * 0.66); }
-      else { ctx.font = `700 ${S * 0.3}px 'Barlow Semi Condensed','JetBrains Mono',monospace`; ctx.fillText(code, x + w / 2, y + S * 0.42); ctx.font = `700 ${S * 0.46}px 'Barlow Semi Condensed','JetBrains Mono',monospace`; ctx.fillText(num, x + w / 2, y + S * 0.86); }
+      ctx.beginPath(); ctx.roundRect(x, y + S * 0.06, S * 0.2, S * 0.88, S * 0.06); ctx.fillStyle = sg.c; ctx.fill();
+      ctx.fillStyle = "#191919"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = `700 ${S * 0.62}px 'Inter Tight','Noto Sans TC',sans-serif`;
+      ctx.fillText(t, x + S * 0.38, y + S * 0.54);
       ctx.restore();
     }
     // 長字切成幾段：英文在空白、連字號後面斷；中日韓文盡量在「・」斷，一段太長才逐字斷
@@ -13791,10 +13850,10 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       ctx.save();
       ctx.font = `700 ${24 * k * 1.1}px 'Noto Sans TC', sans-serif`;
       L.forEach(l => {
-        if (showSigns) drawRouteSign(ctx, { ...l.sg, no: "" }, cardX + 46 * k, legendY - 22 * k, 30 * k);
-        else { ctx.beginPath(); ctx.roundRect(cardX + 46 * k, legendY - 22 * k, 18 * k, 28 * k, 6 * k); ctx.fillStyle = l.color; ctx.fill(); }
+        // 圖例：路線色直條＋線名（2026-12-14：不再畫車站標）
+        { ctx.beginPath(); ctx.roundRect(cardX + 46 * k, legendY - 22 * k, 18 * k, 28 * k, 6 * k); ctx.fillStyle = l.color; ctx.fill(); }
         ctx.fillStyle = innerSwatch.text; ctx.textBaseline = "alphabetic";
-        const lx = cardX + (showSigns ? 46 + 30 * 1.32 + 12 : 76) * k, lh = 34 * k;
+        const lx = cardX + 76 * k, lh = 34 * k;
         // 英文版：整句拼好再翻譯會查不到（圖例曾整行顯示中文），所以線名用路線資料的英文名、站名逐個翻（2026-12-11）
         const trw = x => (typeof window.tr === "function" ? window.tr(x) : x);
         const enLine = l.leg.line === "TRA" ? "TRA" : (l.lineEn || trw(l.leg.line || "Line"));
@@ -20768,11 +20827,13 @@ function initSupabaseClient() {
       const tr = document.getElementById("ldTrack");
       if (tr) tr.scrollLeft = 0;
       ldLastIdx = -1; ldOnScroll();
-      startLandingStage();
+      ldEnter(ldIndex());   // 分享卡只在滑到那一頁時才開始發（12-14）
     }
     function hideLanding() {
       document.documentElement.classList.remove("landing-open");
       clearTimeout(ldTimer);
+      ldTimers.forEach(clearTimeout); ldTimers = [];
+      if (ldGcMachine) { try { ldGcMachine.stop(); } catch (e) {} ldGcMachine = null; }
       try { localStorage.setItem("TABIGRAM_LANDING_DONE", "1"); } catch (e) {}
       if (/[?&]home\b/.test(location.search)) history.replaceState({}, document.title, location.pathname);
     }
@@ -20786,7 +20847,14 @@ function initSupabaseClient() {
       card.style.transform = `translate(${x}%, ${y}%) rotate(${r}deg) scale(${1 - depth * 0.05})`;
       card.style.opacity = "1";
     }
-    document.addEventListener("DOMContentLoaded", () => { if (document.documentElement.classList.contains("landing-open")) startLandingStage(); });
+    document.addEventListener("DOMContentLoaded", () => { if (document.documentElement.classList.contains("landing-open")) { ldEnter(ldIndex()); } });
+    function ldStageStop() {
+      clearTimeout(ldTimer);
+      const st = document.getElementById("ldStage");
+      if (!st) return;
+      st.dataset.step = "0";
+      st.querySelectorAll(".ld-card").forEach(c => { c.className = "ld-card"; c.style.opacity = "0"; c.style.transform = "translateY(-135%)"; });
+    }
     function startLandingStage() {
       // 第 5 張的機場章：和 App 蓋出來的是同一枚（固定 seed，每次看起來一樣）
       const lds = document.getElementById("ldStamp");
@@ -20811,13 +20879,13 @@ function initSupabaseClient() {
         let wait;
         if (step === 0) {
           st.dataset.step = "0";
-          wait = 4000;
+          wait = 60;     // 12-14 創辦人：這頁不放 LOGO，進來直接發卡
         } else if (step <= cards.length) {
           const n = step - 1;               // 這一次要放上來的卡
           st.dataset.step = String(step);
           for (let i = 0; i < n; i++) ldPlace(cards[i], n - i, "drop");
           ldPlace(cards[n], 0, n === 0 || calm ? "rise" : "drop");
-          wait = n === 0 ? 3400 : (n === cards.length - 1 ? 4200 : 2900);
+          wait = n === cards.length - 1 ? 3600 : 520;   // 12-14 創辦人：滑入要緊湊，一張接一張，最後停久一點
         } else {
           // 全部淡出，回到 LOGO
           cards.forEach(c => { c.classList.add("out"); c.style.opacity = "0"; });
@@ -20832,7 +20900,7 @@ function initSupabaseClient() {
     }
 
     // 首頁五張卡：圓點、略過、下一張、鍵盤左右鍵（2026-12-11）
-    const LD_COUNT = 5;
+    const LD_COUNT = 6;
     let ldLastIdx = -1;
     function ldIndex() {
       const t = document.getElementById("ldTrack");
@@ -20855,7 +20923,98 @@ function initSupabaseClient() {
       });
       const deck = document.querySelector(".ld-deck");
       if (deck) deck.classList.toggle("last", i === LD_COUNT - 1);
+      if (deck) { const sl = document.querySelectorAll("#ldTrack > .ld-slide")[i]; deck.classList.toggle("tape", !!sl && sl.dataset.ld === "tape"); }   // 卡帶動畫跟著卡帶卡，不再綁最後一張
+      ldEnter(i);
     }
+    // ---------- 入口頁第二版（2026-12-13）：每張卡進場時播一次動畫，畫面用 App 真正的元件 ----------
+    // 示範資料只在畫面上，不寫進旅程、不存檔
+    let ldTimers = [], ldGcMachine = null, ldShown = -1;
+    const ldCalm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function ldLater(ms, fn) { ldTimers.push(setTimeout(fn, ldCalm() ? 0 : ms)); }
+    function ldEsc(t) { return typeof escapeHtml === "function" ? escapeHtml(t) : String(t); }
+    // 第 1 張：手帳時間軸（航班＋機場章、交通、景點＋COMPLETED）
+    function ldTimelineHtml() {
+      const T = (h, m) => new Date(2026, 9, 18, h, m).getTime();
+      const flight = { id: "ld_flight", type: "flight", depIata: "TPE", arrIata: "KIX", stamps: {
+        dep: { iata: "TPE", kind: "dep", t: T(7, 40), seed: "landing-tpe" }, arr: { iata: "KIX", kind: "arr", t: T(12, 30), seed: "landing-kix" } } };
+      let stamps = "";
+      try { stamps = flightStampsOnCardHtml(flight); } catch (e) {}
+      const share = '<span class="u26-share u26-sh-past"><svg viewBox="0 0 24 24" class="u26-ar" aria-hidden="true"><path transform="rotate(-45 12 12)" d="M2 10.1h13.3l-5.6-5.6 2.7-2.7L22.6 12 12.4 22.2l-2.7-2.7 5.6-5.6H2z"/></svg></span>';
+      return `<div class="timeline-card u26-l u26-tc3" style="--u26-tl: 13.6%; --u26-tr: -0.1deg; --u26-tw: 54px; --u26-tt: -8px;"><div class="card-top-bar"><div class="card-time-group"><span class="step-circle">1</span><span class="time-text">08:30 → 12:05</span></div><div class="status-btns"></div>${share}</div><div class="card-full-body"><div class="card-title-row"><h3 class="card-title">${ldEsc("長榮 去程")}</h3></div><div class="card-subtitle"><span>BR132 (TPE → KIX) · C6・32A · ${ldEsc("飛行 2 小時 35 分")}</span></div>${stamps}</div></div>`
+        + `<div class="transit-conn" style="--stripe: linear-gradient(#2B5CAA 0% 50%, #BA7C31 50% 100%);"><div class="tc-row"><span class="tc-route"><span><span lang="ja">関西空港</span></span><span class="ar">→</span><span><span lang="ja">稲荷</span></span></span><span class="tc-meta">13:16・1 小時 34 分・換 1 次</span></div><div class="u26-tc"><span class="u26-tc-sign"><span class="u26-tc-dot" style="background:#2B5CAA"></span></span><span class="u26-tc-route"><span lang="ja">関西空港</span> → <span lang="ja">稲荷</span></span>${share}<span class="u26-tc-tape" aria-hidden="true"></span><span class="u26-tc-meta">13:16・1 小時 34 分・換 1 次</span></div></div>`
+        + `<div class="timeline-card done-card u26-r u26-tc2" style="--u26-tl: 41.7%; --u26-tr: -2.3deg; --u26-tw: 60px; --u26-tt: -7.3px;"><div class="card-top-bar"><div class="card-time-group"><span class="step-circle">2</span><span class="time-text">15:30 → 17:30</span></div><div class="status-btns"><span class="ink-seal-badge" data-notr>COMPLETED</span></div>${share}</div><div class="card-full-body"><div class="card-title-row"><h3 class="card-title">${ldEsc("伏見稻荷大社")}</h3></div><div class="card-subtitle"><span>${ldEsc("千本鳥居")}</span></div><div class="card-chip-row"><span class="card-chip checkin-chip done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s6.8-5.9 6.8-11.6a6.8 6.8 0 1 0-13.6 0c0 5.7 6.8 11.6 6.8 11.6z"/><circle cx="12" cy="9.9" r="2.5"/></svg><span>${ldEsc("已到達")}</span></span><span class="card-chip mood-chip stamped"><span class="mood-emoji">🦊</span></span></div></div></div>`;
+    }
+    // 卡片縮放到剛好放得下（不同手機高度）
+    function ldFit(el) {
+      const box = el && el.parentElement;
+      if (!box) return;
+      el.style.scale = "1";
+      const k = Math.min(1, (box.clientWidth - 8) / el.offsetWidth, (box.clientHeight - 8) / el.offsetHeight);
+      el.style.scale = String(Math.max(.55, k));
+    }
+    const LD_WISH = [["南禪寺水路閣", 35.0112, 135.7942], ["一保堂茶舖", 35.0137, 135.7672], ["嵐山竹林", 35.017, 135.6713], ["金閣寺", 35.0394, 135.7292],
+      ["錦市場", 35.005, 135.7649], ["清水寺", 34.9949, 135.785], ["哲學之道", 35.0236, 135.7944], ["道頓堀", 34.6687, 135.5013], ["奈良公園", 34.685, 135.843]];
+    function ldEnter(i) {
+      if (!document.documentElement.classList.contains("landing-open")) return;
+      ldTimers.forEach(clearTimeout); ldTimers = [];
+      if (ldGcMachine) { try { ldGcMachine.stop(); } catch (e) {} ldGcMachine = null; }
+      const slide = document.querySelectorAll("#ldTrack > .ld-slide")[i];
+      if (!slide) return;
+      ldShown = i;
+      const kind = slide.dataset.ld;
+      // 分享卡只在這一頁播放：離開就停、卡片收起來，下次進來從第一張發（12-14：之前在背景一直播，滑進來時會先看到整疊再飛走重來）
+      if (kind === "cards") startLandingStage();
+      else ldStageStop();
+      if (kind === "tape") {   // 卡帶卡的機場章（12-14 卡帶移到第 4 張，不能等分享卡那張才畫）
+        const lds = document.getElementById("ldStamp");
+        if (lds && !lds.firstChild && typeof airportStampSVG === "function") {
+          try { lds.innerHTML = airportStampSVG({ iata: "TPE", kind: "dep", t: new Date(2026, 9, 18).getTime(), seed: "landing-tpe" }); } catch (e) {}
+        }
+      }
+      slide.querySelectorAll(".ld-on").forEach(e => e.classList.remove("ld-on"));
+      const on = (el, ms) => el && ldLater(ms, () => el.classList.add("ld-on"));
+      if (kind === "tl") {
+        const tl = document.getElementById("ldTl");
+        if (!tl) return;
+        if (!tl.firstChild) tl.innerHTML = ldTimelineHtml();
+        ldFit(tl);
+        [...tl.children].forEach((c, k) => on(c, 200 + k * 420));
+        tl.querySelectorAll(".card-stamps .ap-stamp").forEach((st, k) => on(st, 1500 + k * 520));
+        on(tl.querySelector(".ink-seal-badge"), 2700);
+        on(tl.querySelector(".mood-chip"), 3100);
+      } else if (kind === "wish") {
+        const box = document.getElementById("ldGc");
+        if (!box || typeof u26GachaMount !== "function") return;
+        box.innerHTML = "";
+        const wishes = LD_WISH.map(([title, lat, lng], k) => ({ id: "ld_wish_" + k, title, lat, lng }));
+        try { ldGcMachine = u26GachaMount(box, wishes, "", true); } catch (e) {}
+      } else if (kind === "rp") {
+        // 兩個景點之間：按「＋ 交通」→ 找前後景點附近的站 → 排出走法 → 交通條貼進時間軸
+        const mid = slide.querySelector(".ld-mid"), rp = document.getElementById("ldRp");
+        if (!mid || !rp) return;
+        ldFit(rp);
+        rp.dataset.ph = "0";
+        [...rp.children].forEach(c => { if (c !== mid) on(c, 150); });
+        mid.classList.add("ld-on");
+        const ph = (n, ms) => ldLater(ms, () => { rp.dataset.ph = String(n); });
+        ph(1, 1300); ph(2, 1700);
+        slide.querySelectorAll(".ld-sug .ld-a").forEach((el, k) => on(el, 2200 + k * 700));
+        ph(3, 3900);
+        slide.querySelectorAll(".ld-route .ld-a").forEach((el, k) => on(el, 4100 + k * 300));
+        ph(4, 7000);
+        if (ldCalm()) rp.dataset.ph = "4";
+      } else if (kind === "mate") {
+        const cells = [...slide.querySelectorAll("#ldCells span")];
+        cells.forEach(c => { c.textContent = ""; c.classList.remove("cur"); });
+        if (cells[0]) cells[0].classList.add("cur");
+        [..."K7Q2MX"].forEach((ch, k) => ldLater(350 + k * 220, () => {
+          cells[k].textContent = ch; cells[k].classList.remove("cur");
+          if (cells[k + 1]) cells[k + 1].classList.add("cur");
+        }));
+        slide.querySelectorAll(".ld-a").forEach((el, k) => on(el, 1900 + k * 260));
+      }
+    }
+    window.addEventListener("resize", () => { const tl = document.getElementById("ldTl"); if (tl && tl.firstChild) ldFit(tl); });
     function ldKey(e) {
       if (e.key === "ArrowRight") { e.preventDefault(); ldGo(ldIndex() + 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); ldGo(ldIndex() - 1); }
@@ -21571,6 +21730,17 @@ function initSupabaseClient() {
     }
     const STAMP_SANS = "'Courier New', 'Noto Sans TC', 'Noto Sans KR', monospace";
     // 回傳一整個獨立的 SVG 字串（可以直接放進網頁，也可以畫進分享卡）
+    function stampDateText(t, code) {
+      const d = new Date(t);
+      const tz = typeof airportTzOf === "function" ? airportTzOf(code) : "";
+      if (tz) {
+        try {
+          const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(d).map(x => [x.type, x.value]));
+          return `${String(p.day).padStart(2, "0")} ${STAMP_MONTH[Number(p.month) - 1]} ${p.year}`;
+        } catch (e) {}
+      }
+      return `${String(d.getDate()).padStart(2, "0")} ${STAMP_MONTH[d.getMonth()]} ${d.getFullYear()}`;
+    }
     function airportStampSVG(st, opts) {
       opts = opts || {};
       const code = String(st.iata || "").toUpperCase();
@@ -21579,8 +21749,8 @@ function initSupabaseClient() {
       const handC = stampHand(st.seed || code + st.t);
       const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = c => Math.round(c * (1 - k)); return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(c => f(c).toString(16).padStart(2, "0")).join(""); };
       const color = opts.color || shade(S.color, handC.skip * 0.28);
-      const d = new Date(st.t || Date.now());
-      const date = `${String(d.getDate()).padStart(2, "0")} ${STAMP_MONTH[d.getMonth()]} ${d.getFullYear()}`;
+      // 章上的日期＝蓋章那座機場的當地日期（2026-12-14 創辦人：依打卡時間）；查不到機場時區才用手機時區
+      const date = stampDateText(st.t || Date.now(), code);
       const word = opts.word || (st.kind === "arr" ? S.arr : S.dep);   // opts.word：轉機章的字（2026-12-13）
       const uid = "s" + Math.abs(hashString(String(st.seed || code + st.t))).toString(36);
       const hand = stampHand(st.seed || code + st.t);
@@ -21604,8 +21774,9 @@ function initSupabaseClient() {
         case "rect": outline = `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" rx="3"/>`; inner = S.double ? `<rect x="13" y="13" width="${w - 26}" height="${h - 26}" rx="2"/>` : ""; break;
         default: outline = `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" rx="18"/>`; inner = S.double ? `<rect x="13" y="13" width="${w - 26}" height="${h - 26}" rx="13"/>` : "";
       }
-      // 飛機圖示：出境往右上、入境往右下
-      const plane = `<g transform="translate(${sq ? cx - 13 : w - 50} ${sq ? 26 : 18}) scale(1.1) rotate(${opts.planeRot != null ? opts.planeRot : st.kind === "arr" ? 90 : 0} 12 12)" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></g>`;
+      // 飛機圖示：出境往右上、入境往右下。方形類在上方中間；其他形狀放在機場代碼右邊
+      // （12-14：放右上角會切到橢圓、五角形、拱形的框，也會壓到申根章的國名）
+      const plane = `<g transform="translate(${sq ? cx - 13 : w - 56} ${sq ? 26 : 57}) scale(1.1) rotate(${opts.planeRot != null ? opts.planeRot : st.kind === "arr" ? 90 : 0} 12 12)" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></g>`;
       // 字太長時自動縮小，不要超出章的外框
       const fit = (txt, maxW, base) => Math.max(7, Math.min(base, maxW / (Math.max(1, [...String(txt)].length) * 0.64)));
       const T = (x, y, size, txt, extra = "") => `<text x="${x}" y="${y}" font-family="${STAMP_SANS}" font-size="${size}" ${/font-weight/.test(extra) ? "" : 'font-weight="700"'} text-anchor="middle" fill="${color}" ${extra}>${escapeHtml(txt)}</text>`;
@@ -21616,12 +21787,15 @@ function initSupabaseClient() {
       } else if (S.shape === "schengen") {
         body = T(32, 36, 15, (AP_COUNTRY[code] || "").slice(0, 2), 'font-weight="900"') + T(cx + 18, 38, 13, S.name || "", 'letter-spacing="1"') + T(cx, 84, 40, code, 'letter-spacing="3" font-weight="900"') + T(cx, 108, 13, date) + T(cx, 130, 13, `${st.kind === "arr" ? "→" : "←"} ${word}`);
       } else {
-        const top = (S.name || "") + (S.local ? "  " + S.local : "");
+        let top = (S.name || "") + (S.local ? "  " + S.local : "");
+        // 橢圓上緣比較窄：國名＋當地名太長時只留國名（12-14：NEW ZEALAND Aotearoa 會碰到框）
+        if (S.shape === "oval" && [...top].length > 14) top = S.name || top;
         const inset = ["oval", "pentagon", "arch", "shield"].includes(S.shape) ? 150 : 170;
-        body = T(cx, S.shape === "pentagon" ? 46 : 38, fit(top, S.shape === "pentagon" ? 140 : inset, 13), top, 'letter-spacing="1"') + T(cx, 84, 42, code, 'letter-spacing="3" font-weight="900"') + T(cx, 108, 13, date) + T(cx, 130, fit(word, inset - 20, 13), word);
+        body = T(cx, S.shape === "pentagon" ? 46 : 38, fit(top, S.shape === "pentagon" ? 140 : S.shape === "oval" ? 116 : S.shape === "arch" ? 130 : inset, 13), top, 'letter-spacing="1"') + T(cx, 84, 42, code, 'letter-spacing="3" font-weight="900"') + T(cx, 108, 13, date) + T(cx, 130, fit(word, inset - 20, 13), word);
       }
       const no = `No.${String(Math.abs(hashString(uid)) % 9000 + 1000)}`;
-      const serial = sq ? "" : `<text x="${w - 16}" y="${h - 14}" font-family="${STAMP_SANS}" font-size="9" text-anchor="end" fill="${color}" opacity=".8">${no}</text>`;
+      const serial = sq || S.shape === "oval" || S.shape === "shield" ? "" :   // 橢圓、盾形右下是弧線，序號會碰框（12-15）
+        `<text x="${w - 16}" y="${h - 14}" font-family="${STAMP_SANS}" font-size="9" text-anchor="end" fill="${color}" opacity=".8">${no}</text>`;
       // 墨水不均勻：雜訊遮罩＋邊緣微微抖動
       const seedN = Math.round(hand.smudge * 90) + 1;
       const defs = `<defs><filter id="${uid}f" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${seedN}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter>
@@ -21686,8 +21860,8 @@ function initSupabaseClient() {
     // 國內章（A 郵戳，創辦人 2026-12-13 選定）：圓形、中間一條日期帶；墨色跟國家，形狀全世界同一款
     function domesticStampSVG(st) {
       const code = String(st.iata || "").toUpperCase(), cc = airportCC(code), S = stampStyleFor(cc), c = stampInkColor(st, cc);
-      const d = new Date(st.t || Date.now());
-      const date = `${String(d.getDate()).padStart(2, "0")} ${STAMP_MONTH[d.getMonth()]} ${d.getFullYear()}`;
+      // 章上的日期＝蓋章那座機場的當地日期（2026-12-14 創辦人：依打卡時間）；查不到機場時區才用手機時區
+      const date = stampDateText(st.t || Date.now(), code);
       const word = domWordOf(cc, st.kind), place = S.local || S.name || cc, cx = 80, cy = 80;
       const rot = st.kind === "arr" ? 90 : st.kind === "via" ? 45 : 0;
       const inner = `<g fill="none" stroke="${c}"><circle cx="${cx}" cy="${cy}" r="74" stroke-width="4.2"/><circle cx="${cx}" cy="${cy}" r="64" stroke-width="1.6"/>
@@ -23486,9 +23660,9 @@ function initSupabaseClient() {
     function u26GpDayPick(sel) {
       const b = document.getElementById("u26GpGo"); if (b) b.textContent = `排進第 ${+sel.value + 1} 天`;
     }
-    function u26GachaMount(box, wishes, dayOpts) {
-      if (u26Gc) u26Gc.stop();
-      u26Gc = null;
+    // demo＝入口頁示範：不碰旅程資料、不記位置、不能點，回傳機器讓入口頁自己停
+    function u26GachaMount(box, wishes, dayOpts, demo) {
+      if (!demo) { if (u26Gc) u26Gc.stop(); u26Gc = null; }
       if (!box) return;
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       let W = box.clientWidth || 300, H = box.clientHeight || 360;
@@ -23509,12 +23683,12 @@ function initSupabaseClient() {
         d.setAttribute("aria-label", w.title + (city ? `（${city}）` : ""));
         d.innerHTML = `<i class="u26-cs" style="--c:${c}"></i><span class="u26-cl" style="font-size:${fs.toFixed(1)}px">${escapeHtml(w.title)}</span><i class="u26-cg"></i>`;
         box.appendChild(d);
-        const prev = u26GcPos.get(w.id);
+        const prev = demo ? null : u26GcPos.get(w.id);
         const b = { w, d, sh: d.querySelector(".u26-cl"), r, c, city, tilt, still: 0, calm: 0, rest: !!prev, wv: 0, out: false, lx: NaN, ly: NaN, la: NaN,
           x: prev ? Math.max(r + 6, Math.min(W - r - 6, prev.x)) : r + 6 + Math.random() * Math.max(1, W - 2 * r - 12),
           y: prev ? Math.min(prev.y, H - r - 6) : -r - 10 - (fresh++) * 56,
           vx: prev ? 0 : (Math.random() - .5) * 1.2, vy: prev ? 0 : 1, a: prev ? prev.a : Math.random() * 60 - 30 };
-        d.addEventListener("click", () => open(b));
+        if (demo) d.tabIndex = -1; else d.addEventListener("click", () => open(b));
         return b;
       });
       const place = b => {
@@ -23525,7 +23699,7 @@ function initSupabaseClient() {
           b.sh.style.transform = `translate(-50%,-50%) rotate(${b.a.toFixed(2)}deg)`; b.sh.style.textShadow = u26Emboss(b.a); b.la = b.a;
         }
       };
-      const save = () => balls.forEach(b => { if (!b.out) u26GcPos.set(b.w.id, { x: b.x, y: b.y, a: b.a }); });
+      const save = () => { if (!demo) balls.forEach(b => { if (!b.out) u26GcPos.set(b.w.id, { x: b.x, y: b.y, a: b.a }); }); };
       // 減少動態效果：一排排靜止排好，字直接是停穩後的角度
       const staticLayout = () => {
         const cols = Math.max(1, Math.floor((W - 12) / (2 * r0 + GAP)));
@@ -23672,12 +23846,15 @@ function initSupabaseClient() {
           if (u26Gc === machine) u26Gc = null;
         }
       };
-      u26Gc = machine;
-      // 已經不在想去清單的位置紀錄清掉
-      const ids = new Set([...(getActiveTrip().wishlist || []), ...(appState.laterList || [])].map(w => w.id));
-      [...u26GcPos.keys()].forEach(k => { if (!ids.has(k)) u26GcPos.delete(k); });
+      if (!demo) {
+        u26Gc = machine;
+        // 已經不在想去清單的位置紀錄清掉
+        const ids = new Set([...(getActiveTrip().wishlist || []), ...(appState.laterList || [])].map(w => w.id));
+        [...u26GcPos.keys()].forEach(k => { if (!ids.has(k)) u26GcPos.delete(k); });
+      }
       if (reduce) staticLayout();
       else { balls.forEach(place); wake(); }
+      return machine;
     }
     function u26GcShake() { if (u26Gc) u26Gc.shake(); }
     function u26GcBack() { if (u26Gc) u26Gc.back(); }
@@ -24779,7 +24956,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v141";
+    const APP_VERSION = "v142";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -25871,18 +26048,18 @@ function initSupabaseClient() {
       return (r * 299 + g * 587 + b * 114) / 1000 > 170 ? "#191919" : "#fff";
     }
     // 站牌：路線＋站號；沒有站號就只畫路線標誌
+    // 車站標（2026-12-14 創辦人選 A）：Tabigram 自己的一種樣式＝路線色直條＋站號文字。
+    // 不再模仿各營運公司的站號標誌形狀（圓圈、方框、實心圓…）；所有城市、所有公司都一樣。
+    // 沒有站號：寫短名（台鐵、高鐵、はるか、新幹線名）或路線代號
+    function railSignText(L, no) {
+      const word = L.g === "台鐵" ? "台鐵" : L.g === "台灣高鐵" ? "高鐵" : L.sg === "shin" ? String(L.n || "").replace("新幹線", "") : (!L.code ? (RAIL_SHORT[L.n] || String(L.n || "").replace(/線$/, "").slice(0, 3)) : "");
+      if (!no || L.sg === "shin") return word || String(L.code || "");
+      if (/^[A-Za-z]/.test(no)) return String(no);
+      return L.g === "台中捷運" ? "G" + no : String(no);
+    }
     function railSign(L, no, size) {
-      const st = `--c:${L.c};--fg:${railFg(L.c)};${size ? `--s:${size}px;` : ""}`;
-      const word = L.g === "台鐵" ? "台鐵" : L.g === "台灣高鐵" ? "高鐵" : L.sg === "shin" ? L.n.replace("新幹線", "") : (!L.code ? (RAIL_SHORT[L.n] || L.n.replace(/線$/, "").slice(0, 3)) : "");
-      if (!no || L.sg === "shin") {
-        if (word) return `<span class="rsign ${L.sg === "shin" ? "shin" : L.sg} only${["metro", "jr", "pvt", "fillc"].includes(L.sg) ? "" : " lbl"}" style="${st}${["metro", "jr", "pvt", "fillc"].includes(L.sg) ? "" : ""}"><span class="t">${escapeHtml(word)}</span></span>`;
-        return `<span class="rsign ${L.sg} only" style="${st}"><span class="c">${escapeHtml(L.code)}</span></span>`;
-      }
-      let code = L.code, num = no;
-      const m = /^([A-Za-z]+)(.*)$/.exec(no);
-      if (m) { code = m[1]; num = m[2]; }
-      if (!code && L.g === "台中捷運") code = "G";
-      return `<span class="rsign ${L.sg}" style="${st}"><span class="c">${escapeHtml(code)}</span><span class="n">${escapeHtml(num)}</span></span>`;
+      const st = `--c:${L.c};${size ? `--s:${size}px;` : ""}`;
+      return `<span class="rsign a" style="${st}"><i aria-hidden="true"></i><b data-notr>${escapeHtml(railSignText(L, no))}</b></span>`;
     }
     // 英文版：站名用英文（找不到才用原文）；中文版：首爾用漢字名
     function railStName(s) {

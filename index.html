@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=73cfd421"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=541b0e25"><\/script>');
     })();
   </script>
   <script>
@@ -8523,6 +8523,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
      * 6. UI RENDERING
      *************************************************************************/
     function renderAll() {
+      try { if (migrateViaStamps()) { saveAppState(); debouncedSyncToCloud(); } } catch (e) {}
       try { updateVaultBadge(); } catch (e) {}
       archiveFinishedTrips();
       syncBottomBarVisibility();
@@ -11672,6 +11673,8 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         createdBy
       });
       if (existingItem) delete payload.autoTz;   // 自己打開改過＝時區已經確認
+      if (payload.stamps) payload.stamps = { ...payload.stamps };   // 不要跟舊卡共用同一個物件（下面重新歸位會改它）
+      const oldRouteKey = existingItem && existingItem.type === "flight" ? flightRoute(existingItem).join(">") : null;
 
       // 換天：表單上的「日期」選了別天，就把卡片搬過去
       const trip = getActiveTrip();
@@ -11723,9 +11726,13 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         sortDayItems(targetDay);
         showToast(`已移到 ${getDayFormattedDateString(trip.startDate, trip.days.indexOf(targetDay))}`);
       }
+      // 章跟著機場走（計畫 5.3）：格子先歸位，對不上的關掉表單後再問
+      let orphanStamps = [];
+      if (oldRouteKey !== null || payload.stamps) { try { orphanStamps = placeStampsOnRoute(trip.id, payload, oldRouteKey); } catch (e) { console.warn(e); } }
       saveAppState();
       closeItemModal();
       renderAll();
+      if (orphanStamps.length) setTimeout(() => askOrphanStamps(trip.id, payload.id, orphanStamps).then(ch => { if (ch) { saveAppState(); debouncedSyncToCloud(); renderAll(); } }), 300);
       refreshRealtimeWeather(false);
       geocodeImportedPlaces([payload]);
       debouncedSyncToCloud();
@@ -21158,7 +21165,7 @@ function initSupabaseClient() {
       const code = last && last.iata ? escapeHtml(String(last.iata).slice(0, 3)) : "";
       // 最近一枚真的機場章（各國樣式要看全球機場資料，還沒載入就載完再畫一次）
       if (last && !Object.keys(AIRPORTS_DB).length && !u26MemShelfHTML.waited) { u26MemShelfHTML.waited = true; ensureAirportsDb().then(() => { const sh = document.querySelector(".u26-mshelf"); if (sh) sh.innerHTML = u26MemShelfHTML(); }).catch(() => {}); }
-      if (last) return `<button type="button" class="u26-ms stamp" onclick="openPassport()"><span class="u26-ms-ap" aria-hidden="true">${stampFigureHTML(last, 0, 0)}</span><b>機場戳章</b><small>護照頁 · ${st.length} 枚</small></button>
+      if (last) return `<button type="button" class="u26-ms stamp" onclick="openPassport()"><span class="u26-ms-ap" aria-hidden="true">${stampFigureHTML(last, 0, 0, last._item)}</span><b>機場戳章</b><small>護照頁 · ${st.length} 枚</small></button>
         <button type="button" class="u26-ms tape" onclick="openTapeShelf()"><span class="u26-ms-tape" aria-hidden="true"><span>${code || "TRIP"}<br>A SIDE</span><i></i><i></i></span><b>旅行卡帶</b><small>A 面・B 面</small></button>`;
       return `<button type="button" class="u26-ms stamp" onclick="openPassport()"><span class="u26-ms-stamp" aria-hidden="true">${code || "<svg viewBox='0 0 24 24'><path d='M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'/></svg>"}</span><b>機場戳章</b><small>護照頁${st.length ? ` · ${st.length} 枚` : ""}</small></button>
         <button type="button" class="u26-ms tape" onclick="openTapeShelf()"><span class="u26-ms-tape" aria-hidden="true"><span>${code || "TRIP"}<br>A SIDE</span><i></i><i></i></span><b>旅行卡帶</b><small>A 面・B 面</small></button>`;
@@ -21574,7 +21581,7 @@ function initSupabaseClient() {
       const color = opts.color || shade(S.color, handC.skip * 0.28);
       const d = new Date(st.t || Date.now());
       const date = `${String(d.getDate()).padStart(2, "0")} ${STAMP_MONTH[d.getMonth()]} ${d.getFullYear()}`;
-      const word = st.kind === "arr" ? S.arr : S.dep;
+      const word = opts.word || (st.kind === "arr" ? S.arr : S.dep);   // opts.word：轉機章的字（2026-12-13）
       const uid = "s" + Math.abs(hashString(String(st.seed || code + st.t))).toString(36);
       const hand = stampHand(st.seed || code + st.t);
       const W = 220, H = 150;
@@ -21598,7 +21605,7 @@ function initSupabaseClient() {
         default: outline = `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" rx="18"/>`; inner = S.double ? `<rect x="13" y="13" width="${w - 26}" height="${h - 26}" rx="13"/>` : "";
       }
       // 飛機圖示：出境往右上、入境往右下
-      const plane = `<g transform="translate(${sq ? cx - 13 : w - 50} ${sq ? 26 : 18}) scale(1.1) rotate(${st.kind === "arr" ? 90 : 0} 12 12)" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></g>`;
+      const plane = `<g transform="translate(${sq ? cx - 13 : w - 50} ${sq ? 26 : 18}) scale(1.1) rotate(${opts.planeRot != null ? opts.planeRot : st.kind === "arr" ? 90 : 0} 12 12)" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></g>`;
       // 字太長時自動縮小，不要超出章的外框
       const fit = (txt, maxW, base) => Math.max(7, Math.min(base, maxW / (Math.max(1, [...String(txt)].length) * 0.64)));
       const T = (x, y, size, txt, extra = "") => `<text x="${x}" y="${y}" font-family="${STAMP_SANS}" font-size="${size}" ${/font-weight/.test(extra) ? "" : 'font-weight="700"'} text-anchor="middle" fill="${color}" ${extra}>${escapeHtml(txt)}</text>`;
@@ -21622,12 +21629,103 @@ function initSupabaseClient() {
         <filter id="${uid}g"><feTurbulence type="fractalNoise" baseFrequency="${(0.035 + hand.skip * 0.03).toFixed(3)}" numOctaves="3" seed="${seedN + 7}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.25"/></filter></defs>`;
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-notr="1">${defs}<g mask="url(#${uid}m)" filter="url(#${uid}f)" opacity="${hand.ink.toFixed(2)}"><g fill="none" stroke="${color}" stroke-width="${sw}">${outline}</g><g fill="none" stroke="${color}" stroke-width="1.6">${inner}</g>${plane}${body}${serial}</g></svg>`;
     }
+    // ---------- 2026-12-13 轉機第 3 批：章的長相依「這枚章在路線上的位置」決定（計畫 docs/flight-legs-plan-2026-12-13.md 第 5 節）----------
+    // 國際章（出境、入境、轉機）／國內章（A 郵戳）／國際章＋小轉機章（國際接國內、國內接國際）。字樣在顯示時才決定，章本身只存機場、種類、時間
+    const VIA_WORD = { TW: "轉機", JP: "乗継", KR: "환승", HK: "轉機", MO: "轉機", CN: "中转", VN: "QUÁ CẢNH", DE: "UMSTIEG", AT: "UMSTIEG", CH: "UMSTIEG", FR: "CORRESPONDANCE", IT: "TRANSITO", ES: "TRÁNSITO" };
+    const DOM_WORD = { TW: ["出發", "抵達", "轉機"], JP: ["出発", "到着", "乗継"], KR: ["출발", "도착", "환승"], CN: ["出发", "到达", "中转"], HK: ["出發", "抵達", "轉機"], MO: ["出發", "抵達", "轉機"] };
+    function airportCC(code) { code = String(code || "").toUpperCase(); return AP_COUNTRY[code] || (AIRPORTS_DB[code] && AIRPORTS_DB[code].cc) || ""; }
+    function viaWordOf(cc) { return VIA_WORD[cc] || "TRANSFER"; }
+    function domWordOf(cc, kind) { return (DOM_WORD[cc] || ["DEPARTURE", "ARRIVAL", "TRANSFER"])[kind === "arr" ? 1 : kind === "via" ? 2 : 0]; }
+    // 回傳 { look: "intl" | "dom" | "intlvia", base: 國際章用出境或入境, kind: dep/arr/via }
+    // item 是這枚章所在的航班卡；章的機場不在路線上（改過機場的舊卡）就照種類畫國際章（維持以前的樣子）
+    function stampLook(item, st) {
+      if (st && st._look) return st._look;   // 護照頁合成的轉機章（拆成兩張卡的轉機）
+      const kind = st && st.kind, code = String((st && st.iata) || "").toUpperCase();
+      const plain = { look: "intl", base: kind === "arr" ? "arr" : "dep", kind };
+      if (!item || item.type !== "flight") return plain;
+      const route = flightRoute(item), n = route.length - 1;
+      if (n < 1) return plain;
+      // 一段的兩端在同一國＝國內段；查不到國家當國際段
+      const dom = i => { const a = airportCC(route[i]), b = airportCC(route[i + 1]); return !!a && a === b; };
+      if (kind === "dep") return route[0] === code && dom(0) ? { look: "dom", base: "dep", kind } : plain;
+      if (kind === "arr") return route[n] === code && dom(n - 1) ? { look: "dom", base: "arr", kind } : plain;
+      if (kind === "via") {
+        const i = route.indexOf(code, 1);
+        if (i < 1 || i >= n) return { look: "intl", base: "dep", kind };
+        const inD = dom(i - 1), outD = dom(i);
+        if (inD && outD) return { look: "dom", base: "dep", kind };
+        if (!inD && !outD) return { look: "intl", base: "dep", kind };
+        return { look: "intlvia", base: inD ? "dep" : "arr", kind };   // 國際接國內＝入境＋小轉機章；國內接國際＝出境＋小轉機章
+      }
+      return plain;
+    }
+    // 看章視窗、提示用的名稱
+    function stampLabel(look) {
+      if (look.kind === "via") return look.look === "intlvia" ? (look.base === "arr" ? "轉機章（入境）" : "轉機章（出境）") : "轉機章";
+      if (look.look === "dom") return look.kind === "arr" ? "抵達章" : "出發章";
+      return look.kind === "arr" ? "入境章" : "出境章";
+    }
+    // 和 airportStampSVG 同一種墨水效果（雜訊遮罩＋邊緣抖動）
+    function inkedStampSVG(st, w, h, inner, salt) {
+      const uid = "s" + Math.abs(hashString(String(st.seed || st.iata + st.t) + (salt || ""))).toString(36);
+      const hand = stampHand(st.seed || st.iata + st.t);
+      const seedN = Math.round(hand.smudge * 90) + 1;
+      const defs = `<defs><filter id="${uid}f" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${seedN}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter>
+        <mask id="${uid}m"><rect width="${w}" height="${h}" fill="#fff"/><rect width="${w}" height="${h}" fill="#000" filter="url(#${uid}g)"/></mask>
+        <filter id="${uid}g"><feTurbulence type="fractalNoise" baseFrequency="${(0.035 + hand.skip * 0.03).toFixed(3)}" numOctaves="3" seed="${seedN + 7}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.25"/></filter></defs>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-notr="1">${defs}<g mask="url(#${uid}m)" filter="url(#${uid}f)" opacity="${hand.ink.toFixed(2)}">${inner}</g></svg>`;
+    }
+    function stampInkColor(st, cc) {
+      const S = stampStyleFor(cc), k = stampHand(st.seed || st.iata + st.t).skip * 0.28;
+      const n = parseInt(S.color.slice(1), 16), f = c => Math.round(c * (1 - k));
+      return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(c => f(c).toString(16).padStart(2, "0")).join("");
+    }
+    const stampText = (color, x, y, size, txt, extra = "") => `<text x="${x}" y="${y}" font-family="${STAMP_SANS}" font-size="${size}" ${/font-weight/.test(extra) ? "" : 'font-weight="700"'} text-anchor="middle" fill="${color}" ${extra}>${escapeHtml(txt)}</text>`;
+    const stampFit = (txt, maxW, base) => Math.max(7, Math.min(base, maxW / (Math.max(1, [...String(txt)].length) * 0.64)));
+    const stampPlane = (x, y, rot, color, s) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${rot} 12 12)" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></g>`;
+    // 國內章（A 郵戳，創辦人 2026-12-13 選定）：圓形、中間一條日期帶；墨色跟國家，形狀全世界同一款
+    function domesticStampSVG(st) {
+      const code = String(st.iata || "").toUpperCase(), cc = airportCC(code), S = stampStyleFor(cc), c = stampInkColor(st, cc);
+      const d = new Date(st.t || Date.now());
+      const date = `${String(d.getDate()).padStart(2, "0")} ${STAMP_MONTH[d.getMonth()]} ${d.getFullYear()}`;
+      const word = domWordOf(cc, st.kind), place = S.local || S.name || cc, cx = 80, cy = 80;
+      const rot = st.kind === "arr" ? 90 : st.kind === "via" ? 45 : 0;
+      const inner = `<g fill="none" stroke="${c}"><circle cx="${cx}" cy="${cy}" r="74" stroke-width="4.2"/><circle cx="${cx}" cy="${cy}" r="64" stroke-width="1.6"/>
+        <line x1="${cx - 62}" y1="${cy - 12}" x2="${cx + 62}" y2="${cy - 12}" stroke-width="1.6"/><line x1="${cx - 62}" y1="${cy + 14}" x2="${cx + 62}" y2="${cy + 14}" stroke-width="1.6"/></g>` +
+        stampText(c, cx, cy - 22, 32, code, 'letter-spacing="2" font-weight="900"') + stampText(c, cx - 8, cy + 6, 11.5, date) + stampPlane(cx + 34, cy - 8, rot, c, 0.7) +
+        stampText(c, cx, cy + 38, stampFit(word, 96, 16), word) + stampText(c, cx, cy + 54, stampFit(place, 70, 9), place, 'font-weight="400"');
+      return inkedStampSVG(st, 160, 160, inner, "dom");
+    }
+    // 小轉機章：跟在國際入境（或出境）章右下角，算同一枚章
+    function smallViaStampSVG(st) {
+      const cc = airportCC(st.iata), c = stampInkColor(st, cc), w = viaWordOf(cc);
+      const inner = `<g fill="none" stroke="${c}"><circle cx="40" cy="40" r="36" stroke-width="3"/><circle cx="40" cy="40" r="30" stroke-width="1.2"/></g>` + stampPlane(30, 13, 45, c, 0.8) + stampText(c, 40, 50, stampFit(w, 58, 14), w, 'font-weight="900"');
+      return inkedStampSVG(st, 80, 80, inner, "via");
+    }
+    function stampWideK(svg) { const m = String(svg).match(/viewBox="0 0 (\d+)/); return m && +m[1] > 220 ? +m[1] / 220 : 1; }
+    // 一枚章的完整 SVG（卡片、看章視窗、護照頁、分享卡都用這個）。item：這枚章所在的航班卡（沒有就照種類畫國際章）
+    function stampSVGFor(st, item) {
+      const L = stampLook(item, st);
+      if (L.look === "dom") return domesticStampSVG(st);
+      if (L.kind !== "via") return airportStampSVG(st);
+      const cc = airportCC(st.iata);
+      if (L.look === "intl") return airportStampSVG({ ...st, kind: "dep" }, { word: viaWordOf(cc), planeRot: stampStyleFor(cc).shape === "schengen" ? 0 : 45 });
+      // 國際章＋右下角小轉機章，包成一張圖
+      const big = airportStampSVG({ ...st, kind: L.base });
+      const m = big.match(/viewBox="0 0 (\d+) (\d+)"/), w = m ? +m[1] : 220, h = m ? +m[2] : 150;
+      const small = smallViaStampSVG({ ...st, seed: (st.seed || "") + "|v" });
+      const W = w + 44, H = h + 40;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-notr="1">` +
+        big.replace("<svg ", `<svg x="0" y="0" `) + `<g transform="rotate(-12 ${W - 42} ${H - 42})">` + small.replace("<svg ", `<svg x="${W - 84}" y="${H - 84}" `) + `</g></svg>`;
+    }
     function hashString(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return h; }
     // 卡片和護照頁上的一枚章：旋轉、位移、大小都隨機（固定在這枚章上）
-    function stampFigureHTML(st, boxW, boxH) {
+    // item：這枚章所在的航班卡（決定國際章、國內章、轉機章的長相；沒有就照種類畫國際章）
+    function stampFigureHTML(st, boxW, boxH, item) {
       const hand = stampHand(st.seed);
       const x = (hand.dx - 0.5) * (boxW || 0) * 0.3, y = (hand.dy - 0.5) * (boxH || 0) * 0.3;
-      return `<span class="ap-stamp" style="transform:translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${hand.rot.toFixed(1)}deg) scale(${hand.scale.toFixed(2)})">${airportStampSVG(st)}</span>`;
+      const svg = stampSVGFor(st, item), k = stampWideK(svg);   // 帶小轉機章的比較寬：放大，主章才跟其他章一樣大
+      return `<span class="ap-stamp" style="transform:translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${hand.rot.toFixed(1)}deg) scale(${(hand.scale * k).toFixed(2)})">${svg}</span>`;
     }
 
     // ---------- 蓋章（單次定位；在機場附近才行）----------
@@ -21636,15 +21734,27 @@ function initSupabaseClient() {
     function stampAirportFor(item, kind) {
       return String((kind === "arr" ? item.arrIata : item.depIata) || "").toUpperCase();
     }
-    async function stampFlight(itemId, kind) {
+    // 轉機章（2026-12-13）：kind = "via"、via = 轉機機場代號；存在 appState.flightStamps／雲端 flight_stamps，不放進行程或手札
+    // 格子裡的章要跟這張卡現在的機場一樣才算數（以前改過機場的卡：格子視為空的，章還在護照頁，計畫 5.4）
+    function slotStampOf(item, kind) {
+      const s = item && item.stamps && item.stamps[kind];
+      return s && String(s.iata || "").toUpperCase() === stampAirportFor(item, kind) ? s : null;
+    }
+    function viaStampOf(item, iata) {
+      const trip = getActiveTrip();
+      return trip && item ? flightStampsFor(trip.id, item.id).find(s => s.kind === "via" && s.iata === iata) || null : null;
+    }
+    async function stampFlight(itemId, kind, via) {
       const item = findActiveDayItem(itemId);
       if (!item) return;
-      const code = stampAirportFor(item, kind);
+      const isVia = kind === "via";
+      const code = isVia ? String(via || "").toUpperCase() : stampAirportFor(item, kind);
+      if (isVia && !(item.viaIata || []).includes(code)) return;
       let ap = airportCoord(code);
       // 全球機場資料還沒載入完：等它載好再找一次（每一座有定期航班的機場都能蓋）
       if (!ap && code) { await ensureAirportsDb(); ap = airportCoord(code); }
       item.stamps = item.stamps || {};
-      if (item.stamps[kind]) { openStampViewer(item, kind); return; }
+      if (isVia ? viaStampOf(item, code) : slotStampOf(item, kind)) { openStampViewer(item, kind, false, code); return; }
       if (!code || !ap) return void u26Toast("這個航班沒有設定機場，或是 App 還不認得這個機場，沒辦法蓋章。");
       if (!("geolocation" in navigator)) return void u26Toast("這個瀏覽器不支援定位。");
       showLogoLoader("確認你在機場…");
@@ -21659,7 +21769,18 @@ function initSupabaseClient() {
           return;
         }
         // 只記時間和機場，不存你的座標
-        item.stamps[kind] = { iata: code, kind, t: Date.now(), seed: `${item.id}|${kind}|${Date.now()}` };
+        const now = Date.now();
+        if (isVia) {
+          const trip = getActiveTrip();
+          if (!trip || !addFlightStamp(trip.id, { itemId: item.id, iata: code, kind: "via", t: now, seed: `${item.id}|via|${code}|${now}` })) return void u26Toast("這枚轉機章沒有存起來，請再試一次。");
+          renderAll();
+          openStampViewer(item, "via", true, code);
+          return;
+        }
+        // 格子裡有別座機場的舊章（改過機場的卡）：先收進護照頁，不要蓋掉
+        const prev = item.stamps[kind], trip0 = getActiveTrip();
+        if (prev && trip0) addFlightStamp(trip0.id, { itemId: item.id, iata: prev.iata, kind, t: prev.t, seed: prev.seed });
+        item.stamps[kind] = { iata: code, kind, t: now, seed: `${item.id}|${kind}|${now}` };
         saveAppState(); debouncedSyncToCloud(); renderAll();
         openStampViewer(item, kind, true);
         tapeAfterStamp(item, kind);
@@ -21675,22 +21796,32 @@ function initSupabaseClient() {
       const p2 = n => String(n).padStart(2, "0");
       return `${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
     }
-    function openStampViewer(item, kind, fresh) {
-      const st = item.stamps && item.stamps[kind];
+    function openStampViewer(item, kind, fresh, via) {
+      const st = kind === "via" ? viaStampOf(item, via) : slotStampOf(item, kind);
       if (!st) return;
       const box = document.getElementById("stampViewerBody");
-      box.innerHTML = `<div class="sv-paper${fresh ? " fresh" : ""}">${stampFigureHTML(st, 200, 140)}</div>
-        <div class="sv-meta"><b>${escapeHtml(st.iata)}</b> · ${kind === "arr" ? "入境章" : "出境章"} · ${escapeHtml(u26StampTime(st.t))}</div>
+      box.innerHTML = `<div class="sv-paper${fresh ? " fresh" : ""}">${stampFigureHTML(st, 200, 140, item)}</div>
+        <div class="sv-meta"><b>${escapeHtml(st.iata)}</b> · ${stampLabel(stampLook(item, st))} · ${escapeHtml(u26StampTime(st.t))}</div>
         <div id="u26SvInv"></div>
         <div class="u26-sv-acts" style="display:flex; gap:8px; margin-top:12px;">
           <button type="button" class="pill-btn u26-sv-pp" style="flex:1; justify-content:center;" onclick="closeModalBackdrop('stampViewerModal'); openPassport();">看我的護照頁<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10.1h13.3l-5.6-5.6 2.7-2.7L22.6 12 12.4 22.2l-2.7-2.7 5.6-5.6H2z"/></svg></button>
-          <button type="button" class="pill-btn u26-sv-rm" onclick="removeStamp('${item.id}', '${kind}')">移除</button>
+          <button type="button" class="pill-btn u26-sv-rm" onclick="removeStamp('${item.id}', '${kind}', '${escapeHtml(st.iata)}')">移除</button>
         </div>`;
       openModalBackdrop("stampViewerModal");
     }
-    async function removeStamp(itemId, kind) {
+    async function removeStamp(itemId, kind, via) {
+      if (kind === "via") {
+        const it0 = findActiveDayItem(itemId), code = String(via || "").toUpperCase();
+        if (!it0 || !viaStampOf(it0, code)) return;
+        if (!(await u26Confirm({ title: "要移除這枚章嗎？", body: "移除後要回到機場才能再蓋。", okText: "移除這枚章", danger: true }))) return;
+        const trip = getActiveTrip();
+        if (trip) removeFlightStamp(trip.id, itemId, code, "via");
+        renderAll();
+        closeModalBackdrop("stampViewerModal");
+        return;
+      }
       let item = findActiveDayItem(itemId);
-      if (!item || !item.stamps || !item.stamps[kind]) return;
+      if (!slotStampOf(item, kind)) return;
       if (!(await u26Confirm({ title: "要移除這枚章嗎？", body: "移除後要回到機場才能再蓋。", okText: "移除這枚章", danger: true }))) return;
       item = findActiveDayItem(itemId);
       if (!item || !item.stamps || !item.stamps[kind]) return;
@@ -21701,8 +21832,32 @@ function initSupabaseClient() {
     // 航班卡片：出境章、入境章按鈕（航班當天才出現），已蓋的章直接印在卡片上
     function flightStampChipsHtml(item) {
       if (item.type !== "flight") return "";
-      const st = item.stamps || {};
+      const st = { dep: slotStampOf(item, "dep"), arr: slotStampOf(item, "arr") };
       const parts = [];
+      // 有轉機（2026-12-13）：出發章蓋好以後，在轉機機場那段時間出現「蓋章 DFW」；抵達章要到最後一段落地前 30 分才出現
+      const vias = (item.viaIata || []).map(x => String(x).toUpperCase()).filter(Boolean);
+      if (vias.length) {
+        const trip = getActiveTrip(), di = appState.activeDayIndex || 0, now = Date.now();
+        const span = itemAbsSpan(trip, di, item);
+        if (isFinite(span.start) && (now < span.start - 12 * 3600e3 || now > span.end + 24 * 3600e3)) return "";
+        if (!isFinite(span.start) && !isActiveDayToday()) return "";
+        const btn = (kind, code) => `<button type="button" class="card-chip stamp-chip" onclick="stampFlight('${item.id}', '${kind}'${kind === "via" ? `, '${code}'` : ""})">${ic("stamp")}<span>蓋章 ${escapeHtml(code)}</span></button>`;
+        const legs = flightLegs(trip, di, item);
+        const arrSoon = isFinite(span.end) && now >= span.end - 30 * 60e3;
+        // 出發章：起飛前 12 小時～起飛後 30 分（計畫 5.5）
+        if (!arrSoon && !st.dep && stampAirportFor(item, "dep") && (!isFinite(span.start) || now < span.start + 30 * 60e3)) return btn("dep", stampAirportFor(item, "dep"));
+        if (!arrSoon) {
+          // 轉機章：第 i 段落地前 30 分～下一段起飛後 30 分；沒有各段時刻就整趟起降之間
+          for (let i = 0; i < vias.length; i++) {
+            if (viaStampOf(item, vias[i])) continue;
+            const a = legs[i] && legs[i].arrAt, b = legs[i + 1] && legs[i + 1].depAt;
+            const from = isFinite(a) ? a - 30 * 60e3 : span.start, to = isFinite(b) ? b + 30 * 60e3 : span.end;
+            if (!isFinite(from) || (now >= from && now <= to)) return btn("via", vias[i]);
+          }
+          return "";
+        }
+        return !st.arr && stampAirportFor(item, "arr") ? btn("arr", stampAirportFor(item, "arr")) : "";
+      }
       ["dep", "arr"].forEach(kind => {
         const code = stampAirportFor(item, kind);
         if (!code) return;
@@ -21719,10 +21874,13 @@ function initSupabaseClient() {
       return parts.join("");
     }
     function flightStampsOnCardHtml(item) {
-      if (item.type !== "flight" || !item.stamps) return "";
-      const list = ["dep", "arr"].map(k => item.stamps[k]).filter(Boolean);
+      if (item.type !== "flight") return "";
+      const stamps = { dep: slotStampOf(item, "dep"), arr: slotStampOf(item, "arr") };
+      // 出發、轉機（依路線順序）、抵達
+      const vias = (item.viaIata || []).map(x => String(x).toUpperCase()).map(c => viaStampOf(item, c)).filter(Boolean);
+      const list = [stamps.dep, ...vias, stamps.arr].filter(Boolean);
       if (!list.length) return "";
-      return `<div class="card-stamps">${list.map(st => `<button type="button" onclick="stampFlight('${item.id}', '${st.kind}')" aria-label="機場戳章">${stampFigureHTML(st, 120, 60)}</button>`).join("")}</div>`;
+      return `<div class="card-stamps">${list.map(st => `<button type="button" onclick="stampFlight('${item.id}', '${st.kind}'${st.kind === "via" ? `, '${escapeHtml(st.iata)}'` : ""})" aria-label="機場戳章">${stampFigureHTML(st, 120, 60, item)}</button>`).join("")}</div>`;
     }
 
 
@@ -23588,12 +23746,115 @@ function initSupabaseClient() {
 
 
     // ---------- 護照頁：所有收集到的機場章 ----------
+    // 2026-12-13 第 3 批（計畫 5.3）：儲存航班卡、機場改了 → 每一枚已蓋的章依它的機場在新路線上的位置重新歸位
+    // ＝新出發機場→出發格；＝新抵達機場→抵達格；＝轉機機場→轉機章；都不是→問要不要保留（保留＝收進護照頁，不佔卡片格子）
+    // 兩枚搶同一格：時間早的留下，另一枚照「都不是」處理。回傳要問的章（呼叫的人負責問）
+    function placeStampsOnRoute(tripId, item, oldRouteKey) {
+      if (!item) return [];
+      const route = item.type === "flight" ? flightRoute(item) : [];
+      if (route.join(">") === oldRouteKey) return [];
+      const n = route.length - 1, vias = route.slice(1, n);
+      const all = [];
+      ["dep", "arr"].forEach(k => { const s = item.stamps && item.stamps[k]; if (s) all.push({ st: s, from: k }); });
+      flightStampsFor(tripId, item.id).filter(s => s.kind === "via").forEach(s => all.push({ st: s, from: "via" }));
+      if (!all.length) return [];
+      all.sort((a, b) => a.st.t - b.st.t);
+      const slots = {}, viaTaken = new Set(), orphans = [];
+      all.forEach(x => {
+        const code = String(x.st.iata || "").toUpperCase();
+        let to = null;
+        if (n >= 1 && code === route[0] && !slots.dep) to = "dep";
+        else if (n >= 1 && code === route[n] && !slots.arr) to = "arr";
+        else if (vias.includes(code) && !viaTaken.has(code)) to = "via";
+        if (to === "via") viaTaken.add(code); else if (to) slots[to] = x;
+        if (!to) orphans.push(x);
+        x.to = to;
+      });
+      // 轉機章：本來就是轉機章的留著；從格子搬來的新增；不在新路線上的先留著，問過再決定
+      all.forEach(x => {
+        // 對不上的格子章：先收進護照頁（問之前 App 被關掉也不會不見），使用者選「移除」才拿掉
+        if (!x.to && x.from !== "via") addFlightStamp(tripId, { itemId: item.id, iata: x.st.iata, kind: x.from, t: x.st.t, seed: x.st.seed });
+        if (x.to === "via" && x.from !== "via") addFlightStamp(tripId, { itemId: item.id, iata: x.st.iata, kind: "via", t: x.st.t, seed: x.st.seed });
+      });
+      const ns = {};
+      ["dep", "arr"].forEach(k => { const x = slots[k]; if (x) ns[k] = { iata: x.st.iata, kind: k, t: x.st.t, seed: x.st.seed }; });
+      // 原本是轉機章、現在搬進格子的：從轉機章拿掉
+      Object.values(slots).forEach(x => { if (x.from === "via") removeFlightStamp(tripId, item.id, x.st.iata, "via"); });
+      if (Object.keys(ns).length) item.stamps = ns; else delete item.stamps;
+      return orphans;
+    }
+    // 對不上新路線的章：一枚一枚問。關掉對話框＝保留（不要因為誤觸弄丟章）
+    async function askOrphanStamps(tripId, itemId, orphans) {
+      let changed = false;
+      for (const x of orphans) {
+        const code = String(x.st.iata || "");
+        const drop = await u26Confirm({ title: `這枚 ${code} 章要保留嗎？`, body: "這張卡片已經沒有這座機場。保留的話會收進護照頁，不會印在卡片上；移除後要回到機場才能再蓋。", okText: "移除這枚章", cancelText: "保留，收進護照頁", danger: true });
+        if (drop && removeFlightStamp(tripId, itemId, x.st.iata, x.from)) changed = true;
+      }
+      return changed;
+    }
+    // 2026-12-13：以前在轉機機場按「蓋章」會存成出發章或入境章（例如 SFO→DFW→OKC 的 DFW 入境章）。
+    // 代號是這張卡的轉機機場 → 搬成轉機章（保留時間與 seed），格子空出來。重複搬不會多一枚（同一張卡、同一座機場只有一枚轉機章）
+    function migrateViaStamps(trips) {
+      let n = 0;
+      (trips || appState.trips || []).forEach(t => (t.days || []).forEach(d => (d.items || []).forEach(it => {
+        if (!it || it.type !== "flight" || !it.stamps) return;
+        const vias = (it.viaIata || []).map(x => String(x).toUpperCase());
+        if (!vias.length) return;
+        ["dep", "arr"].forEach(k => {
+          const st = it.stamps[k], code = String((st && st.iata) || "").toUpperCase();
+          if (!st || !vias.includes(code) || code === String((k === "dep" ? it.depIata : it.arrIata) || "").toUpperCase()) return;
+          const ok = addFlightStamp(t.id, { itemId: it.id, iata: code, kind: "via", t: st.t, seed: st.seed || `${it.id}|via|${code}|${st.t}` })
+            || flightStampsFor(t.id, it.id).some(s => s.kind === "via" && s.iata === code);
+          if (!ok) return;   // 沒存起來（例如超過上限）：先留在格子裡，不要弄丟
+          delete it.stamps[k]; n++;
+        });
+        if (!Object.keys(it.stamps).length) delete it.stamps;
+      })));
+      return n;
+    }
+    // 每一枚章帶著它的航班卡（_item），長相依路線決定；轉機章、改機場後保留的章在 appState.flightStamps（2026-12-13）
     function allAirportStamps() {
       const out = [];
-      (appState.trips || []).forEach(t => (t.days || []).forEach(d => (d.items || []).forEach(it => {
-        if (it && it.stamps) ["dep", "arr"].forEach(k => { if (it.stamps[k]) out.push({ ...it.stamps[k], trip: t.title }); });
-      })));
-      return out.sort((a, b) => a.t - b.t);
+      (appState.trips || []).forEach(t => {
+        const byId = new Map();
+        (t.days || []).forEach(d => (d.items || []).forEach(it => {
+          if (!it) return;
+          byId.set(it.id, it);
+          if (it.stamps) ["dep", "arr"].forEach(k => { if (it.stamps[k]) out.push({ ...it.stamps[k], trip: t.title, _item: it }); });
+        }));
+        flightStampsFor(t.id).forEach(s => out.push({ ...s, trip: t.title, _item: byId.get(s.itemId) || null }));
+      });
+      out.sort((a, b) => a.t - b.t);
+      return mergeSplitTransfers(out);
+    }
+    // 拆成兩張卡的轉機（第一張抵達 X、第二張從 X 出發）：同一座機場、24 小時內先抵達再出發 → 護照頁合成一枚轉機章（✅ B，資料不動）
+    // 長相照轉機章的規則：國際接國內＝入境章＋小轉機章，國內接國際＝出境章＋小轉機章，兩段都國內＝國內章
+    function mergeSplitTransfers(list) {
+      const used = new Set(), out = [];
+      const legDom = (item, last) => {
+        const r = item && item.type === "flight" ? flightRoute(item) : [];
+        if (r.length < 2) return false;
+        const a = airportCC(last ? r[r.length - 2] : r[0]), b = airportCC(last ? r[r.length - 1] : r[1]);
+        return !!a && a === b;
+      };
+      for (let i = 0; i < list.length; i++) {
+        if (used.has(i)) continue;
+        const a = list[i];
+        // 只合成印在卡片格子上的出發章、抵達章（code 要是那張卡的抵達／出發機場）
+        const isArr = a.kind === "arr" && a._item && String(a._item.arrIata || "").toUpperCase() === a.iata;
+        let j = -1;
+        if (isArr) for (let k = i + 1; k < list.length && list[k].t - a.t <= 24 * 3600e3; k++) {
+          const b = list[k];
+          if (!used.has(k) && b.kind === "dep" && b.iata === a.iata && b._item && b._item !== a._item && String(b._item.depIata || "").toUpperCase() === b.iata) { j = k; break; }
+        }
+        if (j < 0) { out.push(a); continue; }
+        used.add(j);
+        const inD = legDom(a._item, true), outD = legDom(list[j]._item, false);
+        const look = inD && outD ? { look: "dom", base: "dep", kind: "via" } : !inD && !outD ? { look: "intl", base: "dep", kind: "via" } : { look: "intlvia", base: inD ? "dep" : "arr", kind: "via" };
+        out.push({ ...a, kind: "via", _look: look, _merged: true });
+      }
+      return out;
     }
     function openPassport() {
       // 章的國家樣式要看全球機場資料，還沒載入就先載
@@ -23614,7 +23875,7 @@ function initSupabaseClient() {
             const h = stampHand(st.seed);
             const col = i % 2, row = Math.floor(i / 2);
             const left = 3 + col * 50 + h.dx * 5, top = 3 + row * 48 + h.dy * 10;
-            return `<span class="pp-slot" style="left:${left.toFixed(1)}%; top:${top.toFixed(1)}%;">${stampFigureHTML(st, 0, 0)}</span>`;
+            return `<span class="pp-slot" style="left:${left.toFixed(1)}%; top:${top.toFixed(1)}%;">${stampFigureHTML(st, 0, 0, st._item)}</span>`;
           }).join("")}${u26 ? `<i class="u26-psh"></i>` : ""}</div>`;
         // ui26：一本可以翻頁的護照（以左邊書脊為軸）；其他主題照舊由上往下排
         const u26 = document.body.classList.contains("ui26");
@@ -23679,8 +23940,9 @@ function initSupabaseClient() {
     }
 
     // ---------- 分享卡：把出境章、入境章蓋在登機證上 ----------
-    async function drawAirportStampOnCanvas(ctx, st, x, y, size) {
-      const svg = airportStampSVG(st);
+    async function drawAirportStampOnCanvas(ctx, st, x, y, size, item) {
+      const svg = stampSVGFor(st, item);
+      size *= stampWideK(svg);
       const img = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
       if (!img) return;
       const hand = stampHand(st.seed);
@@ -23695,16 +23957,17 @@ function initSupabaseClient() {
     }
     // 蓋在卡片右上、右下兩個區域裡的隨機位置（不同的章落點不同）
     async function stampBoardingPass(ctx, item, cardX, cardY, cardW, cardH) {
-      const st = item && item.stamps;
-      if (!st || (!st.dep && !st.arr)) return;
-      // 落在登機證下半部的紙面上（上面的地球是深色，蓋了看不到）；兩枚章各自在一個範圍內隨機
-      const zones = [[0.12, 0.47, 0.30, 0.12], [0.50, 0.55, 0.34, 0.14]];
-      const list = [st.dep, st.arr].filter(Boolean);
+      const st = item ? { dep: slotStampOf(item, "dep"), arr: slotStampOf(item, "arr") } : {};
+      const vias = item ? (item.viaIata || []).map(x => String(x).toUpperCase()).map(c => viaStampOf(item, c)).filter(Boolean) : [];
+      if (!st.dep && !st.arr && !vias.length) return;
+      // 落在登機證下半部的紙面上（上面的地球是深色，蓋了看不到）；每枚章各自在一個範圍內隨機（第三枚起是轉機章）
+      const zones = [[0.12, 0.47, 0.30, 0.12], [0.50, 0.55, 0.34, 0.14], [0.28, 0.62, 0.30, 0.10], [0.62, 0.44, 0.22, 0.10]];
+      const list = [st.dep, st.arr, ...vias].filter(Boolean).slice(0, zones.length);
       for (let i = 0; i < list.length; i++) {
         const h = stampHand(list[i].seed + "|card");
         const z = zones[i];
         const x = cardX + cardW * (z[0] + h.dx * z[2]), y = cardY + cardH * (z[1] + h.dy * z[3]);
-        await drawAirportStampOnCanvas(ctx, list[i], x, y, cardW * (0.34 + h.skip * 0.08));
+        await drawAirportStampOnCanvas(ctx, list[i], x, y, cardW * (0.34 + h.skip * 0.08), item);
       }
     }
 
@@ -23884,6 +24147,7 @@ function initSupabaseClient() {
       });
       appState.flightStamps = next;
       saveAppState();
+      renderAll();   // 別的裝置蓋的轉機章；也順便把舊章搬家
     }
     // 這張航班卡要不要顯示即時資訊：桃園出發或抵達、有航班編號、日期在昨天～明天
     function liveFlightTarget(item) {
@@ -24515,7 +24779,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v140";
+    const APP_VERSION = "v141";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

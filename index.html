@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=593370a7"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=3b71f228"><\/script>');
     })();
   </script>
   <script>
@@ -4431,7 +4431,8 @@ body.ui26 .bottom-dock > .dock-tab:focus-visible { outline: 2px solid var(--ui-a
 }
 body.ui26 .floating-add-circle { width: 58px; height: 58px; font: 500 30px/1 var(--ui-num); padding-bottom: 2px; }
 @media (max-width: 1023px) {
-  body.ui26 .bottom-bar-wrapper { left: 14px; right: 14px; transform: none; justify-content: stretch; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
+  /* 最寬 440（和電腦版一樣），置中；手機橫放、平板不會被拉成一長條（2026-12-16） */
+  body.ui26 .bottom-bar-wrapper { left: 50%; right: auto; width: min(440px, calc(100vw - 28px)); transform: translateX(-50%); justify-content: stretch; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
   /* 底部列變高：頁面最下面多留一點，最後一張卡、清單、想去不會被蓋住 */
   body.ui26 { padding-bottom: max(115px, calc(env(safe-area-inset-bottom, 0px) + 104px)); }
 }
@@ -5245,10 +5246,23 @@ html[data-mode="dark"] body.ui26 .u26-tw-tag:not(.on) { background: var(--ui-lin
   body.ui26.head-hidden #stickyWeatherCard { box-shadow: 0 calc(-20px - env(safe-area-inset-top, 0px)) 0 4px var(--ui-bg, #E9E7E2); }
   html[data-mode="dark"] body.ui26.head-hidden #stickyWeatherCard { box-shadow: 0 calc(-20px - env(safe-area-inset-top, 0px)) 0 4px var(--ui-bg) !important; }
 }
-/* 配色、紙卡、紙紋、版型：選中時的外圈不被捲動列切掉（外圈比色塊多 5.5px） */
-.ed-row:has(.ed-sw, .ed-tpl) { padding: 7px 7px 4px; margin-left: -7px; margin-right: -7px; }
+/* 配色、紙卡、紙紋、版型、紙膠帶：選中時的外圈不被捲動列切掉（外圈比色塊多 5.5px；色塊下面不放名稱，下緣也要留 7px，2026-12-16） */
+.ed-row:has(.ed-sw, .ed-tpl) { padding: 7px; margin-left: -7px; margin-right: -7px; }
 /* 封測標示 .beta：頂部標準字和首頁標準字都加回（創辦人 2026-12-12） */
 body.ui26 .app-header .beta-tag { display: inline-block; margin-left: -7px; margin-top: 0; align-self: flex-start; position: relative; top: 6px; font-size: 10px; font-weight: 700; color: var(--ui-accent, #FF4F00); }
+/* 配色列：英文「背景／紙卡／紙紋」比較長，「隨機」不被推出畫面；分段太寬時可以左右滑（2026-12-16） */
+.ed-colorbar .ed-seg { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ed-colorbar .ed-seg::-webkit-scrollbar { display: none; }
+.ed-colorbar .ed-seg button { flex: none; white-space: nowrap; }
+.ed-colorbar .ed-random { flex: none; white-space: nowrap; }
+/* 品牌字和 .beta 不被擠窄：右上角同步字樣變長（離線、同步失敗、英文）時，改成同步字樣縮短加「…」，品牌字維持原寬（2026-12-16） */
+.app-header .brand-btn, .app-header .beta-tag { flex: none; }
+.app-header div:has(> .brand-btn) { flex: none; }
+.app-header div:has(> #cloudSyncStatusBadge) { flex: 0 1 auto !important; min-width: 0; }
+#cloudSyncStatusBadge { min-width: 0; overflow: hidden; }
+#cloudSyncStatusBadge > svg { flex: none; }
+#syncText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-header div:has(> #cloudSyncStatusBadge) > :not(#cloudSyncStatusBadge) { flex: none; }
 .ld-beta { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--accent); vertical-align: super; margin-left: 1px; line-height: 0; }
 /* 當日卡改城市：輸入框打開時自己一行，不擠到天氣（2026-12-12） */
 body.ui26 #stickyWeatherCard .weather-strip > div:has(> .day-city-wrap.open) { flex-wrap: wrap !important; row-gap: 6px; }
@@ -12717,10 +12731,10 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           h += `<button type="button" class="ed-sw${!appState.storyThemeId ? " on" : ""}" onclick="selectStoryTheme('')"><span style="background:${swatchCss(outer)}"></span><small>${en ? "None" : "不用主題"}</small></button>`;
           h += creatorThemes.card.map(t => `<button type="button" class="ed-sw ed-theme${appState.storyThemeId === t.id ? " on" : ""}" onclick="selectStoryTheme('${escapeHtml(t.id)}')" title="${escapeHtml(en ? t.artistEn : t.artist)}"><span style="background:${cssUrlSafe(t.bgUrl)} center/cover"></span><small>${escapeHtml(en ? t.nameEn : t.name)}</small></button>`).join("");
         } else if (edColorPart === "tex") {
-          h += ED_TEXTURES.map(([t, n]) => `<button type="button" class="ed-sw${appState.paperTexture === t ? " on" : ""}" onclick="selectPaperTexture('${t}');edRender()"><span style="background:${edTexCss(t)}, ${inner.bg}"></span><small>${n}</small></button>`).join("");
+          h += ED_TEXTURES.map(([t, n]) => `<button type="button" class="ed-sw${appState.paperTexture === t ? " on" : ""}" onclick="selectPaperTexture('${t}');edRender()" aria-label="${escapeHtml(n)}" title="${escapeHtml(n)}"><span style="background:${edTexCss(t)}, ${inner.bg}"></span></button>`).join("");
         } else {
           const list = edColorPart === "outer" ? OUTER_SWATCHES : INNER_SWATCHES, cur = edColorPart === "outer" ? outer.id : inner.id;
-          h += list.map(sw => `<button type="button" class="ed-sw${sw.id === cur ? " on" : ""}" onclick="${edColorPart === "outer" ? "selectOuterSwatch" : "selectInnerSwatch"}('${sw.id}');edRender()"><span style="background:${swatchCss(sw)}"></span><small>${escapeHtml(sw.name)}</small></button>`).join("");
+          h += list.map(sw => `<button type="button" class="ed-sw${sw.id === cur ? " on" : ""}" onclick="${edColorPart === "outer" ? "selectOuterSwatch" : "selectInnerSwatch"}('${sw.id}');edRender()" aria-label="${escapeHtml(sw.name)}" title="${escapeHtml(sw.name)}"><span style="background:${swatchCss(sw)}"></span></button>`).join("");
           h += `<button type="button" class="ed-sw soon" onclick="openArchiveModalWithEmail()"><span>＋</span><small>果醬派對</small></button>`;
         }
         h += `</div>`;
@@ -24956,7 +24970,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v142";
+    const APP_VERSION = "v143";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

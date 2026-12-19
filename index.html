@@ -7503,6 +7503,145 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     // 自動備份：每次打開 App、讀到有內容的行程時，先在手機另存一份，出事時可以從選單還原
     const AUTO_BACKUP_KEY = "TABIGRAM_STATE_AUTOBACKUP";
     const LEGACY_KEYS = [];
+    let pendingAutoBackup = null;
+
+    /*
+     * 大容量本機倉庫（2026-12-18 止血）：
+     * 瀏覽器給每個網站的 localStorage 只有約 5 MB（和手機剩多少容量無關）。
+     * 整包備份（自動備份、還原前／停止共享前／分享段落前）和每趟共享旅程的同步基準，
+     * 以前都放在 localStorage，塞滿後連主資料、登入狀態都寫不進去，同步基準也停在舊版本（變成跟自己衝突）。
+     * 現在改放 IndexedDB（同一台裝置上的大容量倉庫），key 名稱沿用原本 localStorage 的名稱，值一律存字串。
+     * IndexedDB 不能用時（極少數瀏覽器），照舊放 localStorage。
+     */
+    const KV_DB_NAME = "TABIGRAM_KV";
+    const KV_STORE = "kv";
+    let kvDbPromise = null;
+    let kvReady = false;              // IndexedDB 可用，而且舊資料已搬完
+    let storageFullWarned = false;    // 「儲存區滿了」同一次開啟只提醒一次
+
+    function openKvDb() {
+      if (!kvDbPromise) {
+        kvDbPromise = new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+          const req = indexedDB.open(KV_DB_NAME, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(KV_STORE);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+          req.onblocked = () => reject(new Error("IndexedDB blocked"));
+        }).catch(e => { kvDbPromise = null; throw e; });
+      }
+      return kvDbPromise;
+    }
+    // 寫入成功回傳 true；失敗回傳 false（不丟錯）
+    async function kvSet(key, str) {
+      try {
+        const db = await openKvDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(KV_STORE, "readwrite");
+          tx.objectStore(KV_STORE).put(String(str), key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+        return true;
+      } catch (e) { return false; }
+    }
+    async function kvGet(key) {
+      try {
+        const db = await openKvDb();
+        return await new Promise((resolve, reject) => {
+          const req = db.transaction(KV_STORE, "readonly").objectStore(KV_STORE).get(key);
+          req.onsuccess = () => resolve(typeof req.result === "string" ? req.result : null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) { return null; }
+    }
+    async function kvDel(key) {
+      try {
+        const db = await openKvDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(KV_STORE, "readwrite");
+          tx.objectStore(KV_STORE).delete(key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+        return true;
+      } catch (e) { return false; }
+    }
+    // 讀出某個開頭的全部 key → Map（key → 字串）
+    async function kvGetPrefix(prefix) {
+      const db = await openKvDb();
+      return new Promise((resolve, reject) => {
+        const out = new Map();
+        const range = IDBKeyRange.bound(prefix, prefix + "\uffff");
+        const req = db.transaction(KV_STORE, "readonly").objectStore(KV_STORE).openCursor(range);
+        req.onsuccess = () => {
+          const c = req.result;
+          if (c) { if (typeof c.value === "string") out.set(String(c.key), c.value); c.continue(); } else resolve(out);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+    const isBackupKey = k => k === AUTO_BACKUP_KEY || (typeof k === "string" && k.indexOf(AUTO_BACKUP_KEY + "_") === 0);
+    // 整包備份：先放 IndexedDB，不行才放 localStorage。name 為空＝開 App 時的自動備份，否則是「…前」備份
+    async function saveLocalBackup(name, raw) {
+      const key = name ? AUTO_BACKUP_KEY + "_" + name : AUTO_BACKUP_KEY;
+      const str = JSON.stringify({ at: Date.now(), raw: raw == null ? serializeStateForLocal() : raw });
+      if (await kvSet(key, str)) { try { localStorage.removeItem(key); } catch (e) {} return true; }
+      try { localStorage.setItem(key, str); return true; } catch (e) { return false; }
+    }
+    async function readLocalBackup(name) {
+      const key = name ? AUTO_BACKUP_KEY + "_" + name : AUTO_BACKUP_KEY;
+      let s = null;
+      try { s = localStorage.getItem(key); } catch (e) {}   // 還留在 localStorage 的一定是比較新的（寫 IndexedDB 失敗才會留）
+      if (!s) s = await kvGet(key);
+      try { return JSON.parse(s || "null"); } catch (e) { return null; }
+    }
+    // localStorage 塞不下時，先清掉可以重建的東西：雲端設定快取、舊的整包備份（已搬進 IndexedDB 的不會在這裡）
+    // 同步基準絕對不清：少了它，下次同步會把自己的修改當成旅伴的而被蓋掉
+    function freeLocalStorageSpace() {
+      let freed = false;
+      const keys = [];
+      try { for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch (e) { return false; }
+      const caches = ["TG_CFG_CACHE", "TG_WN_CACHE", "TABIGRAM_CREATOR_THEMES_V1", "TABIGRAM_STICKER_PACKS_V1"];
+      keys.forEach(k => {
+        if (caches.indexOf(k) >= 0 || isBackupKey(k)) {
+          try { localStorage.removeItem(k); freed = true; } catch (e) {}
+        }
+      });
+      return freed;
+    }
+    // 開機時（雲端同步之前）：搬家＋讀出同步基準＋寫這次的自動備份
+    async function initLocalKv() {
+      try {
+        await openKvDb();
+        const inDb = await kvGetPrefix(SYNC_BASE_PREFIX);
+        inDb.forEach((v, k) => syncBaseMem.set(k.slice(SYNC_BASE_PREFIX.length), v));
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+        for (const k of keys) {
+          if (!k) continue;
+          const isBase = k.indexOf(SYNC_BASE_PREFIX) === 0;
+          if (!isBase && !isBackupKey(k)) continue;
+          const v = localStorage.getItem(k);
+          if (v == null) continue;
+          // 留在 localStorage 的同步基準是最新的（只有寫 IndexedDB 失敗時才會留在這裡）
+          if (await kvSet(k, v)) {
+            if (isBase) syncBaseMem.set(k.slice(SYNC_BASE_PREFIX.length), v);
+            localStorage.removeItem(k);
+          }
+        }
+        kvReady = true;
+      } catch (e) { kvReady = false; }
+      if (pendingAutoBackup) {
+        const raw = pendingAutoBackup;
+        pendingAutoBackup = null;
+        if (!(kvReady && await kvSet(AUTO_BACKUP_KEY, raw))) { try { localStorage.setItem(AUTO_BACKUP_KEY, raw); } catch (e) {} }
+      }
+      // 搬完騰出空間：把這次開啟時沒存進去的主資料補存一次
+      if (kvReady && appStateLoaded) writeStateToLocalStorage(true);
+    }
 
     let appState = {
       activeTripId: "trip_1",
@@ -7560,9 +7699,8 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
             appState = Object.assign(appState, parsed);
-            if (tripsHaveContent(parsed.trips)) {
-              try { localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify({ at: Date.now(), raw })); } catch (e) {}
-            }
+            // 自動備份改在 initLocalKv() 寫進 IndexedDB（搬完舊資料之後才寫，才不會被舊備份蓋掉）
+            if (tripsHaveContent(parsed.trips)) pendingAutoBackup = JSON.stringify({ at: Date.now(), raw });
           }
         }
       } catch (e) {}
@@ -7603,15 +7741,19 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       saveAppState();
     }
     async function restoreAutoBackup() {
-      let b = null;
-      try { b = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null"); } catch (e) {}
+      const b = await readLocalBackup("");
       if (!b || !b.raw) return u26Toast("這台裝置上還沒有自動備份。");
       let trips = [];
       try { trips = (JSON.parse(b.raw).trips || []).filter(t => tripsHaveContent([t])); } catch (e) {}
       const when = new Date(b.at).toLocaleString();
       if (!(await u26Confirm({ title: `要還原 ${when} 的自動備份嗎？`, body: `裡面有 ${trips.length} 趟有行程的旅行：\n${trips.slice(0, 5).map(t => "・" + (t.title || "未命名旅行")).join("\n")}\n\n目前手機上的資料會先另外備份一份，再換成這份。`, okText: "還原這份備份" }))) return;
-      try { localStorage.setItem(AUTO_BACKUP_KEY + "_BEFORE_RESTORE", JSON.stringify({ at: Date.now(), raw: localStorage.getItem(STORAGE_KEY) || "" })); } catch (e) {}
-      localStorage.setItem(STORAGE_KEY, b.raw);
+      await saveLocalBackup("BEFORE_RESTORE");
+      try { localStorage.setItem(STORAGE_KEY, b.raw); }
+      catch (e) {
+        freeLocalStorageSpace();
+        try { localStorage.setItem(STORAGE_KEY, b.raw); }
+        catch (e2) { return void u26Alert(window.TG_LANG === "en" ? "This device's browser storage is full, so the backup couldn't be restored. Nothing was changed." : "這台裝置的瀏覽器儲存區滿了，備份沒辦法還原，目前的資料沒有變動。"); }
+      }
       location.reload();
     }
 
@@ -7733,11 +7875,16 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
 
     function writeStateToLocalStorage(quiet) {
       if (!appStateLoaded) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, serializeStateForLocal());
-      } catch (e) {
-        if (!quiet) u26Toast("本機儲存空間接近上限，建議減少單筆高解析度照片數量。", { ms: 6000 });
-      }
+      let str;
+      try { str = serializeStateForLocal(); } catch (e) { return; }
+      try { localStorage.setItem(STORAGE_KEY, str); flushSyncBases(); return; } catch (e) {}
+      // 塞不下：先清掉可以重建的東西再試一次
+      if (freeLocalStorageSpace()) { try { localStorage.setItem(STORAGE_KEY, str); flushSyncBases(); return; } catch (e) {} }
+      if (quiet || storageFullWarned) return;
+      storageFullWarned = true;
+      u26Toast(window.TG_LANG === "en"
+        ? "This device's browser storage is full, so recent changes may not be saved on this device. Stay signed in so they sync to the cloud, and try using fewer high-resolution photos per plan."
+        : "這台裝置的瀏覽器儲存區滿了（和手機容量無關），最近的修改可能沒存進這台裝置。請保持登入讓它同步到雲端，也可以減少單筆的高解析度照片。", { ms: 8000 });
     }
 
     function saveAppState() {
@@ -9371,7 +9518,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           return void u26Alert(en ? "This shared section changed while you were deciding. Nothing was changed. Please try again." : "這段共享剛剛有變動，什麼都沒有改，請再試一次。");
         host = again.host; lt = again.lt;
       }
-      try { localStorage.setItem(AUTO_BACKUP_KEY + "_BEFORE_STOP_SHARING", JSON.stringify({ at: Date.now(), raw: localStorage.getItem(STORAGE_KEY) || "" })); } catch (e) {}
+      saveLocalBackup("BEFORE_STOP_SHARING");   // 不等它寫完：快照是當下同步取的；這裡多等一下，雲端可能剛好把旅程物件換新
       if (lt.shareCode && !lt.cloudStatus) {
         if (!sbClient) return void u26Toast(en ? "Cloud isn't ready yet. Try again in a moment." : "雲端服務還沒載入完成，請稍候再試一次。");
         const { error } = await sbClient.rpc("delete_trip", { p_trip_id: lt.id });
@@ -10482,7 +10629,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       if (!trip || !canShareSection(trip) || b >= trip.days.length) return void u26Alert(window.TG_LANG === "en" ? "Your trip changed while you were deciding. Nothing was shared. Please try again." : "旅程剛剛有變動，沒有分享出去，請再試一次。");
       d.busy = true;
       // 搬動前先存一份本機備份
-      try { localStorage.setItem(AUTO_BACKUP_KEY + "_BEFORE_SHARE_SECTION", JSON.stringify({ at: Date.now(), raw: localStorage.getItem(STORAGE_KEY) || "" })); } catch (e) {}
+      saveLocalBackup("BEFORE_SHARE_SECTION");   // 不等它寫完：快照是當下同步取的；這裡多等一下，雲端可能剛好把旅程物件換新
       const moved = [];   // [{ i, items }] 失敗時搬回來
       const newDays = [];
       for (let i = a; i <= b; i++) {
@@ -17593,16 +17740,47 @@ function initSupabaseClient() {
     // - 資料庫還沒執行 SUPABASE_TRIP_VERSION.sql 時（沒有 rev 欄位）：照樣先合併再上傳，只是少了版本號把關
     // =====================================================================
     const SYNC_BASE_PREFIX = "TABIGRAM_SYNCBASE_";
+    // 2026-12-18：同步基準放 IndexedDB，另在記憶體留一份（字串，null＝已刪除）。
+    // 記憶體這份一定是最新的，就算這次寫不進任何倉庫，同一次開啟期間也不會拿舊版本號去比，不會再「跟自己衝突」。
+    const syncBaseMem = new Map();
     function loadSyncBase(tripId) {
       try {
-        const v = JSON.parse(localStorage.getItem(SYNC_BASE_PREFIX + tripId) || "null");
+        let s;
+        if (syncBaseMem.has(tripId)) s = syncBaseMem.get(tripId);
+        else s = localStorage.getItem(SYNC_BASE_PREFIX + tripId);
+        const v = JSON.parse(s || "null");
         return v && v.payload && typeof v.payload === "object" ? v : null;
       } catch (e) { return null; }
     }
+    // 存進倉庫的同步基準不可以比存進倉庫的主資料新：
+    // 否則塞滿時（主資料存不進去）重開，舊的本機內容會被當成「還沒上傳的修改」，把雲端蓋回舊版。
+    // 所以只先記在記憶體，等主資料成功存檔（writeStateToLocalStorage 成功）才一起寫進倉庫。
+    const syncBaseDirty = new Set();
     function saveSyncBase(tripId, rev, payload) {
-      try { localStorage.setItem(SYNC_BASE_PREFIX + tripId, JSON.stringify({ rev: rev == null ? null : Number(rev), payload })); } catch (e) {}
+      syncBaseMem.set(tripId, JSON.stringify({ rev: rev == null ? null : Number(rev), payload }));
+      syncBaseDirty.add(tripId);
     }
-    function dropSyncBase(tripId) { try { localStorage.removeItem(SYNC_BASE_PREFIX + tripId); } catch (e) {} }
+    function persistSyncBase(tripId, str) {
+      const key = SYNC_BASE_PREFIX + tripId;
+      const toLocal = () => { try { localStorage.setItem(key, str); } catch (e) {} };
+      if (!kvReady) return toLocal();
+      kvSet(key, str).then(ok => {
+        if (syncBaseMem.get(tripId) !== str) return;   // 之後又存了新的，交給新的那次處理
+        if (ok) { try { localStorage.removeItem(key); } catch (e) {} } else toLocal();
+      });
+    }
+    function flushSyncBases() {
+      if (!syncBaseDirty.size) return;
+      const ids = [...syncBaseDirty];
+      syncBaseDirty.clear();
+      ids.forEach(id => { const str = syncBaseMem.get(id); if (typeof str === "string") persistSyncBase(id, str); });
+    }
+    function dropSyncBase(tripId) {
+      syncBaseMem.set(tripId, null);
+      syncBaseDirty.delete(tripId);
+      try { localStorage.removeItem(SYNC_BASE_PREFIX + tripId); } catch (e) {}
+      if (kvReady) kvDel(SYNC_BASE_PREFIX + tripId);
+    }
     // 雲端內容換算成「這台裝置看到的主行程」：和本機用同一套整理規則，比對時才不會把格式差異當成修改
     function cloudPayloadAsBase(payload) {
       const t = sanitizeTripData(normalizeTrip(JSON.parse(JSON.stringify(payload || {}))));
@@ -18922,6 +19100,8 @@ function initSupabaseClient() {
     // Boot
     window.addEventListener("DOMContentLoaded", async () => {
       loadAppState();
+      // 必須在雲端同步之前：把整包備份、同步基準搬進 IndexedDB，騰出 localStorage（登入狀態也放在那裡）
+      await initLocalKv();
       // 必須在雲端同步之前把照片補回，否則同步時會上傳沒有圖片的照片
       await hydratePhotosFromIDB();
       initSupabaseClient();
@@ -25479,7 +25659,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v144";
+    const APP_VERSION = "v145";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

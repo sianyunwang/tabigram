@@ -17237,6 +17237,235 @@ function initSupabaseClient() {
       return { data: [], error: rpc.error || { message: "無法讀取成員清單" } };
     }
 
+    // ===== 2026-12-19 第二批：個人資料存到雲端（表 user_profiles、空間 avatars；SQL V20） =====
+    // 名字、大頭照、家鄉時區（含是否顯示家鄉時間）跟著帳號走，網站與 App 共用；外觀不跟。
+    // 三組各自「最後改的為準」：比修改時間，資料庫也會擋掉比較舊的時間。
+    // 本機記錄：appState.profileTimes = { name, avatar, tz }（這台裝置最後一次修改或套用雲端的時間）；
+    //   appState.profileSyncUid：本機這份個人資料屬於哪個帳號（換帳號登入時不會把上一個人的名字帶過去）；
+    //   appState.userAvatarPath：本機大頭照對應的雲端檔案。
+    const AVATAR_BUCKET = "avatars";
+    const PROFILE_COLS = "display_name, display_name_at, avatar_path, avatar_at, home_tz, show_home_tz, home_tz_at";
+    let profileSyncRun = null, profileSyncAgain = false, profilePushTimer = 0, profileCloudMissing = false;
+    function profileTimeMs(s) { const t = Date.parse(s || ""); return isFinite(t) ? t : 0; }
+    function profileTimesObj() {
+      if (!appState.profileTimes || typeof appState.profileTimes !== "object") appState.profileTimes = {};
+      return appState.profileTimes;
+    }
+    // 使用者在這台裝置改了某一組（name／avatar／tz）
+    function noteProfileChange(group) {
+      profileTimesObj()[group] = new Date().toISOString();
+      if (currentCloudUser) scheduleProfilePush();
+    }
+    function scheduleProfilePush() {
+      clearTimeout(profilePushTimer);
+      profilePushTimer = setTimeout(() => { profilePushTimer = 0; syncProfileWithCloud(); }, 1500);
+    }
+    // 大頭照：置中裁成 256×256 的 JPEG
+    function avatarSquareFromDataUrl(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const s = Math.min(img.width, img.height), size = 256;
+          const c = document.createElement("canvas");
+          c.width = size; c.height = size;
+          c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+          const out = c.toDataURL("image/jpeg", 0.85);
+          c.toBlob(blob => blob ? resolve({ dataUrl: out, blob }) : reject(new Error("avatar_blob")), "image/jpeg", 0.85);
+        };
+        img.onerror = () => reject(new Error("avatar_image"));
+        img.src = dataUrl;
+      });
+    }
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ""));
+        fr.onerror = () => reject(fr.error);
+        fr.readAsDataURL(blob);
+      });
+    }
+    function newAvatarPath(uid) {
+      const b = new Uint8Array(9); crypto.getRandomValues(b);
+      return `${uid}/avatar-${Array.from(b, x => (x % 36).toString(36)).join("")}.jpg`;
+    }
+    // 同一時間只跑一次；跑的時候又有修改，結束後再跑一次
+    function syncProfileWithCloud() {
+      if (profileSyncRun) { profileSyncAgain = true; return profileSyncRun; }
+      profileSyncRun = (async () => {
+        try {
+          do { profileSyncAgain = false; await doSyncProfile(); } while (profileSyncAgain && currentCloudUser);
+        } catch (e) { console.warn("[Tabigram] 個人資料同步失敗", e); }
+        finally { profileSyncRun = null; }
+      })();
+      return profileSyncRun;
+    }
+    async function doSyncProfile() {
+      if (!sbClient || !currentCloudUser || profileCloudMissing) return;
+      const uid = currentCloudUser.id;
+      const { data: row, error } = await sbClient.from("user_profiles").select(PROFILE_COLS).eq("user_id", uid).maybeSingle();
+      if (error) {
+        // 正式環境還沒建表：安靜略過，名字照舊存在這台裝置
+        if (/user_profiles|PGRST205|42P01|schema cache/i.test(`${error.code || ""} ${error.message || ""}`)) profileCloudMissing = true;
+        else console.warn("[Tabigram] 讀取個人資料失敗", error.message);
+        return;
+      }
+      if (!currentCloudUser || currentCloudUser.id !== uid) return;
+      const times = profileTimesObj();
+      // 本機的個人資料是不是這個帳號的：同步過就看同步的帳號；沒同步過（舊版）就看上一次登入的帳號
+      const ownerOk = appState.profileSyncUid ? appState.profileSyncUid === uid : (!appState.profileOwnerHint || appState.profileOwnerHint === uid);
+      const r = row || {};
+      const nowIso = new Date().toISOString();
+      const push = {};
+      let changed = false, tzChanged = false, newAvatar = null;
+      const oldCloudAvatar = r.avatar_path || "";
+
+      // 名字
+      const cN = profileTimeMs(r.display_name_at), lN = ownerOk ? profileTimeMs(times.name) : 0;
+      if (cN && cN >= lN) {
+        const v = String(r.display_name || "");
+        if ((appState.userDisplayName || "") !== v) { appState.userDisplayName = v; changed = true; }
+        times.name = r.display_name_at;
+      } else if (ownerOk && (lN || appState.userDisplayName)) {
+        push.display_name = String(appState.userDisplayName || "").trim().slice(0, 40);
+        push.display_name_at = times.name = times.name || nowIso;
+      } else if (!ownerOk) {
+        if (appState.userDisplayName) { appState.userDisplayName = ""; changed = true; }
+        delete times.name;
+      }
+
+      // 大頭照
+      const cA = profileTimeMs(r.avatar_at), lA = ownerOk ? profileTimeMs(times.avatar) : 0;
+      if (cA && cA >= lA) {
+        const p = String(r.avatar_path || "");
+        if (!p) {
+          if (appState.userAvatarDataUrl || appState.userAvatarPath) { appState.userAvatarDataUrl = ""; appState.userAvatarPath = ""; changed = true; }
+          times.avatar = r.avatar_at;
+        } else if (p !== appState.userAvatarPath || !appState.userAvatarDataUrl) {
+          const dl = await sbClient.storage.from(AVATAR_BUCKET).download(p);
+          const url = !dl.error && dl.data ? await blobToDataUrl(dl.data) : "";
+          if (isSafeImageDataUrl(url)) {
+            appState.userAvatarDataUrl = url; appState.userAvatarPath = p; changed = true;
+            times.avatar = r.avatar_at;
+          }   // 下載失敗：時間不更新，下次再試
+        } else times.avatar = r.avatar_at;
+      } else if (ownerOk && (lA || appState.userAvatarDataUrl)) {
+        if (appState.userAvatarDataUrl) {
+          try {
+            const sq = await avatarSquareFromDataUrl(appState.userAvatarDataUrl);
+            const path = newAvatarPath(uid);
+            const up = await sbClient.storage.from(AVATAR_BUCKET).upload(path, sq.blob, { contentType: "image/jpeg", upsert: false });
+            if (!up.error) {
+              newAvatar = { path, dataUrl: sq.dataUrl };
+              push.avatar_path = path;
+              push.avatar_at = times.avatar = times.avatar || nowIso;
+            } else console.warn("[Tabigram] 大頭照上傳失敗", up.error.message);
+          } catch (e) { console.warn("[Tabigram] 大頭照處理失敗", e); }
+        } else {
+          push.avatar_path = null;
+          push.avatar_at = times.avatar = times.avatar || nowIso;
+        }
+      } else if (!ownerOk) {
+        if (appState.userAvatarDataUrl || appState.userAvatarPath) { appState.userAvatarDataUrl = ""; appState.userAvatarPath = ""; changed = true; }
+        delete times.avatar;
+      }
+
+      // 家鄉時區與「顯示家鄉時間」
+      const cT = profileTimeMs(r.home_tz_at), lT = ownerOk ? profileTimeMs(times.tz) : 0;
+      if (!ownerOk) {
+        // 換了帳號：上一個人的家鄉時區不留，先改回預設（中文版台北；英文版用手機的時區），雲端有設定再套用
+        delete times.tz;
+        let defTz = "";
+        if (window.TG_LANG === "en") { try { defTz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {} }
+        if ((appState.defaultHomeTz || "") !== defTz) { appState.defaultHomeTz = defTz; changed = tzChanged = true; }
+        if (appState.showHomeTz !== true) { appState.showHomeTz = true; changed = tzChanged = true; }
+      }
+      if (cT && cT >= lT) {
+        if (r.home_tz && appState.defaultHomeTz !== r.home_tz) { appState.defaultHomeTz = r.home_tz; changed = tzChanged = true; }
+        if (typeof r.show_home_tz === "boolean" && !!appState.showHomeTz !== r.show_home_tz) { appState.showHomeTz = r.show_home_tz; changed = tzChanged = true; }
+        times.tz = r.home_tz_at;
+      } else if (ownerOk && (lT || appState.defaultHomeTz)) {
+        const tz = String(appState.defaultHomeTz || "");
+        push.home_tz = /^[A-Za-z]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(tz) && tz.length <= 64 ? tz : null;
+        push.show_home_tz = !!appState.showHomeTz;
+        push.home_tz_at = times.tz = times.tz || nowIso;
+      }
+
+      if (Object.keys(push).length) {
+        const { data: saved, error: e2 } = await sbClient.from("user_profiles")
+          .upsert({ user_id: uid, ...push }, { onConflict: "user_id" }).select(PROFILE_COLS).single();
+        if (e2) {
+          console.warn("[Tabigram] 個人資料上傳失敗", e2.message);
+          if (newAvatar) sbClient.storage.from(AVATAR_BUCKET).remove([newAvatar.path]).catch(() => {});
+          newAvatar = null;
+        } else if (saved) {
+          if (newAvatar) {
+            if (saved.avatar_path === newAvatar.path) {
+              appState.userAvatarPath = newAvatar.path;
+              appState.userAvatarDataUrl = newAvatar.dataUrl;
+              changed = true;
+              if (oldCloudAvatar && oldCloudAvatar.startsWith(uid + "/")) sbClient.storage.from(AVATAR_BUCKET).remove([oldCloudAvatar]).catch(() => {});
+            } else sbClient.storage.from(AVATAR_BUCKET).remove([newAvatar.path]).catch(() => {});
+          } else if ("avatar_path" in push && push.avatar_path === null && !saved.avatar_path && oldCloudAvatar.startsWith(uid + "/")) {
+            sbClient.storage.from(AVATAR_BUCKET).remove([oldCloudAvatar]).catch(() => {});
+          }
+          // 別的裝置剛好在這之間改得更新：資料庫保留了它的，下一輪套用
+          if ((push.display_name_at && profileTimeMs(saved.display_name_at) !== profileTimeMs(push.display_name_at))
+            || (push.avatar_at && profileTimeMs(saved.avatar_at) !== profileTimeMs(push.avatar_at))
+            || (push.home_tz_at && profileTimeMs(saved.home_tz_at) !== profileTimeMs(push.home_tz_at))) profileSyncAgain = true;
+        }
+      }
+
+      appState.profileSyncUid = uid;
+      saveAppState();
+      if (changed) {
+        updateCloudButtonBadge();
+        u26RenderIdCard();
+        refreshOpenProfileFields();
+        if (tzChanged) renderAll();
+      }
+    }
+
+    // 帳號設定開著時收到雲端的新資料：更新沒在輸入的欄位，避免之後存檔時用舊畫面蓋回去
+    function refreshOpenProfileFields() {
+      const modal = document.getElementById("profileModal");
+      if (!modal || !modal.classList.contains("open")) return;
+      const active = document.activeElement;
+      const nameEl = document.getElementById("profileDisplayNameInput");
+      if (nameEl && nameEl !== active && !u26ProfileTimer) nameEl.value = appState.userDisplayName || "";
+      const sel = document.getElementById("profileDefaultHomeTzSelect");
+      if (sel && sel !== active && sel.innerHTML) setTzSelectValue(sel, appState.defaultHomeTz || getActiveTrip().homeTz || "Asia/Taipei");
+      const chk = document.getElementById("profileShowHomeTzCheck");
+      if (chk) chk.checked = !!appState.showHomeTz;
+      const box = document.getElementById("profileAvatarPreviewBox");
+      if (box) {
+        if (appState.userAvatarDataUrl) box.innerHTML = `<img src="${safeImgSrc(appState.userAvatarDataUrl)}" style="width:100%;height:100%;object-fit:cover;" />`;
+        else box.textContent = (appState.userDisplayName || "旅").slice(0, 1);
+      }
+    }
+
+    // 旅伴頁的成員大頭照：一次取多張短期連結（1 小時），沒有大頭照的維持首字
+    const memberAvatarUrls = new Map();
+    async function hydrateMemberAvatars(container, rows) {
+      if (!sbClient || profileCloudMissing) return;
+      const now = Date.now();
+      const need = [...new Set(rows.map(r => r.avatar_path).filter(p => typeof p === "string" && p
+        && !(memberAvatarUrls.has(p) && memberAvatarUrls.get(p).exp > now)))];
+      if (need.length) {
+        const { data, error } = await sbClient.storage.from(AVATAR_BUCKET).createSignedUrls(need, 3600);
+        if (!error && Array.isArray(data)) data.forEach(d => { if (d && d.signedUrl && d.path) memberAvatarUrls.set(d.path, { url: d.signedUrl, exp: now + 50 * 60 * 1000 }); });
+      }
+      container.querySelectorAll(".u26-mem-av[data-av]").forEach(el => {
+        const hit = memberAvatarUrls.get(el.getAttribute("data-av"));
+        if (!hit || !/^https:\/\//.test(hit.url)) return;
+        const img = document.createElement("img");
+        img.src = hit.url; img.alt = "";
+        img.style.cssText = "width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;";
+        img.onerror = () => img.remove();
+        el.textContent = "";
+        el.appendChild(img);
+      });
+    }
+
     // 用邀請碼找行程：優先用資料庫函式 get_trip_by_share_code（不需要開放「所有人可讀全部行程」）
     async function fetchTripByShareCode(code) {
       const messages = {
@@ -18311,6 +18540,9 @@ function initSupabaseClient() {
       if (!sbClient || !currentCloudUser) return;
       await switchLocalProfile("u_" + currentCloudUser.id);
       if (!currentCloudUser) return;
+      // 個人資料（名字、大頭照、家鄉時區）先帶回來；最多等 4 秒，不擋行程同步
+      await Promise.race([syncProfileWithCloud(), new Promise(r => setTimeout(r, 4000))]);
+      if (!currentCloudUser) return;
       pullReflections();   // 即時心得（另一張表，失敗不影響行程同步）
       try {
         const { data: myJournals } = await sbClient
@@ -18525,6 +18757,8 @@ function initSupabaseClient() {
     // 動態更新下拉選單的登入/帳號狀態、個人設定與頭像
     function updateCloudButtonBadge() {
       if (currentCloudUser && appState.lastCloudUserId !== currentCloudUser.id) {
+        // 個人資料上雲之前（舊版）本機的名字屬於上一次登入的帳號：先記下來，換帳號時不帶過去
+        if (!appState.profileSyncUid && appState.profileOwnerHint === undefined) appState.profileOwnerHint = appState.lastCloudUserId || "";
         appState.lastCloudUserId = currentCloudUser.id;
         saveAppState();
       }
@@ -18928,7 +19162,12 @@ function initSupabaseClient() {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const compressed = await compressImageFile(file);
-      appState.userAvatarDataUrl = compressed.dataUrl;
+      // 2026-12-19：大頭照裁成 256×256 存（跟著帳號存到雲端，旅伴也看得到）
+      let url = compressed.dataUrl;
+      try { url = (await avatarSquareFromDataUrl(url)).dataUrl; } catch (err) {}
+      appState.userAvatarDataUrl = url;
+      appState.userAvatarPath = "";
+      noteProfileChange("avatar");
       saveAppState();
       openProfileModal();
       updateCloudButtonBadge();
@@ -18936,13 +19175,17 @@ function initSupabaseClient() {
 
     function toggleHomeTzCompareFromProfile(checked) {
       appState.showHomeTz = checked;
+      noteProfileChange("tz");
       saveAppState();
       renderAll();
     }
 
     function saveUserProfileSettings() {
+      const prevName = appState.userDisplayName || "", prevTz = appState.defaultHomeTz || "";
       appState.userDisplayName = document.getElementById("profileDisplayNameInput").value.trim();
       appState.defaultHomeTz = document.getElementById("profileDefaultHomeTzSelect").value;
+      if (appState.userDisplayName !== prevName) noteProfileChange("name");
+      if ((appState.defaultHomeTz || "") !== prevTz) noteProfileChange("tz");
       const trip = getActiveTrip();
       if (trip) trip.homeTz = appState.defaultHomeTz;
       saveAppState();
@@ -19023,12 +19266,13 @@ function initSupabaseClient() {
             <button type="button" class="u26-mem-act u26-mem-del" style="border:0; background:none; padding:4px 0; font:inherit; font-size:12px; font-weight:700; color:var(--u26-mem-del,#B3261E); cursor:pointer;" onclick="removeTripMember('${safeUid}')">移除</button>
           </div>` : "";
         return `<div class="u26-mem-row${row.journal_data && row.journal_data.userDisplayName ? "" : " u26-noname"}" style="display:flex; align-items:center; gap:8px; padding:8px 0; font-size:13px; --u26-avc:${U26_AV_COLORS[i % U26_AV_COLORS.length]};">
-          <span class="u26-mem-av" aria-hidden="true" style="width:30px; height:30px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; background:var(--u26-mem-av-bg,var(--border)); color:var(--sub);">${initial}</span>
+          <span class="u26-mem-av" aria-hidden="true"${row.avatar_path ? ` data-av="${escapeHtml(String(row.avatar_path))}"` : ""} style="width:30px; height:30px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; background:var(--u26-mem-av-bg,var(--border)); color:var(--sub);">${initial}</span>
           <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;${isOwner ? " font-weight:800;" : ""}" data-notr>${emailText}</span>
           ${badge}
           ${actions}
         </div>`;
       }).join("");
+      hydrateMemberAvatars(container, list).catch(() => {});
     }
 
     async function toggleCoAdminRole(targetUserId) {
@@ -25630,6 +25874,13 @@ function initSupabaseClient() {
           const tp = (tf || []).map(x => `${uid}/${x.name}`);
           if (tp.length) await tb.remove(tp);
         } catch (e) {}
+        // 1.6 大頭照（路徑：使用者ID/avatar-亂數.jpg）
+        try {
+          const ab = sbClient.storage.from(AVATAR_BUCKET);
+          const { data: af } = await ab.list(uid, { limit: 100 });
+          const ap = (af || []).map(x => `${uid}/${x.name}`);
+          if (ap.length) await ab.remove(ap);
+        } catch (e) {}
         // 2. 再刪資料表與登入帳號
         const { error } = await sbClient.rpc("delete_my_account");
         if (error) throw error;
@@ -25659,7 +25910,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v145";
+    const APP_VERSION = "v146";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

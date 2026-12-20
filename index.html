@@ -3642,6 +3642,11 @@
     body.ui26 .u26-dtc .form-label { margin: 0 0 2px; font-size: 11.5px; color: var(--ui-sub, #5B564F); }
     body.ui26 .u26-dtc input[type="date"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; z-index: 2; cursor: pointer; font-size: 16px; }
     body.ui26 .u26-dtc:focus-within { background: var(--ui-line, #ECE9E3); border-radius: 6px; }
+    /* 電腦版（有滑鼠）：點了直接開日曆（u26InstallTicketHooks）；聚焦時原本的日期欄現身，看得到年／月／日、可以用鍵盤打（2026-12-19 創辦人回報電腦版選不了日期）。手機不受影響 */
+    @media (hover: hover) and (pointer: fine) {
+      body.ui26 .u26-dtc input[type="date"]:focus { opacity: 1; background: transparent !important; border: 0; box-shadow: none; outline: none; padding: 18px 4px 0; font-size: 17px; font-weight: 700; color: var(--ui-ink, #2A2724); font-variant-numeric: tabular-nums; }
+      body.ui26 .u26-dtc:focus-within .u26-dtv { visibility: hidden; }
+    }
     body.ui26 .u26-dtv[hidden] { display: block; }
     body.ui26 .u26-dtv { display: block; }
     body.ui26 .u26-dtv b { display: block; font-size: 22px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-ink, #2A2724); }
@@ -6899,7 +6904,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         <div class="u26-dt" style="display:flex; gap:8px;">
           <div class="u26-dtc" style="flex:1; min-width:0;">
             <label class="form-label" for="onboardTripDateInput">出發</label>
-            <input type="date" class="form-input" id="onboardTripDateInput" onchange="const e=document.getElementById('onboardTripEndInput'); e.min=this.value; if(!e.value||e.value<this.value) e.value=this.value; showPastTripNote('obPastNote', e.value);" />
+            <input type="date" class="form-input" id="onboardTripDateInput" onchange="const e=document.getElementById('onboardTripEndInput'); u26FollowStart(this.value, e); showPastTripNote('obPastNote', e.value);" />
             <span class="u26-dtv" data-for="onboardTripDateInput" hidden aria-hidden="true"></span>
           </div>
           <span class="u26-tarrow" hidden aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10.1h13.3l-5.6-5.6 2.7-2.7L22.6 12 12.4 22.2l-2.7-2.7 5.6-5.6H2z"/></svg></span>
@@ -12556,6 +12561,9 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     function u26TmAutoSave() {
       if (!document.body.classList.contains("ui26")) return;
       if (!document.getElementById("tripManagerModal")?.classList.contains("open")) return;
+      // 電腦版用鍵盤打日期時，每打一個數字都會觸發 change（例如「0002 年」、空白），離開日期欄才存（u26TmDateCommit）
+      // 用自己記的焦點：Chrome 打完年份跳到月份的那一刻，document.activeElement 會短暫變成 body
+      if (u26FinePointer() && u26TmDateFocused) { u26TmDatePending = true; return; }
       const run = () => saveCurrentTripMeta({ keepOpen: true });
       u26TmSaving = (u26TmSaving || Promise.resolve()).then(run, run).finally(() => {});
     }
@@ -12575,7 +12583,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     function tmSyncEndMin() {
       const s0 = document.getElementById("tmStartDateInput").value;
       const e = document.getElementById("tmEndDateInput");
-      if (e) e.min = s0 || "";
+      u26SetMin(e, s0);
       u26TmSummary();
     }
 
@@ -12593,6 +12601,37 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
 
     // ---------- 2026-12 介面改版（第 4 批）：日期車票、六格邀請碼 ----------
     // 日期車票：原本的日期欄位疊在大字上面（看不見但點得到），所以選日期、存檔都照舊
+    // 電腦版日期鍵盤輸入（2026-12-19）：有滑鼠的裝置才算；手機照原本的行為
+    function u26FinePointer() { return !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches); }
+    // 值一樣就不要重設 min：Chrome 重設 min 會清掉正在打的日期
+    function u26SetMin(el, v) { v = v || ""; if (el && el.min !== v) el.min = v; }
+    // 出發改了，回程早於出發就跟著改成出發日。電腦版另外：回程是上次自動帶的（使用者沒改過）就繼續跟著，
+    // 打字途中的半成品日期（例如先打完年份時的 2027-12-19）才不會把回程推到很後面
+    function u26FollowStart(st, enEl) {
+      if (!enEl) return;
+      u26SetMin(enEl, st);
+      if (!st) return;
+      const follow = u26FinePointer() && enEl.dataset.u26Auto && enEl.value === enEl.dataset.u26Auto;
+      if (!enEl.value || enEl.value < st || follow) { enEl.value = st; enEl.dataset.u26Auto = st; }
+    }
+    let u26TmDatePending = false, u26TmDateFocused = false;
+    function u26TmDateCommit() {
+      u26TmDateFocused = false;
+      if (!u26TmDatePending) return;
+      u26TmDatePending = false;
+      const ok = v => { const m = /^(\d{4})-\d{2}-\d{2}$/.exec(v || ""); return !!m && +m[1] >= 1900 && +m[1] <= 2199; };
+      const sEl = document.getElementById("tmStartDateInput"), eEl = document.getElementById("tmEndDateInput");
+      if (!sEl || !eEl) return;
+      if (!ok(sEl.value) || !ok(eEl.value)) {
+        // 沒打完就離開：放回原本存的日期，不存半成品
+        const trip = getActiveTrip();
+        sEl.value = trip.startDate || "";
+        eEl.value = trip.startDate ? shiftDateStr(trip.startDate, trip.days.length - 1) : "";
+        tmSyncEndMin();
+        return;
+      }
+      u26TmAutoSave();
+    }
     function u26DateTicket(input) {
       const out = input && document.querySelector(`.u26-dtv[data-for="${input.id}"]`);
       if (!out) return;
@@ -12617,6 +12656,18 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       ["ntStartInput", "ntEndInput", "onboardTripDateInput", "onboardTripEndInput", "tmStartDateInput", "tmEndDateInput"].forEach(id => {
         const el = document.getElementById(id);
         if (el) { u26HookValue(el, () => u26DateTicket(el)); u26DateTicket(el); }
+        // 電腦版點在字上只會選到「年」那一格、不會開日曆，所以點了就直接開（舊瀏覽器沒有 showPicker 就照舊）
+        if (el && !el.__u26pick) {
+          el.__u26pick = true;
+          // 年份限 4 位數：Chrome 打完年會自動跳到月（不設的話「20270105」會變成 202701 年）
+          if (!el.max) el.max = "9999-12-31";
+          if (/End/.test(id)) el.addEventListener("input", () => { delete el.dataset.u26Auto; });   // 使用者自己改回程：不再跟著出發
+          if (/^tm/.test(id)) { el.addEventListener("focus", () => { u26TmDateFocused = true; }); el.addEventListener("blur", u26TmDateCommit); }
+          el.addEventListener("click", () => {
+            if (!el.showPicker || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+            try { el.showPicker(); } catch (e) {}
+          });
+        }
       });
       const code = document.getElementById("onboardInviteCodeInput");
       if (code && !code.__u26code) {
@@ -12640,8 +12691,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     function ntUpdateSummary(startChanged) {
       const st = document.getElementById("ntStartInput").value;
       const enEl = document.getElementById("ntEndInput");
-      enEl.min = st || "";
-      if (startChanged && st && (!enEl.value || enEl.value < st)) enEl.value = st;
+      if (startChanged) u26FollowStart(st, enEl); else u26SetMin(enEl, st);
       const out = document.getElementById("ntSummary");
       if (!st || !enEl.value) { out.textContent = ""; return; }
       const n = cdCalendarDaysBetween(st, enEl.value) + 1;
@@ -25910,7 +25960,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v146";
+    const APP_VERSION = "v147";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

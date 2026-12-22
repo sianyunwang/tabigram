@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=3fe125de"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=5d9e38df"><\/script>');
     })();
   </script>
   <script>
@@ -1567,6 +1567,9 @@
     .csv-prev-item .csv-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font: 700 11px var(--sans); vertical-align: 1px; background: #FFE2CF; color: #A33300; }
     .csv-prev-item .csv-tag.del { background: #F6D5D0; color: #9A1F12; }
     .csv-prev-item.del:not(.off) .csv-prev-title { text-decoration: line-through; text-decoration-color: #C0392B; }
+    .csv-prev-item.pick.wl-row { grid-template-columns: 22px 1fr; align-items: center; min-height: 40px; }
+    #wishLinesModal .csv-prev-list { max-height: 50vh; }
+    .csv-prev-item.pick input.wl-name { display: block; width: 100%; height: 40px; margin: 6px 0 4px; padding: 0 10px; font-size: 16px; box-sizing: border-box; }
     .csv-wish-row { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 2px; font-size: 13px; cursor: pointer; }
     .csv-wish-row input { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
     .csv-pick-all { border: 0; background: none; padding: 0; font: 700 12px var(--sans); color: var(--ui-sub, var(--sub)); text-decoration: underline; cursor: pointer; }
@@ -6472,6 +6475,17 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
   </div>
 
   <!-- 加一天 -->
+  <!-- 想去：一次貼多行，確認要加哪些（2026-12-21，W-2） -->
+  <div class="modal-backdrop" id="wishLinesModal">
+    <div class="modal-sheet" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title" id="wishLinesTitle"></div>
+        <button class="pill-btn" onclick="closeWishLines()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="wishLinesBody"></div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="addDayModal">
     <div class="modal-sheet" style="max-width: 400px;">
       <div class="modal-header">
@@ -7894,6 +7908,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
 
     function saveAppState() {
       if (!appStateLoaded) { console.warn("[Tabigram] 資料還沒讀完，略過這次存檔"); return; }
+      openTodayNoteSave();
       let needsFlush = false;
       if (photoDbReady) {
         const referenced = new Set();
@@ -8802,7 +8817,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
      * 6. UI RENDERING
      *************************************************************************/
     function renderAll() {
-      try { if (migrateViaStamps()) { saveAppState(); debouncedSyncToCloud(); } } catch (e) {}
+      try { if (migrateViaStamps()) { saveAppState(); debouncedSyncToCloud(false); } } catch (e) {}
       try { updateVaultBadge(); } catch (e) {}
       archiveFinishedTrips();
       syncBottomBarVisibility();
@@ -8859,7 +8874,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
             openTripManager();
           } else {
             appState.activeTripId = trip.id;
-            appState.activeDayIndex = 0;
+            appState.activeDayIndex = switchDayIndex(trip, cdLocalDateStr());   // 正在走的旅程停在今天
             saveAppState();
             renderAll();
             refreshRealtimeWeather(false);
@@ -9428,6 +9443,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     // 改了不是目前打開的旅程：直接把那趟同步上去
     function syncTripSoon(t) {
       if (!t) return;
+      openTodayTouched();
       if (t.id === appState.activeTripId) { debouncedSyncToCloud(); return; }
       syncLinkedTrip(t).catch(() => {});   // 管理員存整段；旅伴存自己的手札（W3）
     }
@@ -12493,7 +12509,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
 
     function switchActiveTripFromModal(tripId) {
       appState.activeTripId = tripId;
-      appState.activeDayIndex = 0;
+      appState.activeDayIndex = switchDayIndex(findTripById(tripId), cdLocalDateStr());
       saveAppState();
       openTripManager();
       renderAll();
@@ -16273,6 +16289,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       if (view === "wish") renderWishlist();
       if (window.matchMedia("(min-width: 1024px)").matches) scrollDeskToView(view);
       fitDockTabs();
+      if (view === "timeline") openTodayBackToTimeline();
     }
 
     // 電腦版三個區塊同時看得到：點分頁＝捲到那一區（2026-12-13 創辦人決定）
@@ -17137,8 +17154,11 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       const run = pendingCloudSync;
       run();
     });
-    function debouncedSyncToCloud() {
+    // byUser：使用者改的（false＝連上網路、背景補資料）。改過行程就是正在用這一趟，拉完雲端後不再自動換走
+    function debouncedSyncToCloud(byUser = true) {
+      if (byUser) openTodayTouched();
       if (!currentCloudUser) return;
+      noteUnsentTrip(getActiveTrip().id, true);
       const badge = document.getElementById("cloudSyncStatusBadge");
       const text = document.getElementById("syncText");
       if (badge && text) {
@@ -17148,7 +17168,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       if (syncTimeout) clearTimeout(syncTimeout);
       syncTimeout = setTimeout(pendingCloudSync = async () => {
         pendingCloudSync = null;
-        const trip = getActiveTrip();
+        const trip = getActiveTrip(), startId = trip && trip.id;
         let ok = true;
         try {
           if (trip && trip.cloudStatus) {
@@ -17166,7 +17186,10 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
             if (lt && (!trip || lt.id !== trip.id) && (await syncLinkedTrip(lt)) === false) ok = false;
           }
         } catch (e) { ok = false; noteCloudSync(false, e && e.message); }
-        syncTimeout = null;
+        // 傳的時候又改了（pendingCloudSync 有值）：還不能算傳完
+        if (!pendingCloudSync) syncTimeout = null;
+        if (trip && trip.id !== startId) { noteUnsentTrip(startId, false); noteUnsentTrip(trip.id, true); }   // 第一次上傳會換編號
+        if (ok && !pendingCloudSync) noteUnsentTrip(trip && trip.id, false);
         showCloudSyncBadge(ok);
       }, 1500);
     }
@@ -18278,7 +18301,7 @@ function initSupabaseClient() {
         // 第一次發佈：預設旅程的 ID 是 trip_1，每個人都一樣，會撞到別人的行程，所以換成唯一 ID
         if (!/^trip_[a-z0-9]{8,}/i.test(trip.id) || /^trip_\d{1,4}$/.test(trip.id)) {
           const newTripId = "trip_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-          if (appState.activeTripId === trip.id) appState.activeTripId = newTripId;
+          if (appState.activeTripId === trip.id) { appState.activeTripId = newTripId; openTodayAutoMoved(); }
           trip.id = newTripId;
         }
         trip.shareCode = generateSixCharShareCode();
@@ -18351,6 +18374,7 @@ function initSupabaseClient() {
     }
     async function joinByShareCode(code) {
       if (!currentCloudUser || !code) return;
+      openTodayTouched();   // 用邀請加入：停在加入的旅程，不再跳今天
 
       const { data: tripRow, error } = await fetchTripByShareCode(code);
 
@@ -18606,9 +18630,10 @@ function initSupabaseClient() {
           .eq("owner_id", currentCloudUser.id);
 
         const journalTripIds = (myJournals || []).map(j => j.trip_id);
-        let sharedTrips = [];
+        let sharedTrips = [], sharedOk = true;
         if (journalTripIds.length > 0) {
           const { data } = await sbClient.from("trips").select("*").in("id", journalTripIds);
+          sharedOk = !!data;
           sharedTrips = data || [];
         }
 
@@ -18670,7 +18695,7 @@ function initSupabaseClient() {
             if (appState.trips.some(t => t.id === j.trip_id)) {
               appState.trips.forEach(t => { if (t.id !== j.trip_id && tripLinks(t).some(l => l.tripId === j.trip_id)) setTripLinks(t, tripLinks(t).filter(l => l.tripId !== j.trip_id)); });
               appState.trips = appState.trips.filter(t => t.id !== j.trip_id);
-              if (appState.activeTripId === j.trip_id && appState.trips[0]) { appState.activeTripId = appState.trips[0].id; appState.activeDayIndex = 0; }
+              if (appState.activeTripId === j.trip_id && appState.trips[0]) { appState.activeTripId = appState.trips[0].id; appState.activeDayIndex = 0; openTodayAutoMoved(); }
             }
             return;
           }
@@ -18697,7 +18722,8 @@ function initSupabaseClient() {
         saveAppState();
         renderAll();
         resolveMissingCloudPhotos();
-        if (needResyncActiveTrip) debouncedSyncToCloud();
+        if (needResyncActiveTrip) debouncedSyncToCloud(false);
+        if (myJournals && ownedTrips && sharedOk) openTodayAfterPull();   // 有查詢失敗就不算，等下一次
         for (const t of tripsToPush) {
           try { await publishActiveTripToCloud(true, t); } catch (e) { console.warn(e); }
         }
@@ -19401,7 +19427,10 @@ function initSupabaseClient() {
       initSupabaseClient();
       initFormSelectors();
       bindStoryCanvasMultiTouch();
+      openTodayMove();   // 重新打開：正在走的旅程停在今天
       renderAll();
+      openTodayArm();
+      if (document.hidden) openTodayOnHide();
       refreshRealtimeWeather(false);
 
       // 自動刷新「現在進行中」卡片；使用者正在輸入或開著抽屜時跳過，避免輸入內容被清掉
@@ -22088,9 +22117,141 @@ function initSupabaseClient() {
       appState.activeDayIndex = carry.length ? 0 : (next ? next.activeDayIndex : 0);
       appState.profileId = nextKey;
       if (carry.length) moveReflectionsBetweenProfiles(cur, nextKey, [...carriedIds]);
+      if (nextKey === "guest") openTodayTouched(); else { openTodayLater = null; openTodayArm(); }   // 旅程換了一批：從現在的位置重新記
       saveAppState();
       renderAll();
     }
+
+    // =====================================================================
+    // 打開時跳到今天（2026-12-21，W-1）
+    // 下面三個函式是網站和 App 共用的規則原文，要和 tools/ios/crosscheck/open_today.js 一字不差（兩邊會逐字對照），不要在這裡單獨改，也不縮排
+    // =====================================================================
+// 今天是這趟旅程的第幾天（從 0 起算）；沒有日期、還沒出發、已經結束都是 -1
+function tripTodayIndex(trip, today) {
+  if (!trip || !/^\d{4}-\d{2}-\d{2}$/.test(trip.startDate || "")) return -1;
+  const i = cdCalendarDaysBetween(trip.startDate, today);
+  return i >= 0 && i < (trip.days || []).length ? i : -1;
+}
+// 切換到某趟旅程時停在哪一天：正在走就是今天，其他照舊是第 1 天
+function switchDayIndex(trip, today) {
+  return Math.max(0, tripTodayIndex(trip, today));
+}
+// 重新打開（或離開 30 分鐘以上、換日）時要看哪一趟的哪一天；null＝不動。
+// 正在看的那趟有今天、而且有行程，就留在那趟（新手機自動建的空白旅程不算）；不然換到今天正在走的那趟（有行程、不是掛進別趟的共享段落；好幾趟時選最晚出發的）
+function openDayTarget(today) {
+  const trips = appState.trips || [];
+  const active = trips.find(t => t.id === appState.activeTripId) || trips[0];
+  const here = tripTodayIndex(active, today);
+  if (here >= 0 && tripsHaveContent([active])) return { id: active.id, day: here };
+  let best = null, day = -1;
+  for (const t of trips) {
+    const i = tripTodayIndex(t, today);
+    if (i < 0 || isMountedSegment(t) || !tripsHaveContent([t])) continue;
+    if (!best || t.startDate > best.startDate) { best = t; day = i; }
+  }
+  if (best) return { id: best.id, day };
+  return here >= 0 ? { id: active.id, day: here } : null;
+}
+
+    // ---- 觸發時機（網站自己的部分）----
+    // 重新打開＝重新載入、離開畫面滿 30 分鐘再回來、離開期間換日。只改「現在看哪一趟、哪一天」，存在這台裝置，不觸發上傳。
+    const OPEN_TODAY_AWAY_MS = 30 * 60 * 1000;
+    var openTodayHiddenAt = 0, openTodayHiddenDate = "";
+    // 打開後等第一次雲端資料拉完，再判斷一次。這裡記住當時停在哪；使用者自己換過旅程或天（或用邀請加入旅程）就取消
+    var openTodayWait = null;
+    function openTodayArm() { openTodayWait = openTodayPlace(); }
+    // 重新打開時停在「想去」「清單/預算」：先不換（會把東西加進錯的那趟），回到時間軸、期間沒動過才跳
+    var openTodayLater = null;
+    function openTodayPlace() { return { trip: appState.activeTripId, day: appState.activeDayIndex }; }
+    function openTodayTouched() { openTodayWait = openTodayLater = null; }   // 使用者改了行程、用邀請加入旅程
+    function openTodayAutoMoved() {   // 程式自己換的（旅程收進回憶、第一次上傳換編號），不算使用者換的
+      if (openTodayWait) openTodayWait = openTodayPlace();
+      if (openTodayLater) openTodayLater = openTodayPlace();
+    }
+    function openTodayNoteSave() {
+      const moved = p => p && (p.trip !== appState.activeTripId || p.day !== appState.activeDayIndex);
+      if (moved(openTodayWait) || moved(openTodayLater)) openTodayTouched();
+    }
+    // 電腦版三個區塊同時看得到，不算離開時間軸
+    function openTodayOffTimeline() {
+      const v = document.body.dataset.view;
+      return !!v && v !== "timeline" && !window.matchMedia("(min-width: 1024px)").matches;
+    }
+    // 改過、還沒確定傳上雲端的旅程（重新載入也記得）。上傳的是「正在看的那一趟」，所以傳成功之前不自動換到別趟，才不會漏傳
+    const UNSENT_TRIPS_KEY = "TABIGRAM_UNSENT_TRIPS";
+    function unsentTrips() { try { const a = JSON.parse(localStorage.getItem(UNSENT_TRIPS_KEY) || "[]"); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } }
+    function noteUnsentTrip(id, unsent) {
+      const cur = unsentTrips(), has = cur.includes(String(id));
+      if (!id || has === unsent) return;
+      const next = unsent ? [...cur, String(id)].slice(-100) : cur.filter(x => x !== String(id));
+      try { localStorage.setItem(UNSENT_TRIPS_KEY, JSON.stringify(next)); } catch (e) {}
+    }
+    // 開著面板、選單、表單、對話框，正在打字，或正在拖曳：不跳，之後也不補跳
+    function openTodayBlocked() {
+      if (tlDrag || activeEmojiPopoverItemId || inviteFlowBusy || placeSegDraft || u26WishPending || u26DlgStack.length) return true;
+      if (document.documentElement.classList.contains("memories-open")) return true;
+      const menu = document.getElementById("headerDropdownMenu");
+      if (menu && menu.style.display === "block") return true;
+      const open = document.querySelectorAll(".modal-backdrop.open, .sheet-backdrop.open, .trip-stamp-overlay.show, .day-menu, .quick-expense-drawer.open, .u26-gc-pick:not([hidden]), [aria-modal='true']:not(.ts-card)");   // 完成章的卡片沒打開時也佔位置，看外層的 .show
+      if ([...open].some(el => el.getClientRects().length)) return true;
+      const a = document.activeElement;
+      if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
+      return [...document.querySelectorAll("#wishInput")].some(el => el.value.trim());   // 想去打到一半
+    }
+    // 照規則換到今天；有換才回傳 true（畫面由呼叫的地方重畫）
+    function openTodayMove() {
+      const t = openDayTarget(cdLocalDateStr());
+      if (!t || (t.id === appState.activeTripId && t.day === appState.activeDayIndex)) return false;
+      if (t.id !== appState.activeTripId && unsentTrips().includes(String(appState.activeTripId))) return false;
+      if (t.id !== appState.activeTripId) viewingMemoryTripId = "";
+      appState.activeTripId = t.id;
+      appState.activeDayIndex = t.day;
+      openTodayAutoMoved();
+      saveAppState();
+      return true;
+    }
+    function openTodayMoveAndRender() {
+      if (!openTodayMove()) return;
+      renderAll();   // 天數列會自己捲到選中的那天
+      window.scrollTo({ top: 0 });
+      refreshRealtimeWeather(false);
+    }
+    function openTodayBackToTimeline() {
+      if (!openTodayLater) return;
+      openTodayLater = null;
+      if (!openTodayBlocked()) openTodayMoveAndRender();
+    }
+    function openTodayOnHide() {
+      if (openTodayHiddenAt) return;
+      openTodayHiddenAt = Date.now(); openTodayHiddenDate = cdLocalDateStr();
+    }
+    function openTodayOnShow() {
+      if (!openTodayHiddenAt || !appStateLoaded) return;
+      const again = Date.now() - openTodayHiddenAt >= OPEN_TODAY_AWAY_MS || openTodayHiddenDate !== cdLocalDateStr();
+      openTodayHiddenAt = 0;
+      if (!again) return;
+      if (openTodayBlocked()) { openTodayTouched(); return; }
+      if (openTodayOffTimeline()) openTodayLater = openTodayPlace(); else openTodayMoveAndRender();
+      openTodayArm();
+    }
+    // 打開後第一次拉完雲端資料。要等兩件事（最多 2 分鐘，期間使用者動過就取消）：
+    // 登入用的帳號面板關掉（「不補跳」的唯一例外）、正在看的那趟傳完
+    let openTodayWaiting = false;
+    async function openTodayAfterPull() {
+      if (!openTodayWait || openTodayWaiting) return;
+      openTodayWaiting = true;
+      const unsent = () => unsentTrips().includes(String(appState.activeTripId));
+      if (unsent() && !syncTimeout) debouncedSyncToCloud(false);   // 上次沒傳成功的，合併完雲端後補傳
+      for (let i = 0; i < 240 && openTodayWait && (unsent() || document.querySelector("#profileModal.open")); i++) await new Promise(r => setTimeout(r, 500));
+      openTodayWaiting = false;
+      if (!openTodayWait) return;
+      openTodayWait = null;
+      if (document.querySelector("#profileModal.open") || openTodayBlocked()) return;
+      if (openTodayOffTimeline()) openTodayLater = openTodayPlace(); else openTodayMoveAndRender();
+    }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) openTodayOnHide(); else openTodayOnShow(); });
+    window.addEventListener("pagehide", openTodayOnHide);
+    window.addEventListener("pageshow", e => { if (e.persisted) openTodayOnShow(); });
 
     // =====================================================================
     // 旅程回憶（集章冊）
@@ -22134,6 +22295,7 @@ function initSupabaseClient() {
           appState.activeTripId = fresh.id;
         }
         appState.activeDayIndex = 0;
+        openTodayAutoMoved();
         saveAppState();
       }
       appState.stampedTripIds = Array.isArray(appState.stampedTripIds) ? appState.stampedTripIds : [];
@@ -24373,19 +24535,144 @@ function initSupabaseClient() {
         .replace(/[\s　]+/g, " ").replace(/^[\s\-–—|｜:：,，、·・。！？!?]+|[\s\-–—|｜:：,，、·・。！？!?]+$/g, "").trim();
       return { name: rest, url: extractMapUrl(link), link };
     }
+    // ---- 純規則（網站與 App 共用，App 照這裡寫）：清理地名、一個地方的資料、切行與合併、判斷重複 ----
+    const WISH_LINES_MAX = 100;
+    function wishCleanTitle(t) { return String(t || "").replace(/[<>"'`&\\]/g, "").trim().slice(0, 80); }
+    // { name, url, link } → { title, mapUrl?, lat?, lng? }；讀不到地名時 title 是空字串
+    function wishPlaceData(place) {
+      const o = { title: place.name };
+      if (place.link) {
+        const p = parseMapLink(place.link);
+        o.mapUrl = place.url;
+        o.title = place.name || p.title || "";
+        if (isFinite(p.lat) && isFinite(p.lng)) { o.lat = p.lat; o.lng = p.lng; }
+      }
+      o.title = wishCleanTitle(o.title);
+      return o;
+    }
+    // 貼上的文字 → 一個一個地方：照換行切開、去掉空行；只有地名的一行，下一行只有網址 → 合成同一個
+    function wishSplitLines(raw) {
+      const out = [];
+      String(raw || "").split(/\r\n|[\r\n\u2028\u2029]/).forEach(line => {
+        const p = u26SplitWishInput(line), prev = out[out.length - 1];
+        if (!p.link && !wishCleanTitle(p.name)) return;
+        if (p.link && !p.name && prev && !prev.link) { prev.url = p.url; prev.link = p.link; return; }
+        out.push(p);
+      });
+      return out;
+    }
+    // 每個地方是不是重複："list"＝清單裡已經有（同名或同連結）、"paste"＝這次貼的前面已經出現過、""＝沒有重複。讀不到地名的只比連結
+    function wishDupMarks(items, list) {
+      const nameKey = t => { const k = String(t || "").trim().toLowerCase(); return k === U26_WISH_NONAME ? "" : k; };
+      const names = new Set((list || []).map(w => nameKey(w.title))), urls = new Set((list || []).map(w => w.mapUrl || ""));
+      const seenN = new Set(), seenU = new Set();
+      return items.map(it => {
+        const n = nameKey(it.title), u = it.mapUrl || "";
+        const mark = (n && names.has(n)) || (u && urls.has(u)) ? "list" : (n && seenN.has(n)) || (u && seenU.has(u)) ? "paste" : "";
+        seenN.add(n); seenU.add(u);
+        return mark;
+      });
+    }
+    // ---- 一次貼多行的畫面 ----
+    // 單行輸入框會把換行去掉，所以在貼上的當下讀原文。只有一個地方：不攔，照原本的方式貼進輸入框
+    let wishLines = null;   // { tripId, rows: [{ title, mapUrl, lat, lng, dup, on, noName }] }
+    function wishPaste(e) {
+      const raw = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+      const places = wishSplitLines(raw);
+      if (places.length < 2) return;
+      e.preventDefault();
+      if (e.target && e.target.blur) e.target.blur();   // 手機：收起鍵盤，才看得到整個清單
+      openWishLines(places);
+    }
+    function openWishLines(places) {
+      const trip = getActiveTrip(), items = places.slice(0, WISH_LINES_MAX).map(wishPlaceData), dup = wishDupMarks(items, trip.wishlist);
+      wishLines = { tripId: trip.id, rows: items.map((it, i) => ({ ...it, dup: dup[i], on: !dup[i], noName: !it.title })) };
+      document.getElementById("wishLinesTitle").textContent = `找到 ${places.length} 個地方`;
+      document.getElementById("wishLinesBody").innerHTML = `
+        ${places.length > WISH_LINES_MAX ? `<p class="ss-hint">一次最多 ${WISH_LINES_MAX} 個，這裡先列出前 ${WISH_LINES_MAX} 個。</p>` : ""}
+        <div style="text-align:right;"><button type="button" class="csv-pick-all" id="wishLinesAll" onclick="wishLinesPickAll()"></button></div>
+        <div class="csv-prev-list">${wishLines.rows.map((r, i) => {
+          const tag = r.dup ? `<span class="csv-tag">${r.dup === "list" ? "已經有了" : "重複"}</span>` : "";
+          return `<div class="csv-prev-item pick wl-row" data-i="${i}">
+            <input type="checkbox" id="wl${i}" onchange="wishLinesPick(${i}, this.checked)"${r.noName ? ` aria-label="${U26_WISH_NONAME}"` : ""}>
+            ${r.noName ? `<div class="csv-prev-title"><label for="wl${i}"><small>這個連結讀不到地名，幫它取個名字${tag}</small></label><input type="text" class="form-input wl-name" maxlength="80" placeholder="${U26_WISH_NONAME}" aria-label="地名" oninput="wishLinesName(${i}, this.value)"></div>`
+              : `<label class="csv-prev-title" for="wl${i}"><span data-notr>${escapeHtml(r.title)}</span>${tag}</label>`}
+          </div>`;
+        }).join("")}</div>
+        <button type="button" class="pill-btn primary" id="wishLinesGo" style="width:100%; justify-content:center; padding:12px; margin-top:12px;" onclick="confirmWishLines()"></button>`;
+      wishLinesSync();
+      openModalBackdrop("wishLinesModal");
+      const sheet = document.querySelector("#wishLinesModal .modal-sheet"); if (sheet) sheet.scrollTop = 0;
+    }
+    function closeWishLines() { wishLines = null; closeModalBackdrop("wishLinesModal"); }
+    function wishLinesSync() {
+      const rows = wishLines.rows, n = rows.filter(r => r.on).length;
+      document.querySelectorAll("#wishLinesBody .wl-row").forEach((el, i) => { el.classList.toggle("off", !rows[i].on); el.querySelector("input[type=checkbox]").checked = rows[i].on; });
+      document.getElementById("wishLinesAll").textContent = n < rows.length ? "全部勾選" : "全部取消";
+      const go = document.getElementById("wishLinesGo");
+      go.textContent = n ? `丟進去 ${n} 個` : "先勾選要加的地方"; go.disabled = !n;
+    }
+    function wishLinesPick(i, on) { if (wishLines) { wishLines.rows[i].on = on; wishLinesSync(); } }
+    function wishLinesPickAll() { if (!wishLines) return; const on = wishLines.rows.some(r => !r.on); wishLines.rows.forEach(r => { r.on = on; }); wishLinesSync(); }
+    function wishLinesName(i, v) { if (wishLines) wishLines.rows[i].title = wishCleanTitle(v); }
+    function confirmWishLines() {
+      if (!wishLines) return;
+      const picks = wishLines.rows.filter(r => r.on), trip = findTripById(wishLines.tripId);
+      if (!picks.length) return;
+      if (!trip) return closeWishLines();
+      trip.wishlist = trip.wishlist || [];
+      // 清單存檔時最多留 300 個，超過的會不見，所以先擋下來
+      const room = 300 - trip.wishlist.length;
+      if (picks.length > room) return void showToast(room > 0 ? `想去清單最多 300 個，這次最多再加 ${room} 個` : "想去清單已經有 300 個，先移除一些再加");
+      const now = Date.now();
+      const added = picks.map(r => {
+        const w = { id: wishNewId(), title: r.title || U26_WISH_NONAME, addedAt: now };
+        if (r.mapUrl) w.mapUrl = r.mapUrl;
+        if (r.lat != null) { w.lat = r.lat; w.lng = r.lng; }
+        return w;
+      });
+      trip.wishlist = [...added, ...trip.wishlist];   // 照貼上的順序，放在最前面
+      closeWishLines();
+      saveAppState(); debouncedSyncToCloud(); renderWishlist();
+      track("wish_add", "lines");
+      const ask = added.filter(w => w.lat == null && w.title !== U26_WISH_NONAME);
+      showToast(ask.length ? `已加入 ${added.length} 個地方。位置會一個一個查，先別關掉 Tabigram` : `已加入 ${added.length} 個地方`, 5000);
+      ask.forEach(w => wishGeoQueue.push({ tripId: trip.id, id: w.id }));
+      runWishGeoQueue();
+    }
+    // 查座標：一個接一個，間隔至少 1 秒（OpenStreetMap 的使用規定）。
+    // 查的時候雲端可能換掉整趟旅程的資料，所以每次都用編號重新找；全部查完才重畫，不打斷正在滾的扭蛋或正在打的字
+    const wishGeoQueue = [];
+    let wishGeoBusy = false;
+    async function runWishGeoQueue() {
+      if (wishGeoBusy) return;
+      wishGeoBusy = true;
+      const found = new Set();
+      try {
+        while (wishGeoQueue.length) {
+          const q = wishGeoQueue.shift();
+          const find = () => { const t = findTripById(q.tripId); return { t, w: t && (t.wishlist || []).find(x => x.id === q.id) }; };
+          const a = find();
+          if (!a.w || a.w.lat != null) continue;
+          try {
+            const c = await geocodeStationOnline(wishGeoText(a.t, a.w)), b = find();
+            if (c && isFinite(c.lat) && b.w && b.w.lat == null) { b.w.lat = +c.lat; b.w.lng = +c.lng; found.add(q.tripId); saveAppState(); }
+          } catch (e) {}
+          if (wishGeoQueue.length) await new Promise(r => setTimeout(r, 1100));
+        }
+      } finally { wishGeoBusy = false; }
+      if (!found.has(getActiveTrip().id)) return;
+      debouncedSyncToCloud(false);
+      const inp = document.getElementById("wishInput"), pick = document.getElementById("u26GcPick"), plan = document.getElementById("wishPlanBox");
+      const busy = u26WishPending || (inp && (inp.value || document.activeElement === inp)) || (pick && !pick.hidden) || (plan && plan.innerHTML)
+        || (document.activeElement && document.activeElement.classList.contains("wish-day"));
+      if (!busy) renderWishlist();
+    }
     async function addWish() {
       const inp = document.getElementById("wishInput"), raw = inp.value.trim();
       if (!raw) return;
       const trip = getActiveTrip(); trip.wishlist = trip.wishlist || [];
-      const parts = u26SplitWishInput(raw);
-      let w = { id: wishNewId(), title: parts.name, addedAt: Date.now() }, noName = false;
-      if (parts.link) {
-        const p = parseMapLink(parts.link);
-        w.mapUrl = parts.url;
-        w.title = parts.name || p.title || "";
-        if (isFinite(p.lat) && isFinite(p.lng)) { w.lat = p.lat; w.lng = p.lng; }
-      }
-      w.title = String(w.title).replace(/[<>"'`&\\]/g, "").trim().slice(0, 80);
+      let w = { id: wishNewId(), ...wishPlaceData(u26SplitWishInput(raw)), addedAt: Date.now() }, noName = false;
       if (!w.title && document.body.classList.contains("ui26")) {
         u26WishPending = w; inp.value = ""; renderWishlist();
         setTimeout(() => { const n = document.getElementById("u26WishName"); if (n) n.focus(); }, 30);
@@ -24399,11 +24686,15 @@ function initSupabaseClient() {
       if (noName) showToast("已加入。這個連結讀不到地名，下次可以連店名一起貼上");
       if (w.lat == null && !noName) wishGeocode(trip, w);
     }
+    // 查座標用的文字：地名加上旅程的城市
+    function wishGeoText(trip, w) {
+      const city = (trip.days.find(d => d.locationPlace) || {}).locationPlace || "";
+      return city && !w.title.includes(city) ? `${w.title} ${city}` : w.title;
+    }
     // 沒有座標的：用地名查一次（只送出地名，和行程地點查詢一樣用 OpenStreetMap）
     async function wishGeocode(trip, w) {
-      const city = (trip.days.find(d => d.locationPlace) || {}).locationPlace || "";
       try {
-        const c = await geocodeStationOnline(city && !w.title.includes(city) ? `${w.title} ${city}` : w.title);
+        const c = await geocodeStationOnline(wishGeoText(trip, w));
         if (c && isFinite(c.lat)) { w.lat = +c.lat; w.lng = +c.lng; saveAppState(); renderWishlist(); }
       } catch (e) {}
     }
@@ -24558,7 +24849,7 @@ function initSupabaseClient() {
       el.innerHTML = `<div class="form-card">
           <div style="font-size:16px; font-weight:900; margin-bottom:4px; display:flex; align-items:center; gap:6px;">${ic("pin")} 想去清單</div>
           <div style="font-size:12.5px; color:var(--sub); margin-bottom:10px;">先把想去的地方丟進來，不用想時間。之後一個一個排進某一天，或讓 App 依距離幫你分好。</div>
-          <div style="display:flex; gap:8px;"><input type="text" class="form-input" id="wishInput" placeholder="地名，或貼上 Google 地圖連結" onkeydown="if(event.key==='Enter'&&!event.isComposing)addWish()"><button type="button" class="pill-btn primary" onclick="addWish()">加入</button></div>
+          <div style="display:flex; gap:8px;"><input type="text" class="form-input" id="wishInput" placeholder="地名，或貼上 Google 地圖連結" onpaste="wishPaste(event)" onkeydown="if(event.key==='Enter'&&!event.isComposing)addWish()"><button type="button" class="pill-btn primary" onclick="addWish()">加入</button></div>
           ${list.length > 1 ? `<button type="button" class="pill-btn" style="width:100%; justify-content:center; margin-top:10px;" onclick="previewWishPlan()">${ic("sparkle")} 依距離幫我排進天數</button>` : ""}
           <div id="wishPlanBox"></div>
         </div>
@@ -24616,7 +24907,7 @@ function initSupabaseClient() {
       el.innerHTML = `<div class="u26-wish">
           <div class="u26-wish-hd"><b>想去${all.length ? `<span class="u26-wish-n">${list.length}</span>` : ""}</b>
             ${all.length ? `<div class="u26-seg" role="group" aria-label="顯示方式"><button type="button" class="${mode === "gacha" ? "on" : ""}" aria-pressed="${mode === "gacha"}" onclick="u26SetWishMode('gacha')">扭蛋</button><button type="button" class="${mode === "list" ? "on" : ""}" aria-pressed="${mode === "list"}" onclick="u26SetWishMode('list')">列表</button></div>` : ""}</div>
-          <div class="u26-wish-add"><input type="text" class="form-input" id="wishInput" placeholder="地名或地圖連結" aria-label="地名，或貼上 Google 地圖連結" onkeydown="if(event.key==='Enter'&&!event.isComposing)addWish()"><button type="button" class="pill-btn accent-outline" onclick="addWish()">丟進去</button></div>
+          <div class="u26-wish-add"><input type="text" class="form-input" id="wishInput" placeholder="地名或地圖連結" aria-label="地名，或貼上 Google 地圖連結" onpaste="wishPaste(event)" onkeydown="if(event.key==='Enter'&&!event.isComposing)addWish()"><button type="button" class="pill-btn accent-outline" onclick="addWish()">丟進去</button></div>
           ${pend ? `<div class="u26-wish-name"><div>這個連結讀不到地名，幫它取個名字：</div><div class="u26-wish-add"><input type="text" class="form-input" id="u26WishName" maxlength="80" placeholder="例如：一蘭拉麵" onkeydown="if(event.key==='Enter'&&!event.isComposing)u26WishNameSave(false)"><button type="button" class="pill-btn accent-outline" onclick="u26WishNameSave(false)">丟進去</button></div><button type="button" class="u26-lnk sub" onclick="u26WishNameSave(true)">不用，先叫它「${U26_WISH_NONAME}」</button></div>` : ""}
           <div id="wishPlanBox"></div>
           ${!all.length ? `<div class="vault-empty u26-wish-empty">還是空的。看到喜歡的店、景點、展覽，先丟進來就好。不用想時間，之後一個一個排進某一天，或讓 App 依距離幫你分好。</div>`
@@ -25960,7 +26251,7 @@ function initSupabaseClient() {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v147";
+    const APP_VERSION = "v148";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -26001,7 +26292,7 @@ function initSupabaseClient() {
       window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
     }
     function syncOfflineFlag() { document.documentElement.classList.toggle("is-offline", !navigator.onLine); }
-    window.addEventListener("online", () => { syncOfflineFlag(); if (currentCloudUser) debouncedSyncToCloud(); });
+    window.addEventListener("online", () => { syncOfflineFlag(); if (currentCloudUser) debouncedSyncToCloud(false); });
     window.addEventListener("offline", syncOfflineFlag);
     syncOfflineFlag();
 

@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=5d9e38df"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=1bd326f5"><\/script>');
     })();
   </script>
   <script>
@@ -12034,10 +12034,13 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     }
     function triggerQuickPhotoUpload(itemId, fromShareModal = false) {
       pickImageFiles(async files => {
-        const { day, item } = cardCtx(itemId) || {};
+        const ctx = cardCtx(itemId);
+        if (!ctx) return;
+        const tripId = ctx.trip.id, shots = await compressImageFilesSafe(files);
+        const item = liveItem(tripId, itemId);
         if (!item) return;
         item.photos = item.photos || [];
-        for (const c of await compressImageFilesSafe(files)) item.photos.push(c);
+        item.photos.push(...shots);
         saveAppState();
         debouncedSyncToCloud();
         renderAll();
@@ -16757,7 +16760,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       trip.checklist = trip.checklist || [];
       trip.checklist.push({ text: val, done: false });
       inp.value = "";
-      saveAppState();
+      saveAppState(); debouncedSyncToCloud();
       renderBudgetAndChecklist();
     }
 
@@ -17843,16 +17846,15 @@ function initSupabaseClient() {
       });
     }
 
-    // 上傳用的手札：先把照片傳到 Storage，再把手札裡的照片換成只有路徑的版本
-    async function buildCloudJournalFromTrip(trip) {
-      await uploadPendingTripPhotos(trip);
+    // 手札換成雲端的格式（照片只留編號與路徑）。回傳的是複本：上傳途中又改了旅程，不會改到正在傳的這一份
+    function journalInCloudForm(trip) {
       const journal = extractPersonalJournalFromTrip(trip);
       Object.values(journal.items || {}).forEach(it => { it.photos = toCloudPhotoRefs(it.photos); });
       const priv = journal.privateItems || {};
       Object.keys(priv).forEach(k => {
         priv[k] = (priv[k] || []).map(it => ({ ...it, photos: toCloudPhotoRefs(it.photos) }));
       });
-      return journal;
+      return JSON.parse(JSON.stringify(journal));
     }
 
     // 雲端合併後：從本機舊資料補回圖片；本機還沒上傳成功的照片要保留，不能被雲端清單蓋掉
@@ -18082,6 +18084,271 @@ function initSupabaseClient() {
       syncBaseDirty.delete(tripId);
       try { localStorage.removeItem(SYNC_BASE_PREFIX + tripId); } catch (e) {}
       if (kvReady) kvDel(SYNC_BASE_PREFIX + tripId);
+      const jid = journalBaseId(tripId);
+      if (!String(tripId).startsWith("J:") && syncBaseMem.get(jid)) dropSyncBase(jid);   // 同一台裝置上其他帳號的不動
+    }
+
+    // =====================================================================
+    // 個人手札的三方合併（2026-12-22，和 App 的 TripPush.mergeJournal3 同一套規則；tools/sync-test 會互相對照）
+    // 以前拉取時整份換成雲端手札，離線記的消費、準備清單、取消到達、刪掉的照片會被蓋掉。
+    // 現在多記一份「上次和雲端一致的手札」，和主行程的同步基準放在一起，key 是 J:帳號:旅程（旅程 id 不會有冒號，不會撞名）
+    // =====================================================================
+    const journalBaseId = tripId => `J:${currentCloudUser ? currentCloudUser.id : ""}:${tripId}`;
+    function loadJournalBase(tripId) { const b = loadSyncBase(journalBaseId(tripId)); return b ? b.payload : null; }
+    function saveJournalBase(tripId, journal) { if (currentCloudUser && journal && typeof journal === "object") saveSyncBase(journalBaseId(tripId), null, journal); }
+
+    // base＝上次一致的，mine＝這台的，theirs＝雲端的；undefined＝沒有這個欄位。
+    // 只有一邊改：用改的那邊；兩邊改不同地方：都留；同一格兩邊都改：用這台的；一邊刪一邊改：留修改
+    function mergeJournal3(base, mine, theirs, key) {
+      if (key === "privateItems") { const v = mergePrivateItems3(base, mine, theirs); if (v) return v; }
+      if (sameJson(mine, theirs)) return mine === undefined ? theirs : mine;
+      if (sameJson(mine, base)) return theirs;
+      if (sameJson(theirs, base)) return mine;
+      if (mine === undefined) return theirs;
+      if (theirs === undefined) return mine;
+      const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+      if (isObj(mine) && isObj(theirs)) {
+        const b = isObj(base) ? base : {}, out = {};
+        new Set([...Object.keys(mine), ...Object.keys(theirs)]).forEach(k => {
+          if (k === "__proto__") return;
+          const v = mergeJournal3(b[k], mine[k], theirs[k], k);
+          if (v !== undefined) out[k] = v;
+        });
+        return out;
+      }
+      if (Array.isArray(mine) && Array.isArray(theirs)) {
+        const b = Array.isArray(base) ? base : [];
+        const field = ["id", "pid"].find(f => [mine, theirs, b].every(l => {
+          const seen = new Set();
+          return l.every(v => isObj(v) && typeof v[f] === "string" && v[f] && !seen.has(v[f]) && seen.add(v[f]));
+        }));
+        return field ? mergeKeyedList3(field, b, mine, theirs) : mergeValueList3(b, mine, theirs);
+      }
+      return mine;
+    }
+    function mergeKeyedList3(field, base, mine, theirs) {
+      const B = new Map(base.map(x => [x[field], x])), T = new Map(theirs.map(x => [x[field], x])), M = new Set(mine.map(x => x[field]));
+      const out = [];
+      mine.forEach(m => {
+        const id = m[field];
+        if (T.has(id)) out.push(mergeJournal3(B.get(id), m, T.get(id)));
+        else if (!B.has(id) || !sameJson(m, B.get(id))) out.push(m);   // 這台新增的，或雲端刪了但這台改過
+      });
+      theirs.forEach(t => {
+        const id = t[field];
+        if (!M.has(id) && (!B.has(id) || !sameJson(t, B.get(id)))) out.push(t);
+      });
+      return out;
+    }
+    // 沒有編號的清單（消費、準備清單）：比每個值「出現幾次」，兩筆一樣的消費才不會變成一筆
+    function mergeValueList3(base, mine, theirs) {
+      const count = l => { const m = new Map(); l.forEach(x => { const k = stableJson(x); m.set(k, (m.get(k) || 0) + 1); }); return m; };
+      const B = count(base), M = count(mine), T = count(theirs), left = new Map();
+      new Set([...M.keys(), ...T.keys()]).forEach(k => {
+        const b = B.get(k) || 0, m = M.get(k) || 0, t = T.get(k) || 0;
+        left.set(k, m === b ? t : t === b ? m : m > b && t > b ? Math.max(m, t) : m < b && t < b ? Math.min(m, t) : Math.max(0, m + t - b));
+      });
+      return [...mine, ...theirs].filter(x => {
+        const k = stableJson(x), n = left.get(k);
+        if (!(n > 0)) return false;
+        left.set(k, n - 1);
+        return true;
+      });
+    }
+    // 私人行程 { 天: [行程] }：整份一起用 id 對，一邊換天、一邊改內容才不會變成兩筆。形狀不對回傳 null，改用逐欄位合併
+    function mergePrivateItems3(base, mine, theirs) {
+      const flat = v => {
+        const byId = new Map();
+        if (v === undefined || v === null) return byId;
+        if (typeof v !== "object" || Array.isArray(v)) return null;
+        for (const day of Object.keys(v)) {
+          if (!Array.isArray(v[day])) return null;
+          for (const item of v[day]) {
+            if (!item || typeof item.id !== "string" || !item.id || byId.has(item.id)) return null;
+            byId.set(item.id, { day, item });
+          }
+        }
+        return byId;
+      };
+      const B = flat(base), M = flat(mine), T = flat(theirs);
+      if (!B || !M || !T) return null;
+      const out = {};
+      [...Object.keys(mine || {}), ...Object.keys(theirs || {})].forEach(d => { out[d] = []; });
+      const same = (x, b) => sameJson(x.item, b.item) && x.day === b.day;
+      M.forEach((m, id) => {
+        const b = B.get(id), t = T.get(id);
+        if (t) out[!b || m.day !== b.day ? m.day : t.day].push(mergeJournal3(b && b.item, m.item, t.item));
+        else if (!b || !same(m, b)) out[m.day].push(m.item);
+      });
+      T.forEach((t, id) => { if (!M.has(id) && (!B.has(id) || !same(t, B.get(id)))) out[t.day].push(t.item); });
+      return out;
+    }
+
+    // 旅程只剩 n 天時，超出的私人行程搬到最後一天（和 keepLocalPrivateItems 同一條規則）；每一天都補上空清單
+    function foldPrivateDays(journal, n) {
+      const priv = {};
+      for (let i = 0; i < n; i++) priv[i] = [];
+      Object.entries((journal && journal.privateItems) || {}).forEach(([k, list]) => {
+        const day = Math.min(Number(k), n - 1);
+        if (day >= 0 && Array.isArray(list)) priv[day].push(...list);
+      });
+      return { ...journal, privateItems: priv };
+    }
+    // 比對用的手札：名字不比（另外同步）；私人行程照編號排，排法不同不算修改
+    function journalForCompare(trip, n) {
+      const j = foldPrivateDays(journalInCloudForm(trip), n);
+      j.userDisplayName = "";
+      Object.values(j.items).forEach(e => { e.stamps = e.stamps || {}; });   // 沒有章＝空的一組：出發章、抵達章才會分開比，一台移除、一台新蓋互不影響
+      Object.values(j.privateItems).forEach(l => l.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+      return j;
+    }
+    // 把合併好的手札放回旅程（直接改 trip）：只動個人欄位和私人行程，共用行程的內容和先後不變
+    function applyJournalToTrip(trip, journal) {
+      if (Array.isArray(journal.checklist)) trip.checklist = journal.checklist;
+      (trip.days || []).forEach((day, di) => {
+        const items = day.items || [];
+        items.forEach(it => {
+          if (it.isPrivate || !Object.prototype.hasOwnProperty.call(journal.items, it.id)) return;
+          const e = journal.items[it.id];
+          ["personalNote", "mood", "status", "photos", "extraExpenses", "checkin", "stamps"].forEach(f => { if (e[f]) it[f] = e[f]; else delete it[f]; });
+        });
+        const want = new Map((journal.privateItems[di] || []).filter(x => x && x.isPrivate).map(x => [x.id, x]));
+        const now = journalForCompare({ days: [{ items: items.filter(it => it.isPrivate) }] }, 1).privateItems[0];
+        if (sameJson(now, [...want.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)))) return;
+        const shared = items.filter(it => !it.isPrivate), next = [];
+        items.forEach(it => { if (!it.isPrivate) next.push(it); else if (want.has(it.id)) {
+          const w = want.get(it.id);   // 同一張卡沿用原本的物件：正在等定位、等照片的動作才不會寫到舊的那一份
+          if (w !== it) { Object.keys(it).forEach(k => { delete it[k]; }); Object.assign(it, w); }
+          next.push(it); want.delete(it.id);
+        } });
+        next.push(...want.values());
+        day.items = next;
+        sortItemsByTime(trip, di, day.items);
+        let k = 0;
+        day.items = day.items.map(it => (it.isPrivate ? it : shared[k++]));
+      });
+    }
+    // 雲端手札缺的欄位（舊版寫入、手札不完整）不等於使用者清掉：清掉時一定會寫空值（""、normal、[]、null）。缺的用上次一致的補上。
+    // n：旅程現在的天數；第 n 天以後的私人行程缺了，是那天被刪掉，不補
+    function fillMissingJournal(cloud, base, n) {
+      const isObj = v => !!v && typeof v === "object" && !Array.isArray(v), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+      const out = JSON.parse(JSON.stringify(cloud)), b = JSON.parse(JSON.stringify(base));
+      if (!Array.isArray(out.checklist) && Array.isArray(b.checklist)) out.checklist = b.checklist;
+      if (!isObj(out.items)) out.items = {};
+      Object.keys(b.items || {}).forEach(id => {
+        if (!isObj(b.items[id])) return;
+        if (!isObj(out.items[id])) { out.items[id] = b.items[id]; return; }
+        ["personalNote", "mood", "status", "photos", "extraExpenses", "checkin", "stamps"].forEach(f => { if (!own(out.items[id], f) && own(b.items[id], f)) out.items[id][f] = b.items[id][f]; });
+      });
+      if (!isObj(out.privateItems)) out.privateItems = {};
+      const have = new Set(Object.values(out.privateItems).flatMap(l => (Array.isArray(l) ? l : [])).map(x => x && x.id));
+      Object.keys(b.privateItems || {}).forEach(d => {
+        if (Array.isArray(out.privateItems[d]) || !Array.isArray(b.privateItems[d]) || (Number(d) >= n && isObj(cloud.privateItems))) return;
+        out.privateItems[d] = b.privateItems[d].filter(x => x && !have.has(x.id));
+      });
+      return out;
+    }
+    // 用「上次一致的（base）、這台的（local）、雲端的（cloud）」三方合併個人紀錄，結果放進 trip（直接改 trip）。回傳 true＝和雲端不同，要上傳手札。
+    // 這台和上次一致＝這台沒改，用雲端的（包含清空）；這台真的改過才保留。
+    // master：主行程。沒有 base（這台還沒同步過）就分不出是誰改的，不處理，由呼叫的地方照舊的「只補不刪」
+    function keepUnsentJournal(trip, local, master, base, cloud) {
+      if (!trip || !local || !base || !cloud) return false;
+      const n = (trip.days || []).length;
+      const viaMaster = (j, m = master) => journalForCompare(sanitizeTripData(normalizeTrip(mergeMasterWithPersonalJournal(m, JSON.parse(JSON.stringify(foldPrivateDays(j, n)))))), n);
+      forEachTripPhoto(local, p => { if (typeof p.dataUrl === "string" && !p.pid) p.pid = newPhotoId(); });
+      const was = viaMaster(base), theirs = viaMaster(fillMissingJournal(cloud, base, n)),
+        mine = journalForCompare(sanitizeTripData(JSON.parse(JSON.stringify({ days: local.days, checklist: local.checklist }, (k, v) => (k === "dataUrl" ? undefined : v)))), n);   // 和另外兩份用同一套整理規則，格式差異才不會被當成這台改的
+      // 主行程才有、這台還沒有的行程：不算這台刪的；主行程已經沒有的：不用比
+      const mineItems = {};
+      Object.keys(was.items).forEach(id => { mineItems[id] = mine.items[id] || was.items[id]; });
+      mine.items = mineItems;
+      const merged = mergeJournal3(was, mine, theirs);
+      Object.keys(merged.items).forEach(id => {   // 這台真的重新打過卡：「已到達」跟著這台，不會只剩位置
+        const m = mine.items[id], w = was.items[id];
+        if (m.checkin && !sameJson(m.checkin, w.checkin)) merged.items[id].status = m.status;
+      });
+      // 私人行程在別台改成共用了：不要同時留兩張
+      const shared = new Set((trip.days || []).flatMap(d => d.items || []).filter(it => it && !it.isPrivate).map(it => it.id));
+      Object.keys(merged.privateItems).forEach(d => { merged.privateItems[d] = merged.privateItems[d].filter(x => !shared.has(x.id)); });
+      const localCopy = { days: (local.days || []).map(d => ({ items: (d.items || []).map(it => ({ ...it })) })) };   // trip 可能就是 local：先留住照片原圖和到達時間
+      applyJournalToTrip(trip, merged);
+      sanitizeTripData(trip);
+      carryOverLocalPhotos(trip, localCopy);
+      // 到達時間不在手札裡：還是「已到達」就沿用這台的，取消了就不留
+      const doneAt = new Map();
+      localCopy.days.forEach(d => d.items.forEach(it => { if (it.status === "done" && it.doneAt) doneAt.set(it.id, it.doneAt); }));
+      trip.days.forEach(d => d.items.forEach(it => {
+        if (!doneAt.has(it.id)) return;
+        if (it.status !== "done") delete it.doneAt; else if (!it.doneAt) it.doneAt = doneAt.get(it.id);
+      }));
+      // 主行程裡若有舊資料殘留的個人欄位，不能當成雲端手札的內容，否則會每次都重傳
+      return !sameJson(journalForCompare(trip, n), viaMaster(cloud, buildCleanMasterTripPayload(normalizeTrip(JSON.parse(JSON.stringify(master))))));
+    }
+    // 這台最近一次送出的手札（只放在記憶體）：雲端如果就是這一份，代表那是這台自己傳的（只是還沒收到回覆），不是別台改的
+    const journalSent = new Map();
+    function journalBaseFor(id, cloud) {
+      const sent = journalSent.get(journalBaseId(id));
+      return sent && cloud && sameJson(sent, cloud) ? sent : loadJournalBase(id);
+    }
+    // 上傳手札前先讀雲端那一份（和 App 一樣）：別台改過就先合併再傳，不整份蓋掉。
+    // 例如電腦開著舊畫面、重新連上網路時會自動上傳，不能把手機剛蓋的章、打的卡清掉。
+    // 回傳 { journal, uid }；讀不到回傳 { error }，不傳、下次再試；等待途中換了帳號回傳 { aborted }，不傳也不算同步失敗
+    async function prepareJournalUpload(trip) {
+      const uid = currentCloudUser.id, id = trip.id;
+      const switched = () => !currentCloudUser || currentCloudUser.id !== uid;
+      const current = () => appState.trips.find(t => t.id === id) || trip;   // 等待時拉取可能已經換成新的旅程物件
+      const ready = t => {
+        const journal = journalInCloudForm(t);
+        journalSent.set(journalBaseId(id), JSON.parse(JSON.stringify(journal)));
+        return { journal, uid };
+      };
+      await uploadPendingTripPhotos(trip);
+      for (let attempt = 0; attempt < 4; attempt++) {   // 等待時另一次拉取或上傳先完成了，手上讀到的就是舊的：重讀一次
+        if (switched()) return { aborted: true };
+        const { data: row, error } = await sbClient.from("user_journals").select("journal_data").eq("user_id", uid).eq("trip_id", id).maybeSingle();
+        if (switched()) return { aborted: true };
+        if (error) return { error };
+        const cloud = row && row.journal_data && typeof row.journal_data === "object" ? row.journal_data : null;
+        const base = journalBaseFor(id, cloud), saved = loadJournalBase(id);
+        if (!cloud) return ready(current());
+        if (base && sameJson(cloud, base)) { if (base !== saved) saveJournalBase(id, cloud); return ready(current()); }
+
+        // 別台改過手札：主行程可能也改過（加了一天、共用改成私人）。先跟上最新的主行程再合併，私人行程才不會放錯天或弄丟
+        const { data: tripRow, error: tripErr } = await sbClient.from("trips").select("*").eq("id", id).maybeSingle();
+        if (switched()) return { aborted: true };
+        if (tripErr) return { error: tripErr };
+        const stale = () => live !== current() || !sameJson(loadJournalBase(id), saved);
+        const live = current();
+        if (stale()) continue;
+        if (tripRow && tripRow.payload && typeof tripRow.payload === "object") {
+          const remote = cloudPayloadAsBase(tripRow.payload), mBase = loadSyncBase(id);
+          if (!mBase || !sameJson(remote, mBase.payload)) {
+            const mine = buildCleanMasterTripPayload(live), theirs = JSON.parse(JSON.stringify(remote));
+            // 清單和到達時間是每個人自己的，不和旅伴的比，免得跳出「同時改到同一個地方」
+            theirs.checklist = mine.checklist;
+            const mineById = new Map(mine.days.flatMap(d => d.items).map(it => [it.id, it]));
+            (theirs.days || []).forEach(d => (d.items || []).forEach(it => {
+              const m = mineById.get(it.id);
+              if (!m) return;
+              if (m.doneAt) it.doneAt = m.doneAt; else delete it.doneAt;
+            }));
+            // 旅伴不能改主行程：直接用雲端的，不必問
+            const from = isUserTripAdmin(live, currentCloudUser) ? mBase : { payload: mine };
+            const merged = await mergeCloudIntoLocalTrip(live, from, theirs);
+            if (switched()) return { aborted: true };
+            if (!merged) return { error: { message: "行程格式不正確" } };
+            if (stale()) continue;
+            saveSyncBase(id, tripRow.rev == null ? null : tripRow.rev, remote);
+          }
+        }
+        // 這台還沒有「上次一致」的紀錄（例如剛更新就離線）：當成原本是空的，兩邊有填的都留
+        keepUnsentJournal(live, live, buildCleanMasterTripPayload(live), base || { checklist: [] }, cloud);
+        saveJournalBase(id, cloud);   // 已經併進來了：就算接下來沒傳成功，下次也不會把別台的內容當成這台改的
+        saveAppState();
+        renderAll();
+        return ready(live);
+      }
+      return { error: { message: "行程剛剛更新過，下次同步會再試一次" } };
     }
     // 雲端內容換算成「這台裝置看到的主行程」：和本機用同一套整理規則，比對時才不會把格式差異當成修改
     function cloudPayloadAsBase(payload) {
@@ -18212,7 +18479,7 @@ function initSupabaseClient() {
       if (r.conflicts.length && basePayload) {
         if ((await askSyncConflictChoice(r.conflicts)) === "mine") r = mergeTripPayload3(basePayload, mine, remotePayload, "mine");
       }
-      const priv = extractPersonalJournalFromTrip(trip);
+      const priv = foldPrivateDays(extractPersonalJournalFromTrip(trip), r.payload.days.length);   // 天數變少：那天的私人行程搬到最後一天
       const next = sanitizeTripData(normalizeTrip(mergeMasterWithPersonalJournal(r.payload, priv)));
       if (!next) return false;
       next.ownerId = trip.ownerId || next.ownerId;
@@ -18310,7 +18577,6 @@ function initSupabaseClient() {
 
       // 先上傳主行程（必要時會先合併旅伴的修改），合併完的內容才拿來做個人手札
       const tripErr = await saveMasterTripVersioned(trip);
-      const personalJournal = tripErr ? null : await buildCloudJournalFromTrip(trip);
 
       if (tripErr) {
         btn.innerHTML = ic("upload") + " 發佈 / 更新共用行程";
@@ -18319,14 +18585,17 @@ function initSupabaseClient() {
         return void u26Alert("發佈失敗：" + tripErr.message);
       }
 
-      const { error: jErr } = await sbClient.from("user_journals").upsert({
+      const { journal: personalJournal, error: readErr, aborted, uid } = await prepareJournalUpload(trip);
+      if (aborted) return false;
+      const jErr = readErr || (await sbClient.from("user_journals").upsert({
         user_id: currentCloudUser.id,
         user_email: currentCloudUser.email,
         trip_id: trip.id,
         journal_data: personalJournal,
         updated_at: new Date().toISOString()
-      });
+      })).error;
       noteCloudSync(!jErr, jErr && jErr.message);
+      if (!jErr && currentCloudUser && currentCloudUser.id === uid) saveJournalBase(trip.id, personalJournal);
 
       saveAppState();
       renderCloudModalUI();
@@ -18348,17 +18617,20 @@ function initSupabaseClient() {
         return void u26Toast("此專案尚未發佈至雲端，請管理員先按「發佈共用行程」。");
       }
 
-      const personalJournal = await buildCloudJournalFromTrip(trip);
-      const { error } = await sbClient.from("user_journals").upsert({
+      const { journal: personalJournal, error: readErr, aborted, uid } = await prepareJournalUpload(trip);
+      if (aborted) return false;
+      const error = readErr || (await sbClient.from("user_journals").upsert({
         user_id: currentCloudUser.id,
         user_email: currentCloudUser.email,
         trip_id: trip.id,
         journal_data: personalJournal,
         updated_at: new Date().toISOString()
-      });
+      })).error;
 
       noteCloudSync(!error, error && error.message);
       if (error) { if (!silent) u26Alert("手札同步失敗：" + error.message); return false; }
+      if (currentCloudUser && currentCloudUser.id === uid) saveJournalBase(trip.id, personalJournal);
+      saveAppState();   // 同步基準跟著主資料一起存
       if (!silent) u26Toast("你的私人備註、心情印章、拍立得與額外消費已安全備份至雲端");
     }
 
@@ -18410,13 +18682,16 @@ function initSupabaseClient() {
       appState.activeDayIndex = 0;
 
       const activeTripNow = appState.trips.find(t => t.id === mergedTrip.id) || mergedTrip;
-      await sbClient.from("user_journals").upsert({
+      const { journal: joinJournal, error: joinReadErr, aborted: joinAborted } = await prepareJournalUpload(activeTripNow);
+      if (joinAborted) return;
+      const joinErr = joinReadErr || (await sbClient.from("user_journals").upsert({
         user_id: currentCloudUser.id,
         user_email: currentCloudUser.email,
         trip_id: mergedTrip.id,
-        journal_data: await buildCloudJournalFromTrip(activeTripNow),
+        journal_data: joinJournal,
         updated_at: new Date().toISOString()
-      });
+      })).error;
+      if (!joinErr) saveJournalBase(mergedTrip.id, joinJournal);
 
       saveAppState();
       renderAll();
@@ -18619,6 +18894,7 @@ function initSupabaseClient() {
       if (!currentCloudUser) return;
       pullReflections();   // 即時心得（另一張表，失敗不影響行程同步）
       try {
+        const basesBefore = new Map(syncBaseMem);   // 抓的途中如果剛好傳完一份，抓到的可能是傳之前的舊手札
         const { data: myJournals } = await sbClient
           .from("user_journals")
           .select("*")
@@ -18642,7 +18918,12 @@ function initSupabaseClient() {
         const allCloudMap = new Map();
         [...(ownedTrips || []), ...sharedTrips].forEach(r => allCloudMap.set(r.id, r));
 
-        const tripsToPush = [];
+        const tripsToPush = [], journalsToMerge = [], journalsToPush = [];
+        const queueJournal = t => {
+          if (t.id === appState.activeTripId) needResyncActiveTrip = true;
+          else if (!isUserTripAdmin(t, currentCloudUser)) journalsToPush.push(t);
+          else if (!tripsToPush.includes(t)) tripsToPush.push(t);
+        };
         const toMerge = [];   // 有衝突時要問使用者，所以合併放到迴圈外面依序做（結果和原本一樣）
         allCloudMap.forEach((row) => {
           if (deletedIds.includes(row.id)) return;
@@ -18653,6 +18934,10 @@ function initSupabaseClient() {
           const localPriv = localIdx !== -1 ? extractPersonalJournalFromTrip(appState.trips[localIdx]) : null;
           if (!row.payload || typeof row.payload !== "object") return;
           const rowRev = row.rev == null ? null : row.rev;
+          const jId = journalBaseId(row.id);
+          let jCloud = jRec && jRec.journal_data && typeof jRec.journal_data === "object" ? jRec.journal_data : null;
+          const jBase = journalBaseFor(row.id, jCloud);
+          if (jCloud && jBase && syncBaseMem.get(jId) !== basesBefore.get(jId)) jCloud = jBase;
 
           // 本機有還沒上傳的修改（例如離線時改的）：合併雲端的新內容，而不是整包換掉，之後再上傳
           const localTrip = localIdx !== -1 ? appState.trips[localIdx] : null;
@@ -18664,19 +18949,28 @@ function initSupabaseClient() {
             localTrip.shareCode = row.share_code;
             delete localTrip.cloudStatus;
             saveSyncBase(row.id, rowRev, remote);
+            if (jCloud && jBase) journalsToMerge.push({ localTrip, jBase, jCloud });
             tripsToPush.push(localTrip);
             return;
           }
           saveSyncBase(row.id, rowRev, cloudPayloadAsBase(row.payload));
-          const merged = sanitizeTripData(normalizeTrip(mergeMasterWithPersonalJournal(row.payload, (jRec && jRec.journal_data) || localPriv)));
+          // 天數變少：那天的私人行程搬到最後一天。用複本：下面補圖片、補紀錄時不能改到要拿來比對的雲端手札
+          const nDays = Math.max(1, Array.isArray(row.payload.days) ? row.payload.days.filter(d => d && typeof d === "object").length : 0);
+          const jForMerge = jCloud || localPriv ? foldPrivateDays(jCloud ? JSON.parse(JSON.stringify(jCloud)) : localPriv, nDays) : null;
+          const merged = sanitizeTripData(normalizeTrip(mergeMasterWithPersonalJournal(row.payload, jForMerge)));
           if (!merged) return;
           merged.ownerId = row.owner_id;
           merged.shareCode = row.share_code;
           carryOverLocalPhotos(merged, localIdx !== -1 ? appState.trips[localIdx] : null);
-          const keptMarks = keepLocalPersonalMarks(merged, localIdx !== -1 ? appState.trips[localIdx] : null);
+          // 有上次一致的手札就三方合併，別台清掉的不會被這台帶回去；沒有時分不出是誰改的，照舊「只補不刪」
+          const threeWay = !!(localTrip && jBase && jCloud);
+          if (threeWay && keepUnsentJournal(merged, localTrip, row.payload, jBase, jCloud)) queueJournal(merged);
+          const keptMarks = threeWay ? 0 : keepLocalPersonalMarks(merged, localTrip);
           if (keptMarks > 0) { if (merged.id === appState.activeTripId) needResyncActiveTrip = true; else if (isUserTripAdmin(merged, currentCloudUser)) tripsToPush.push(merged); }
-          const keptPrivate = keepLocalPrivateItems(merged, localIdx !== -1 ? appState.trips[localIdx] : null);
+          const keptPrivate = threeWay ? 0 : keepLocalPrivateItems(merged, localTrip);
           if (keptPrivate > 0 && merged.id === appState.activeTripId) needResyncActiveTrip = true;
+
+          if (jCloud) saveJournalBase(row.id, jCloud);
 
           if (localIdx !== -1) appState.trips[localIdx] = merged;
           else appState.trips.push(merged);
@@ -18686,6 +18980,11 @@ function initSupabaseClient() {
           m.localTrip.ownerId = m.ownerId;
           m.localTrip.shareCode = m.shareCode;
           delete m.localTrip.cloudStatus;
+        }
+        // 管理員離線時也改了行程：手札同樣三方合併，別台裝置剛記的才不會被這台蓋掉（這些旅程下面本來就會上傳）
+        for (const m of journalsToMerge) {
+          keepUnsentJournal(m.localTrip, m.localTrip, buildCleanMasterTripPayload(m.localTrip), m.jBase, m.jCloud);
+          saveJournalBase(m.localTrip.id, m.jCloud);
         }
 
         // 已退出、被移出、或擁有者已刪除共享：保留個人副本，標示狀態並停止同步
@@ -18726,6 +19025,9 @@ function initSupabaseClient() {
         if (myJournals && ownedTrips && sharedOk) openTodayAfterPull();   // 有查詢失敗就不算，等下一次
         for (const t of tripsToPush) {
           try { await publishActiveTripToCloud(true, t); } catch (e) { console.warn(e); }
+        }
+        for (const t of journalsToPush) {
+          try { await syncMyJournalToCloud(true, t); } catch (e) { console.warn(e); }
         }
         await uploadLocalOnlyTrips();
         pullFlightStamps().catch(() => {});   // 轉機章（另一張表，失敗不影響行程同步；雲端還沒執行 V19 時安靜略過）
@@ -23076,9 +23378,15 @@ function openDayTarget(today) {
       const trip = getActiveTrip();
       return trip && item ? flightStampsFor(trip.id, item.id).find(s => s.kind === "via" && s.iata === iata) || null : null;
     }
+    // 等定位、等照片之後，重新找到同一趟的同一張卡（等待時同步可能已經換成新的物件）
+    function liveItem(tripId, itemId) {
+      const t = (appState.trips || []).find(x => x.id === tripId);
+      return t ? (t.days || []).flatMap(d => d.items || []).find(i => i && i.id === itemId) || null : null;
+    }
     async function stampFlight(itemId, kind, via) {
-      const item = findActiveDayItem(itemId);
+      let item = findActiveDayItem(itemId);
       if (!item) return;
+      const stampTripId = itemTripOf(itemId).id;
       const isVia = kind === "via";
       const code = isVia ? String(via || "").toUpperCase() : stampAirportFor(item, kind);
       if (isVia && !(item.viaIata || []).includes(code)) return;
@@ -23102,6 +23410,9 @@ function openDayTarget(today) {
         }
         // 只記時間和機場，不存你的座標
         const now = Date.now();
+        item = liveItem(stampTripId, itemId);
+        if (!item) return void u26Toast("找不到這張航班卡，請再試一次。");
+        item.stamps = item.stamps || {};
         if (isVia) {
           const trip = itemTripOf(itemId);
           if (!trip || !addFlightStamp(trip.id, { itemId: item.id, iata: code, kind: "via", t: now, seed: `${item.id}|via|${code}|${now}` })) return void u26Toast("這枚轉機章沒有存起來，請再試一次。");
@@ -24408,9 +24719,19 @@ function openDayTarget(today) {
       const { data } = await sbClient.storage.from("tape-media").createSignedUrl(path, 900);
       return data && data.signedUrl ? data.signedUrl : "";
     }
+    // App 錄的卡帶：聲音只在錄音的那支 iPhone，雲端沒有（audio_ms 是空的）。要在 open_tape 之前擋下，否則會被永久標成打開過
+    function tapeOnlyInApp(row) {
+      if (!row || row.audio_ms != null) return false;
+      showToast("這一面錄在 iPhone App 裡，請用錄音的那支 iPhone 播放", 5000);
+      return true;
+    }
     async function playTape(id, airport, early) {
       if (!currentCloudUser) return openCloudModal();
-      unlockTapeAudio();
+      unlockTapeAudio();   // 要在點下去的當下先解鎖聲音（iPhone），不能排在 await 後面
+      let tape = (tapeRows || []).find(r => r.id === id);
+      if (!tape) tape = ((await loadTapes(true)) || []).find(r => r.id === id);
+      if (!tape) return showToast("播放失敗，請稍後再試");   // 讀不到清單就分不出是哪裡錄的，先不要打開
+      if (tapeOnlyInApp(tape)) return;
       showLogoLoader(early ? "提前取出卡帶…" : "取出卡帶…");
       try {
         const args = { p_id: id, p_airport: airport || "" };
@@ -24430,7 +24751,7 @@ function openDayTarget(today) {
     }
     // ---- 提前打開：先看提醒，再長按 3 秒；打開後永久標記「提前打開」 ----
     function openTapeEarly(id) {
-      const row = (tapeRows || []).find(r => r.id === id); if (!row) return;
+      const row = (tapeRows || []).find(r => r.id === id); if (!row || tapeOnlyInApp(row)) return;
       document.getElementById("tapeEarly")?.remove();
       const el = document.createElement("div");
       el.id = "tapeEarly"; el.className = "tape-early"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
@@ -26227,6 +26548,7 @@ function openDayTarget(today) {
         if (error) throw error;
         try { await sbClient.auth.signOut(); } catch (e) {}
         currentCloudUser = null;
+        [...syncBaseMem.keys()].forEach(k => { if (k.startsWith(`J:${uid}:`)) dropSyncBase(k); });   // 手札的同步基準有筆記、花費、位置，不留在裝置上
         // 3. 這台裝置上，這個帳號的旅程收起來（不刪本機資料，回到訪客模式）
         const key = "u_" + uid;
         if (appState.profileId === key) {
@@ -26251,7 +26573,7 @@ function openDayTarget(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v148";
+    const APP_VERSION = "v149";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -26945,7 +27267,7 @@ function openDayTarget(today) {
       trip = findTripById(tripId);
       if (!trip) return;
       (trip.days || []).forEach(d => (d.items || []).forEach(it => { if (it.checkin) delete it.checkin; }));
-      saveAppState(); debouncedSyncToCloud();
+      saveAppState(); syncTripSoon(trip);   // 清的不一定是目前開著的旅程
       openMemoryDetail(trip.id); renderMemories();
     }
 

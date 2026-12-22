@@ -4052,7 +4052,10 @@ html[data-mode="dark"] body.ui26 .sg-list li::before, html[data-mode="dark"] bod
   body.ui26 .u26-rcat[open] > summary .ic { transform: none; }
   body.ui26 .u26-rcat-list { margin: 2px 0 8px 10px; font-size: 11.5px; color: #5B564F; }
   body.ui26 .u26-rcat-list .u26-ri { margin: 2px 0; }
-  body.ui26 .u26-rcat-list .u26-ri > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.ui26 .u26-rcat-list .u26-ri > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  body.ui26 .u26-rcat-list .u26-ri > span:last-child, body.ui26 .u26-rcat > summary > b { flex: none; max-width: 60%; text-align: right; }
+  body.ui26 .u26-rcat-list .u26-ri.it { color: #2A2724; margin-top: 6px; }
+  body.ui26 .u26-rcat-list .u26-ri.one { padding-left: 14px; }
   body.ui26 .u26-rbar { height: 8px; border-radius: 4px; background: var(--ui-line, #ECE9E3); margin: 8px 0 4px; overflow: hidden; }
   body.ui26 .u26-rbar > span { display: block; height: 100%; border-radius: 4px; }
   body.ui26 .u26-rnote { font-size: 11px; color: #5B564F; text-align: right; }
@@ -16584,8 +16587,29 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         </div>`;
     }
 
-    // 2026-12 介面改版（第 5 批）：預算＝一張收據。分類小計（點開看每一筆）→ 已花、預算、進度線、還剩 → 每天花多少
+    // 2026-12 介面改版（第 5 批）：預算＝一張收據。分類小計（預設展開，列出每個行程的每一筆）→ 已花、預算、進度線、還剩 → 每天花多少
     // 進度線顏色和以前的圓環同一套門檻：超過預算紅、用到 80% 琥珀、其他綠
+    // 收據上的一列（一個行程、一種幣別）→ 要寫出來的內容。只整理顯示，不改資料；App 用同一套規則
+    // 回傳 { dayNum, title, name, cur, sum, lines }：
+    //   只有一筆：lines 是空的；那一筆有自己的名稱就放在 name（寫在行程旁邊），預設名稱不寫
+    //   兩筆以上：lines 依序是預定費用、每一筆現場消費（{ name, amount }），name 是空的
+    function receiptRowLines(r) {
+      const BASE = "預定費用", EXTRA = "現場消費", lines = [];
+      if (Number(r.base) > 0) lines.push({ name: String(r.costLabel || "").trim() || BASE, amount: Number(r.base) });
+      (r.extras || []).forEach(ex => { if (Number(ex.amount) > 0) lines.push({ name: String(ex.name || "").trim() || EXTRA, amount: Number(ex.amount) }); });
+      const only = lines.length === 1 ? lines[0].name : "";
+      return {
+        dayNum: r.dayNum, title: r.title || "", cur: r.cur, sum: r.sum,
+        name: only === BASE || only === EXTRA ? "" : only,
+        lines: lines.length > 1 ? lines : []
+      };
+    }
+    // 收據分類預設展開；收合過的記在這裡（只記目前這趟，換旅程就回到全部展開）
+    let receiptClosed = { tripId: "", types: new Set() };
+    function receiptCatToggled(el) {
+      if (el.dataset.trip !== receiptClosed.tripId) return;
+      if (el.open) receiptClosed.types.delete(el.dataset.type); else receiptClosed.types.add(el.dataset.type);
+    }
     function u26ReceiptHtml(trip, rows) {
       const b = trip.budget, has = !!(b && b.amount);
       const setBtn = cls => `<button type="button" class="pill-btn ${cls}" style="width:100%; justify-content:center; padding:11px; margin-bottom:10px;" onclick="openBudgetEditor()">＋ 設定這趟旅行的總預算，看看還剩多少</button>`;
@@ -16613,14 +16637,27 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       const avg = has ? b.amount / nDays : 0;
       const maxDay = Math.max(avg, ...perDay, 1);
       const TYPE_NAME = { flight: "機票", transit: "交通", roadtrip: "自駕", spot: "景點、吃住、購物" };
-      const typeKeys = Object.keys(byType).filter(k => byType[k] > 0).sort((a, c) => byType[c] - byType[a]);
+      const typeKeys = [...new Set(rows.map(r => r.type))];   // 沒有匯率、換算不了的分類也要列，不然那些記帳會看不到
+      if (receiptClosed.tripId !== trip.id) receiptClosed = { tripId: trip.id, types: new Set() };
       const n0 = v => Math.round(v).toLocaleString();
-      const chev = "";
+      const chev = `<svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg>`;
+      // 整類都換算不了：寫原幣別的小計（下面會註明還沒算進去）
+      const catTotal = k => {
+        if (byType[k] > 0) return n0(byType[k]);
+        const by = {}; rows.forEach(r => { if (r.type === k) by[r.cur] = (by[r.cur] || 0) + r.sum; });
+        return escapeHtml(moneyText(by));
+      };
+      const line = (cls, name, c, v) => `<div class="u26-ri ${cls}"><span>${name}</span><i></i><span>${escapeHtml(c)} ${v.toLocaleString()}</span></div>`;
+      const rowHtml = r => {
+        const x = receiptRowLines(r);
+        const own = x.name ? `<span> · </span><span>${escapeHtml(x.name)}</span>` : "";   // 和行程名稱分開放，英文版才對得到原本的翻譯
+        return line("it", `<span>第 ${x.dayNum} 天 · ${escapeHtml(x.title)}</span>${own}`, x.cur, x.sum) + x.lines.map(l => line("one", escapeHtml(l.name), x.cur, l.amount)).join("");
+      };
       const m0 = (c, v) => `${escapeHtml(c)}${Math.round(v).toLocaleString()}`;
       const TYPE_ORDER = ["flight", "transit", "roadtrip", "spot"];
       typeKeys.sort((a, c) => (TYPE_ORDER.indexOf(a) + 1 || 9) - (TYPE_ORDER.indexOf(c) + 1 || 9));
-      const cats = typeKeys.map(k => `<details class="u26-rcat"><summary class="u26-ri"><span>${TYPE_NAME[k] || escapeHtml(k)}</span><i></i><b>${n0(byType[k])}</b>${chev}</summary>
-          <div class="u26-rcat-list">${rows.filter(r => r.type === k).map(r => `<div class="u26-ri"><span>第 ${r.dayNum} 天 · ${escapeHtml(r.title)}</span><i></i><span>${r.cur} ${r.sum.toLocaleString()}</span></div>`).join("")}</div></details>`).join("");
+      const cats = typeKeys.map(k => `<details class="u26-rcat"${receiptClosed.types.has(String(k)) ? "" : " open"} data-trip="${escapeHtml(trip.id)}" data-type="${escapeHtml(k)}" ontoggle="receiptCatToggled(this)"><summary class="u26-ri"><span>${TYPE_NAME[k] || escapeHtml(k)}</span><i></i><b>${catTotal(k)}</b>${chev}</summary>
+          <div class="u26-rcat-list">${rows.filter(r => r.type === k).map(rowHtml).join("")}</div></details>`).join("");
       const endStr = trip.startDate ? shiftDateStr(trip.startDate, nDays - 1) : "";
       const dates = trip.startDate ? `${trip.startDate.replace(/-/g, ".")} — ${endStr.slice(5).replace("-", ".")}${todayIdx >= 0 ? ` · 第 ${todayIdx + 1} 天` : ""}` : "";
       const bars = perDay.map((v, i) => {
@@ -26573,7 +26610,7 @@ function openDayTarget(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v149";
+    const APP_VERSION = "v150";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

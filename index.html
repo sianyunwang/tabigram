@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=1bd326f5"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=437f140d"><\/script>');
     })();
   </script>
   <script>
@@ -601,40 +601,24 @@
       flex-wrap: wrap;
     }
 
-    .weather-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #F2F1ED;
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-      font-weight: 700;
-      transition: background 0.2s ease;
-      font-family: inherit; color: inherit; cursor: pointer; position: relative;
-    }
-    .weather-badge .wb-refresh { display: inline-flex; opacity: .45; margin-left: 1px; transition: opacity .2s, transform .4s; }
-    .weather-badge .wb-refresh .ic { width: 13px; height: 13px; }
-    .weather-badge:hover .wb-refresh { opacity: .8; }
-    /* 天氣太久沒更新：外圈像呼吸一樣輕輕發光，圖示轉成強調色 */
-    .weather-badge.stale { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); animation: wbGlow 2.6s ease-in-out infinite; }
-    .weather-badge.stale .wb-refresh { opacity: 1; color: var(--accent); }
-    @keyframes wbGlow {
-      0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
-      50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent), 0 0 14px 2px color-mix(in srgb, var(--accent) 28%, transparent); }
-    }
-    .weather-badge.loading { cursor: progress; }
-    .weather-badge .wb-spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: wbSpin .7s linear infinite; }
+    /* 日期・地名・天氣（2026-12-22 改版）：地名點了選城市，天氣點了更新；放不下就換行 */
+    .wx-line, .wx-body { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
+    .wx-line { gap: 2px 10px; } .wx-body { border-radius: 6px; font-size: 13px; color: var(--ink); }
+    .wx-body button { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 5px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+    .wx-body button::after { content: ""; position: absolute; inset: -7px -3px; }   /* 手指好點 */
+    .wx-body button:focus-visible { outline: 2px solid var(--ui-accent, #FF4F00); outline-offset: 2px; border-radius: 4px; }
+    .wx-leg { display: inline-flex; align-items: center; gap: 6px; }
+    .wx-place svg { width: 9px; height: 6px; fill: none; stroke: var(--sub); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .wx-hint, .wx-lo, .wx-to { color: var(--sub); } .wx-body .wx-lo { margin-left: -4px; }
+    .wx-hint.wx-on { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
+    .wx-re { display: inline-flex; color: var(--ui-accent, #FF4F00); } .wx-re .ic { width: 13px; height: 13px; }
+    .wb-spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: wbSpin .7s linear infinite; }
     @keyframes wbSpin { to { transform: rotate(360deg); } }
-    .weather-badge.just-updated { animation: wbDone 1s ease-out; }
+    .wx-body.just-updated { animation: wbDone 1s ease-out; }
     @keyframes wbDone { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.45); } 100% { box-shadow: 0 0 0 10px rgba(22,163,74,0); } }
-    .weather-badge.update-failed { animation: wbShake .4s; }
+    .wx-body.update-failed { animation: wbShake .4s; }
     @keyframes wbShake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-    @media (prefers-reduced-motion: reduce) { .weather-badge.stale { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); } }
-    .city-edit-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--sub); cursor: pointer; padding: 0; }
-    .city-edit-btn.on { border-color: var(--border); color: var(--ink); }
-    .day-city-wrap:not(.open) { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .wx-body.just-updated, .wx-body.update-failed { animation: none; } }
 
     .solar-meta {
       display: flex;
@@ -1304,6 +1288,26 @@
     .modal-backdrop.open {
       display: flex;
     }
+    /* 選時區頁、時區欄位 */
+    #tzPickModal { z-index: 2210; }
+    .modal-sheet.tzp-sheet { max-width: 460px; display: flex; flex-direction: column; height: min(720px, 86vh) !important; height: min(720px, 86dvh) !important; overflow: hidden; }
+    @media (max-width: 767px) { .modal-sheet.tzp-sheet { height: 90vh !important; height: 90dvh !important; } html:not([data-mode="dark"]) :is(#tzpInput, #wxpInput):not(:focus) { background: var(--ui-soft, #F3F1EC) !important; } }
+    .tzp-find { display: flex; gap: 8px; flex: none; padding: 2px 0 8px; }
+    .tzp-find .form-input { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; }
+    .tzp-find .pill-btn { flex: none; min-height: 44px; min-width: 64px; justify-content: center; }
+    .tzp-find [hidden] { display: none; }
+    .tzp-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 2px 2px 24px; }
+    .tzp-g { flex: none; font-size: 12.5px; font-weight: 700; color: var(--sub); padding-top: 8px; }
+    .tzp-row { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 6px; background: var(--ui-soft, #F3F1EC); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    html[data-mode="dark"] .tzp-row { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+    .tzp-row:disabled { opacity: .55; cursor: default; }
+    .tzp-row:focus-visible, .tz-field:focus-visible { outline: 2px solid var(--ui-accent, #FF4F00); outline-offset: 1px; }
+    .tzp-n { flex: 1; min-width: 0; } .tzp-n b { display: block; font-size: 15px; font-weight: 700; } .tzp-n small { display: block; margin-top: 2px; font-size: 12px; color: var(--sub); }
+    .tzp-t { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sub); }
+    .tzp-ok { flex: none; width: 18px; height: 18px; color: var(--ui-accent, #FF4F00); visibility: hidden; } .tzp-row.on .tzp-ok { visibility: visible; }
+    .tzp-note { margin: 6px 2px; font-size: 13px; line-height: 1.6; color: var(--sub); } .tzp-src { font-size: 11px; color: var(--sub); }
+    .tz-field { text-align: left; cursor: pointer; min-height: 44px; } #fEndTzBox[hidden], .tz-split[hidden] { display: none; }
+    .tz-split { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: var(--ink); cursor: pointer; } .tz-split input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--ui-accent, #FF4F00); }
     .move-day-sheet { max-width: 420px; }
     .mood-sheet { max-width: 440px; }
     .mood-for { font-size: 14px; font-weight: 800; color: var(--sub); margin: 0 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2109,8 +2113,6 @@
 
     .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .weather-strip > div:first-child { flex: 1 1 260px; min-width: 0; }
-    .day-city-wrap { flex: 1 1 64px; min-width: 64px; min-height: 30px; padding: 4px 7px; }
-    .day-city-wrap span { display: none; }
 
     /* ---------- 我到了（打卡）---------- */
     .status-btn.pin-btn { padding: 0; width: 30px; justify-content: center; }
@@ -2262,7 +2264,7 @@
     html[data-mode="dark"] body:not(.theme-metallic):not(.theme-lilac) { --accent: #FF6A26 !important; --accent-soft: #3D2216 !important; }
     /* 卡片、按鈕、輸入框 */
     html[data-mode="dark"] body :is(.timeline-card, .form-card, .trip-tab, .pill-btn, .mini-btn, .status-btn, .day-pill,
-      .weather-badge, .emoji-popover, .emoji-opt, .footer-corner-toggle, .quick-expense-drawer, .card-finance-box,
+      .emoji-popover, .emoji-opt, .footer-corner-toggle, .quick-expense-drawer, .card-finance-box,
       .share-drawer-panel, .share-tool-tab, .theme-select-pill, .home-tz-sub, .csv-guide, .csv-prev-list, .fb-cat,
       .mem-back, .bottom-sheet, .google-signin-btn, .mem-card, .mem-summary div, .ld-cd) {
       background: var(--card) !important;
@@ -2584,9 +2586,6 @@
     /* ---------- 拍立得：直接在照片上調整 ---------- */
     .polaroid-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card2, #EDEBE6); font-size: 12.5px; color: var(--sub); line-height: 1.5; }
     .polaroid-hint b { display: block; color: var(--ink); font-size: 13.5px; }
-
-    /* ---------- 所在城市查不到時 ---------- */
-    .day-city-wrap.warn, html[data-mode="dark"] body .day-city-wrap.warn { border: 1.5px dashed var(--accent) !important; }
 
     /* ---------- 提示訊息 ---------- */
     .app-toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 16px); transform: translateX(-50%); z-index: 2400; width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); border-radius: 16px; padding: 11px 16px; font-weight: 800; font-size: 13.5px; line-height: 1.55; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: hdIn .18s ease-out; cursor: pointer; }
@@ -3752,13 +3751,8 @@ body.ui26 .day-pill.seg-pill { background: var(--ui-line, #ECE9E3); padding: 3px
 body.ui26 .day-pills .seg-label { white-space: nowrap; }
 body.ui26 #timetableToggleBtn { flex: none; border: 0; background: transparent; color: var(--ui-ink, #2A2724); box-shadow: none; font-weight: 600; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
 body.ui26 #timetableToggleBtn.primary { background: var(--ui-charcoal, #6B6661) !important; color: #fff !important; font-weight: 700; }
-/* 日期・天氣・城市：一行字，不加底色框 */
+/* 日期：不加底色框 */
 body.ui26 #activeDayDateBadge { background: transparent !important; padding: 0 !important; font-size: 16px !important; font-variant-numeric: tabular-nums; }
-body.ui26 #stickyWeatherCard .weather-badge { background: transparent; border: 0; padding: 4px 2px; font-size: 13px; }
-body.ui26 #stickyWeatherCard .weather-badge.stale { animation: none; box-shadow: none; }
-body.ui26 #stickyWeatherCard .weather-badge.stale .wb-refresh { color: var(--ui-accent, #FF4F00); }
-body.ui26 #stickyWeatherCard .city-edit-btn { border: 0; }
-body.ui26 #stickyWeatherCard .day-city-wrap { background: var(--ui-line, #ECE9E3); border: 0; border-radius: 6px; }
 /* 當日記事摘要：淺灰色塊 */
 body.ui26 #stickyWeatherCard .day-meta-input-wrap { background: #EFECE6; border: 0; border-radius: 6px; padding: 4px 9px; box-shadow: none; }
 body.ui26 #stickyWeatherCard .day-meta-input { font-size: 12.5px; background: transparent; border: 0; }
@@ -4162,12 +4156,12 @@ body.ui26 .modal-backdrop { background: rgba(42, 39, 36, .42); backdrop-filter: 
   body.ui26 .modal-sheet > .modal-header > .modal-title { flex: 1; min-width: 0; }
 
   /* 底部面板：從下面滑出、拉把、✕ 在右 */
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #cityPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) { align-items: flex-end; }
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #cityPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet { height: auto; max-height: 92vh; max-height: 92dvh; background: #fff; border-radius: 14px 14px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); animation: u26SheetUp .26s cubic-bezier(.2,.8,.2,1); }
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #cityPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: #DDD5C8; margin: 0 auto 10px; }
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #cityPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet > .modal-header { position: static; margin: 0 0 8px; padding: 0; background: none; justify-content: space-between; }
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #cityPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet > .modal-header > button:is([aria-label="關閉"],[aria-label="Close"]) { order: 0; margin-right: -12px; }
-  html[data-mode="dark"] body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #cityPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet { background: var(--ui-card); }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) { align-items: flex-end; }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet { height: auto; max-height: 92vh; max-height: 92dvh; background: #fff; border-radius: 14px 14px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); animation: u26SheetUp .26s cubic-bezier(.2,.8,.2,1); }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: #DDD5C8; margin: 0 auto 10px; }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet > .modal-header { position: static; margin: 0 0 8px; padding: 0; background: none; justify-content: space-between; }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet > .modal-header > button:is([aria-label="關閉"],[aria-label="Close"]) { order: 0; margin-right: -12px; }
+  html[data-mode="dark"] body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet { background: var(--ui-card); }
 }
 @keyframes u26SheetUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { body.ui26 .modal-sheet { animation: none !important; } }
@@ -4232,19 +4226,8 @@ body.ui26 .u26-day-view { order: 1; margin-top: 12px; }
 body.ui26 .u26-day-view .seg-view-toggle { margin: 0; }
 /* 日期・天氣・城市：一行字 */
 body.ui26 #stickyWeatherCard .weather-strip { margin: 12px 0 0; }
-body.ui26 #stickyWeatherCard .weather-strip > div:first-child { gap: 0 !important; flex-wrap: nowrap !important; min-width: 0; }
 body.ui26 #activeDayDateBadge { font-family: var(--sans) !important; font-size: 13px !important; font-weight: 400 !important; white-space: nowrap; }
 body.ui26 #activeDayDateBadge .u26-num { font-size: 17px; font-weight: 700; }
-body.ui26 #stickyWeatherCard .weather-badge { padding: 0; gap: 0; font-size: 13px; font-weight: 400; min-width: 0; white-space: nowrap; overflow: hidden; }
-body.ui26 #stickyWeatherCard .weather-badge .u26-num { font-weight: 700; }
-body.ui26 #stickyWeatherCard .weather-badge b.u26-num { margin-left: 3px; }
-body.ui26 #stickyWeatherCard .weather-badge .u26-wlo { color: var(--ui-sub, #5B564F); font-weight: 400; }
-body.ui26 #stickyWeatherCard .u26-wsep { margin: 0 5px; }
-body.ui26 #stickyWeatherCard .weather-badge .wb-refresh { display: none; }
-body.ui26 #stickyWeatherCard .weather-badge.stale .wb-refresh, body.ui26 #stickyWeatherCard .weather-badge.loading .wb-refresh { display: inline-flex; margin-left: 5px; }
-body.ui26 #stickyWeatherCard .city-edit-btn { width: 30px; height: 30px; margin: -6px -4px -6px 2px; color: var(--ui-mute, #7A746B); flex: none; }
-body.ui26 #stickyWeatherCard .city-edit-btn .ic { width: 14px; height: 14px; }
-body.ui26 #stickyWeatherCard .day-city-wrap.open { margin-top: 6px; flex-basis: 100%; }
 /* 日照條：淡彩（顏色由程式依日出日落畫），圓角 5px */
 body.ui26 .solar-track { margin: 16px 0 4px; border-radius: 5px; }
 body.ui26 .solar-meta { color: var(--ui-sub, #5B564F); }
@@ -5309,9 +5292,6 @@ body.ui26 .app-header .beta-tag { display: inline-block; margin-left: -7px; marg
 #syncText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-header div:has(> #cloudSyncStatusBadge) > :not(#cloudSyncStatusBadge) { flex: none; }
 .ld-beta { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--accent); vertical-align: super; margin-left: 1px; line-height: 0; }
-/* 當日卡改城市：輸入框打開時自己一行，不擠到天氣（2026-12-12） */
-body.ui26 #stickyWeatherCard .weather-strip > div:has(> .day-city-wrap.open) { flex-wrap: wrap !important; row-gap: 6px; }
-body.ui26 #stickyWeatherCard .day-city-wrap.open { flex: 1 0 100%; order: 10; min-height: 40px; }
 /* 新增／編輯行程的時間：「不排時間」和時間之間留空；「結束時間」和「當日」同一列、同一條基準線（2026-12-12） */
 body.ui26 #itemModal .u26-notime + .u26-times { margin-top: 14px !important; }
 body.ui26 #itemModal .u26-tlrow { display: flex; align-items: center; justify-content: flex-end; gap: 8px; height: 22px; margin: 0 0 2px; }
@@ -5894,23 +5874,15 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       </div>
 
       <div class="weather-strip">
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div class="wx-line">
           <span id="activeDayDateBadge" style="font-family:var(--mono); font-size:12.5px; font-weight:800; color:var(--ink); background:rgba(0,0,0,0.05); padding:4px 9px; border-radius:8px;">11/30 (一)</span>
-          <button type="button" class="weather-badge" id="weatherBadge" onclick="refreshRealtimeWeather(true)" aria-label="天氣，點一下更新">載入氣象中…</button>
-          <button type="button" class="city-edit-btn" id="cityEditBtn" onclick="toggleCityEdit()" aria-label="改天氣城市" title="天氣抓錯城市？點這裡改"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></button>
-          <div class="day-meta-input-wrap day-city-wrap" title="天氣依當天行程的地點自動判斷；抓錯時在這裡填城市">
-            <span style="display:inline-flex; color:var(--sub);"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></span>
-            <input type="text" class="day-meta-input" id="dayLocationInput" placeholder="所在城市" onchange="updateCurrentDayMeta('location', this.value); toggleCityEdit(false)" onkeydown="if (event.key === 'Enter' && !event.isComposing) this.blur()" onblur="setTimeout(() => toggleCityEdit(false), 150)" />
-          </div>
-        </div>
-        <div id="dayCityPlaceHint" style="display:none; font-size:11px; color:var(--sub); margin:2px 0 0 2px;"></div>
-        <div style="display:flex; gap:6px;">
+          <span id="wxBody" class="wx-body"><span class="wx-hint">載入氣象中…</span></span>
         </div>
       </div>
 
       <div class="solar-meta">
-        <span id="sunriseLabel">日出 06:15</span>
-        <span id="sunsetLabel">日落 17:30</span>
+        <span id="sunriseLabel">日出 --:--</span>
+        <span id="sunsetLabel">日落 --:--</span>
       </div>
       <div class="solar-track" id="solarTrackBar"></div>
       <div id="u26DayProg" class="u26-day-prog" style="display:none;"></div>
@@ -5995,7 +5967,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         <input type="text" class="form-input" id="fTitle" placeholder="" />
 
         <label class="form-label" for="fDayIdx">日期</label>
-        <select class="form-select" id="fDayIdx"></select>
+        <select class="form-select" id="fDayIdx" onchange="tzFormDayPicked(this)"></select>
         <div class="u26-im-note" style="font-size:11.5px; color:var(--sub); margin:4px 2px 0;">換一天就會搬過去，時間不變</div>
       </div>
 
@@ -6136,16 +6108,20 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         </div>
 
 
-          <div class="form-row-2 mobile-stack" style="margin-top:10px;">
+          <!-- 平常只有一個時區；航班、或打開「結束在不同時區」才有第二個。真正的值在看不見的 select 裡 -->
+          <div class="form-row-2 mobile-stack" id="fTzRow" style="margin-top:10px;">
             <div>
-              <label class="form-label">開始時區</label>
-              <select class="form-select" id="fStartTz" onchange="updateTzHint()"></select>
+              <div class="form-label" id="fStartTzLabel">時區</div>
+              <select id="fStartTz" onchange="updateTzHint()" hidden></select>
+              <button type="button" class="form-select tz-field" id="fStartTzBtn" aria-haspopup="dialog" aria-labelledby="fStartTzLabel fStartTzBtn" onclick="openTzPicker('start')" data-notr></button>
             </div>
-            <div>
-              <label class="form-label">結束時區</label>
-              <select class="form-select" id="fEndTz" onchange="updateTzHint()"></select>
+            <div id="fEndTzBox">
+              <div class="form-label" id="fEndTzLabel">結束時區</div>
+              <select id="fEndTz" onchange="updateTzHint()" hidden></select>
+              <button type="button" class="form-select tz-field" id="fEndTzBtn" aria-haspopup="dialog" aria-labelledby="fEndTzLabel fEndTzBtn" onclick="openTzPicker('end')" data-notr></button>
             </div>
           </div>
+          <label class="tz-split" id="fTzSplitRow"><input type="checkbox" id="fTzSplit" onchange="tzFormSetSplit(this.checked)" /> <span>結束在不同時區</span></label>
 
         <!-- Base Budget & Extra Expenses Manager -->
         <div class="form-row-2" style="margin-top:10px;">
@@ -6466,14 +6442,38 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     </div>
   </div>
 
-  <!-- 同名城市 -->
-  <div class="modal-backdrop" id="cityPickModal">
-    <div class="modal-sheet" style="max-width: 400px;">
+  <!-- 選時區（2026-12-22，Z3）：行程、家鄉時區共用；規則見 openTzPicker -->
+  <div class="modal-backdrop" id="tzPickModal" role="dialog" aria-modal="true" aria-labelledby="tzpTitle" onkeydown="tzpKey(event)">
+    <div class="modal-sheet tzp-sheet">
       <div class="modal-header">
-        <div class="modal-title" id="cityPickTitle" style="font-size:16px;">是哪一個城市？</div>
-        <button class="pill-btn" onclick="window.__cityPickResolve ? window.__cityPickResolve(null) : closeModalBackdrop('cityPickModal')" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <div class="modal-title" id="tzpTitle" tabindex="-1" style="font-size:16px; outline:none;">選時區</div>
+        <button type="button" class="pill-btn" onclick="closeTzPicker()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
-      <div id="cityPickOptions" style="display:flex; flex-direction:column; gap:8px; max-height:60vh; overflow:auto;"></div>
+      <div class="tzp-find">
+        <input type="search" class="form-input" id="tzpInput" placeholder="搜尋城市或國家" aria-label="搜尋城市或國家" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" oninput="tzpRender()" />
+        <button type="button" class="pill-btn primary" id="tzpGo" onclick="tzpSearch()" hidden>搜尋</button>
+      </div>
+      <div id="tzpList" class="tzp-list" onclick="const b = event.target.closest('[data-tz]'); if (b) tzpChoose(b.dataset.tz);"></div>
+      <div id="tzpLive" role="status" style="position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);"></div>
+    </div>
+  </div>
+
+  <!-- 這天看哪裡的天氣（2026-12-22，天氣列改版）：點天氣列的地名打開；規則見 openWeatherCity -->
+  <div class="modal-backdrop" id="wxPickModal" role="dialog" aria-modal="true" aria-labelledby="wxpTitle" aria-describedby="wxpSub" onkeydown="pickKey(event, 'wxp', closeWeatherCity, wxpSearch)">
+    <div class="modal-sheet tzp-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="wxpTitle" tabindex="-1" style="font-size:16px; outline:none;">這天看哪裡的天氣</div>
+          <div id="wxpSub" style="font-size:12px; color:var(--sub); margin-top:2px;" data-notr></div>
+        </div>
+        <button type="button" class="pill-btn" onclick="closeWeatherCity()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="tzp-find">
+        <input type="search" class="form-input" id="wxpInput" placeholder="搜尋城市" aria-label="搜尋城市" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" oninput="wxpRender()" />
+        <button type="button" class="pill-btn primary" id="wxpGo" onclick="wxpSearch()" hidden>搜尋</button>
+      </div>
+      <div id="wxpList" class="tzp-list" onclick="const b = event.target.closest('[data-i]'); if (b) wxpChoose(+b.dataset.i);"></div>
+      <div id="wxpLive" role="status" style="position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);" data-notr></div>
     </div>
   </div>
 
@@ -6786,10 +6786,11 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           <span class="u26-set-lbl" style="flex:none; font-size:13px; font-weight:800;">名字</span>
           <input type="text" class="form-input" id="profileDisplayNameInput" placeholder="還沒設定" oninput="u26ProfileNameInput()" onchange="u26ProfileApplyNow()" style="flex:1; min-width:0;" />
         </label>
-        <label class="u26-set-row" style="display:flex; align-items:center; gap:10px;">
-          <span class="u26-set-lbl" style="flex:none; font-size:13px; font-weight:800;">家鄉時區</span>
-          <select class="form-select" id="profileDefaultHomeTzSelect" onchange="u26ProfileApplyNow()" style="flex:1; min-width:0;"></select><span class="u26-caret u26-only" aria-hidden="true">▾</span>
-        </label>
+        <div class="u26-set-row" style="display:flex; align-items:center; gap:10px;">
+          <span class="u26-set-lbl" id="profileHomeTzLabel" style="flex:none; font-size:13px; font-weight:800;">家鄉時區</span>
+          <select id="profileDefaultHomeTzSelect" hidden></select>
+          <button type="button" class="form-select tz-field" id="profileDefaultHomeTzSelectBtn" aria-haspopup="dialog" aria-labelledby="profileHomeTzLabel profileDefaultHomeTzSelectBtn" onclick="openTzPicker('home')" style="flex:1; min-width:0;" data-notr></button><span class="u26-caret u26-only" aria-hidden="true">▾</span>
+        </div>
         <label class="u26-set-row" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
           <span style="font-size:13px; font-weight:800;">出國時顯示家鄉時間</span>
           <input type="checkbox" class="u26-tg" id="profileShowHomeTzCheck" style="width:18px; height:18px; flex:none;" onchange="toggleHomeTzCompareFromProfile(this.checked)" />
@@ -7357,7 +7358,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       { id: "Europe/Paris", label: "Europe/Paris (巴黎/歐洲)" }
     ];
 
-    // 全球時區：常用的放最上面，其餘依洲分組。中文名只寫旅客常去的城市，其餘顯示英文城市名
+    // 全球時區：常用的放最上面，其餘依洲分組。其餘城市的中文名在下面的 TZ_ZH_MORE
     const TZ_ZH = {
       "Asia/Taipei": "台北", "Asia/Tokyo": "東京", "Asia/Seoul": "首爾", "Asia/Hong_Kong": "香港", "Asia/Macau": "澳門",
       "Asia/Shanghai": "中國（北京、上海）", "Asia/Singapore": "新加坡", "Asia/Kuala_Lumpur": "吉隆坡", "Asia/Bangkok": "曼谷",
@@ -7386,7 +7387,101 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       "Africa/Lagos": "拉哥斯", "Africa/Addis_Ababa": "阿迪斯阿貝巴", "Africa/Tunis": "突尼斯", "Africa/Accra": "阿克拉", "Indian/Reunion": "留尼旺",
       "UTC": "UTC 世界協調時間"
     };
-    const TZ_GROUPS = [["Asia", "亞洲"], ["Europe", "歐洲"], ["America", "美洲"], ["Pacific", "太平洋"], ["Australia", "澳洲"], ["Africa", "非洲"], ["Atlantic", "大西洋"], ["Indian", "印度洋"], ["Antarctica", "南極"]];
+    // 表格匯入、當日城市反查時區只用上面這些名稱。下面補的只拿來顯示，避免同名城市猜錯（例如美國的聖路易斯被當成阿根廷）
+    const TZ_ZH_LOOKUP = Object.keys(TZ_ZH);
+    // 其餘時區的台灣中文名，和 App 用同一份（tools/tz-zh/tz-names.json）
+    const TZ_ZH_MORE = {
+      "Africa/Abidjan": "阿比讓", "Africa/Algiers": "阿爾及爾", "Africa/Asmara": "阿斯瑪拉", "Africa/Bamako": "巴馬科", "Africa/Bangui": "班吉", "Africa/Banjul": "班竹", "Africa/Bissau": "比紹",
+      "Africa/Blantyre": "布蘭太爾", "Africa/Brazzaville": "布拉柴維爾", "Africa/Bujumbura": "布松布拉", "Africa/Ceuta": "休達", "Africa/Conakry": "柯那克里", "Africa/Dakar": "達喀爾",
+      "Africa/Dar_es_Salaam": "三蘭港", "Africa/Djibouti": "吉布地", "Africa/Douala": "杜阿拉", "Africa/El_Aaiun": "阿尤恩", "Africa/Freetown": "自由城", "Africa/Gaborone": "嘉柏隆里",
+      "Africa/Harare": "哈拉雷", "Africa/Juba": "朱巴", "Africa/Kampala": "坎帕拉", "Africa/Khartoum": "喀土穆", "Africa/Kigali": "基加利", "Africa/Kinshasa": "金夏沙",
+      "Africa/Libreville": "利伯維爾", "Africa/Lome": "洛美", "Africa/Luanda": "羅安達", "Africa/Lubumbashi": "盧本巴希", "Africa/Lusaka": "路沙卡", "Africa/Malabo": "馬拉博",
+      "Africa/Maputo": "馬普托", "Africa/Maseru": "馬賽魯", "Africa/Mbabane": "墨巴本", "Africa/Mogadishu": "摩加迪休", "Africa/Monrovia": "蒙羅維亞", "Africa/Ndjamena": "恩賈梅納",
+      "Africa/Niamey": "尼亞美", "Africa/Nouakchott": "諾克少", "Africa/Ouagadougou": "瓦加杜古", "Africa/Porto-Novo": "波多諾佛", "Africa/Sao_Tome": "聖多美", "Africa/Tripoli": "的黎波里",
+      "Africa/Windhoek": "溫得和克", "America/Adak": "艾達克", "America/Anguilla": "安奎拉", "America/Antigua": "安地卡", "America/Araguaina": "阿拉圭那",
+      "America/Argentina/Catamarca": "卡塔馬卡", "America/Argentina/Cordoba": "科爾多瓦", "America/Argentina/Jujuy": "胡胡伊", "America/Argentina/La_Rioja": "拉里奧哈",
+      "America/Argentina/Mendoza": "門多薩", "America/Argentina/Rio_Gallegos": "里奧加耶戈斯", "America/Argentina/Salta": "薩爾塔", "America/Argentina/San_Juan": "聖胡安",
+      "America/Argentina/San_Luis": "聖路易斯", "America/Argentina/Tucuman": "吐庫曼", "America/Argentina/Ushuaia": "烏斯懷亞", "America/Aruba": "荷屬阿魯巴", "America/Asuncion": "亞松森",
+      "America/Atikokan": "阿蒂科肯", "America/Bahia": "巴伊阿", "America/Bahia_Banderas": "巴伊亞班德拉斯", "America/Barbados": "巴貝多", "America/Belem": "貝倫", "America/Belize": "貝里斯",
+      "America/Blanc-Sablon": "白朗薩布隆", "America/Boa_Vista": "保維斯塔", "America/Boise": "博伊西", "America/Cambridge_Bay": "劍橋灣", "America/Campo_Grande": "大坎普",
+      "America/Caracas": "卡拉卡斯", "America/Cayenne": "卡宴", "America/Cayman": "開曼群島", "America/Chihuahua": "奇瓦瓦", "America/Ciudad_Juarez": "華雷斯", "America/Coyhaique": "科伊艾克",
+      "America/Creston": "克雷斯頓", "America/Cuiaba": "古雅巴", "America/Curacao": "古拉索", "America/Danmarkshavn": "丹馬沙文", "America/Dawson": "道森", "America/Dawson_Creek": "道森克里克",
+      "America/Detroit": "底特律", "America/Dominica": "多米尼克", "America/Eirunepe": "艾魯內佩", "America/El_Salvador": "薩爾瓦多", "America/Fort_Nelson": "納爾遜堡",
+      "America/Fortaleza": "福塔力莎", "America/Glace_Bay": "格雷斯貝", "America/Goose_Bay": "鵝灣", "America/Grand_Turk": "大特克島", "America/Grenada": "格瑞納達",
+      "America/Guadeloupe": "瓜地洛普", "America/Guatemala": "瓜地馬拉", "America/Guyana": "蓋亞那", "America/Hermosillo": "埃莫西約", "America/Indiana/Indianapolis": "印第安那波里斯",
+      "America/Indiana/Knox": "印第安那州諾克斯", "America/Indiana/Marengo": "印第安那州馬倫哥", "America/Indiana/Petersburg": "印第安那州彼得堡", "America/Indiana/Tell_City": "印第安那州泰爾城",
+      "America/Indiana/Vevay": "印第安那州維威", "America/Indiana/Vincennes": "印第安那州溫森斯", "America/Indiana/Winamac": "印第安那州威納馬克", "America/Inuvik": "伊奴維克", "America/Iqaluit": "伊魁特",
+      "America/Jamaica": "牙買加", "America/Juneau": "朱諾", "America/Kentucky/Louisville": "路易斯維爾", "America/Kentucky/Monticello": "肯塔基州蒙地卻羅", "America/Kralendijk": "克拉倫代克",
+      "America/Lower_Princes": "下太子區", "America/Maceio": "馬瑟歐", "America/Managua": "馬拿瓜", "America/Manaus": "瑪瑙斯", "America/Marigot": "馬里戈特", "America/Martinique": "馬丁尼克",
+      "America/Matamoros": "馬塔莫羅斯", "America/Mazatlan": "馬薩特蘭", "America/Menominee": "美諾米尼", "America/Merida": "梅里達", "America/Metlakatla": "梅特拉卡特拉",
+      "America/Miquelon": "密啟崙", "America/Moncton": "蒙克頓", "America/Monterrey": "蒙特雷", "America/Montevideo": "蒙特維多", "America/Montserrat": "蒙哲臘", "America/Nassau": "拿索",
+      "America/Nome": "諾姆", "America/Noronha": "諾倫哈", "America/North_Dakota/Beulah": "北達科他州布由拉", "America/North_Dakota/Center": "北達科他州森特",
+      "America/North_Dakota/New_Salem": "北達科他州紐沙倫", "America/Nuuk": "努克", "America/Ojinaga": "奧希納加", "America/Paramaribo": "巴拉馬利波", "America/Port-au-Prince": "太子港",
+      "America/Port_of_Spain": "西班牙港", "America/Porto_Velho": "韋柳港", "America/Punta_Arenas": "蓬塔阿雷納斯", "America/Rankin_Inlet": "蘭今灣", "America/Recife": "雷西非",
+      "America/Regina": "里賈納", "America/Resolute": "羅斯魯特", "America/Rio_Branco": "里約布蘭", "America/Santarem": "聖塔倫", "America/Santo_Domingo": "聖多明哥",
+      "America/Scoresbysund": "伊托科爾托米特", "America/Sitka": "錫特卡", "America/St_Barthelemy": "聖巴托洛繆島", "America/St_Kitts": "聖基茨", "America/St_Lucia": "聖露西亞",
+      "America/St_Thomas": "聖托馬斯", "America/St_Vincent": "聖文森", "America/Swift_Current": "斯威夫特卡倫特", "America/Tegucigalpa": "德古斯加巴", "America/Thule": "杜里",
+      "America/Tijuana": "提華納", "America/Tortola": "托爾托拉", "America/Whitehorse": "懷特霍斯", "America/Winnipeg": "溫尼伯", "America/Yakutat": "雅庫塔", "Antarctica/Casey": "凱西",
+      "Antarctica/Davis": "戴維斯", "Antarctica/DumontDUrville": "杜蒙杜比爾", "Antarctica/Macquarie": "麥覺理島", "Antarctica/Mawson": "莫森", "Antarctica/McMurdo": "麥克默多",
+      "Antarctica/Palmer": "帕麥", "Antarctica/Rothera": "羅瑟拉", "Antarctica/Syowa": "昭和基地", "Antarctica/Troll": "綽爾", "Antarctica/Vostok": "沃斯托克",
+      "Arctic/Longyearbyen": "隆意耳拜恩", "Asia/Aden": "亞丁", "Asia/Amman": "安曼", "Asia/Anadyr": "阿那底", "Asia/Aqtau": "阿克套", "Asia/Aqtobe": "阿克托比", "Asia/Ashgabat": "阿什哈巴特",
+      "Asia/Atyrau": "阿特勞", "Asia/Baghdad": "巴格達", "Asia/Bahrain": "巴林", "Asia/Baku": "巴庫", "Asia/Barnaul": "巴爾瑙爾", "Asia/Beirut": "貝魯特", "Asia/Bishkek": "比什凱克",
+      "Asia/Chita": "赤塔", "Asia/Damascus": "大馬士革", "Asia/Dili": "帝力", "Asia/Dushanbe": "杜桑貝", "Asia/Famagusta": "法馬古斯塔", "Asia/Gaza": "加薩", "Asia/Hebron": "赫布隆",
+      "Asia/Hovd": "科布多", "Asia/Irkutsk": "伊爾庫次克", "Asia/Jayapura": "加亞布拉", "Asia/Kabul": "喀布爾", "Asia/Kamchatka": "堪察加", "Asia/Khandyga": "堪地加",
+      "Asia/Krasnoyarsk": "克拉斯諾亞爾斯克", "Asia/Kuching": "古晉", "Asia/Kuwait": "科威特", "Asia/Magadan": "馬加丹", "Asia/Muscat": "馬斯喀特", "Asia/Nicosia": "尼古西亞",
+      "Asia/Novokuznetsk": "新庫茲涅茨克", "Asia/Novosibirsk": "新西伯利亞", "Asia/Omsk": "鄂木斯克", "Asia/Oral": "烏拉爾", "Asia/Pontianak": "坤甸", "Asia/Pyongyang": "平壤",
+      "Asia/Qostanay": "庫斯塔奈", "Asia/Qyzylorda": "克孜勒奧爾達", "Asia/Sakhalin": "庫頁島", "Asia/Samarkand": "撒馬爾罕", "Asia/Srednekolymsk": "中科雷姆斯克", "Asia/Tehran": "德黑蘭",
+      "Asia/Tomsk": "托木斯克", "Asia/Urumqi": "烏魯木齊", "Asia/Ust-Nera": "烏斯內拉", "Asia/Vladivostok": "海參崴", "Asia/Yakutsk": "雅庫次克", "Asia/Yekaterinburg": "葉卡捷林堡",
+      "Asia/Yerevan": "葉里溫", "Atlantic/Bermuda": "百慕達", "Atlantic/Cape_Verde": "維德角", "Atlantic/Faroe": "法羅群島", "Atlantic/Madeira": "馬得拉群島", "Atlantic/South_Georgia": "南喬治亞",
+      "Atlantic/St_Helena": "聖赫勒拿島", "Atlantic/Stanley": "史坦利", "Australia/Broken_Hill": "布羅肯希爾", "Australia/Eucla": "尤克拉", "Australia/Lindeman": "林德曼",
+      "Australia/Lord_Howe": "豪勳爵島", "Europe/Andorra": "安道爾", "Europe/Astrakhan": "阿斯特拉罕", "Europe/Belgrade": "貝爾格勒", "Europe/Bratislava": "布拉提斯拉瓦", "Europe/Busingen": "布辛根",
+      "Europe/Chisinau": "基西紐", "Europe/Gibraltar": "直布羅陀", "Europe/Guernsey": "根息島", "Europe/Isle_of_Man": "曼島", "Europe/Jersey": "澤西島", "Europe/Kaliningrad": "加里寧格勒",
+      "Europe/Kirov": "基洛夫", "Europe/Ljubljana": "盧比安納", "Europe/Malta": "馬爾他", "Europe/Mariehamn": "瑪麗港", "Europe/Minsk": "明斯克", "Europe/Podgorica": "波多里察",
+      "Europe/Samara": "沙馬拉", "Europe/San_Marino": "聖馬利諾", "Europe/Sarajevo": "塞拉耶佛", "Europe/Saratov": "薩拉托夫", "Europe/Simferopol": "辛非洛浦", "Europe/Skopje": "史高比耶",
+      "Europe/Sofia": "索菲亞", "Europe/Tirane": "地拉那", "Europe/Ulyanovsk": "烏里揚諾夫斯克", "Europe/Vaduz": "瓦都茲", "Europe/Vatican": "梵蒂岡", "Europe/Volgograd": "伏爾加格勒",
+      "Indian/Antananarivo": "安塔那那利弗", "Indian/Chagos": "查戈斯", "Indian/Christmas": "聖誕島", "Indian/Cocos": "科科斯群島", "Indian/Comoro": "科摩羅群島", "Indian/Kerguelen": "凱爾蓋朗島",
+      "Indian/Mahe": "馬埃島", "Indian/Mayotte": "馬約特島", "Pacific/Apia": "阿皮亞", "Pacific/Bougainville": "布干維爾", "Pacific/Chatham": "查塔姆群島", "Pacific/Chuuk": "楚克",
+      "Pacific/Easter": "復活節島", "Pacific/Efate": "埃法特", "Pacific/Fakaofo": "法考福", "Pacific/Funafuti": "富那富提", "Pacific/Galapagos": "加拉巴哥群島", "Pacific/Gambier": "甘比爾群島",
+      "Pacific/Guadalcanal": "瓜達康納爾島", "Pacific/Kanton": "坎頓島", "Pacific/Kiritimati": "基里地馬地島", "Pacific/Kosrae": "科斯瑞", "Pacific/Kwajalein": "瓜加林島", "Pacific/Majuro": "馬朱諾",
+      "Pacific/Marquesas": "馬可薩斯島", "Pacific/Midway": "中途島", "Pacific/Nauru": "諾魯", "Pacific/Niue": "紐埃島", "Pacific/Norfolk": "諾福克島", "Pacific/Pago_Pago": "巴哥巴哥",
+      "Pacific/Pitcairn": "皮特肯群島", "Pacific/Pohnpei": "波納佩", "Pacific/Port_Moresby": "莫士比港", "Pacific/Rarotonga": "拉羅湯加", "Pacific/Tarawa": "塔拉瓦",
+      "Pacific/Tongatapu": "東加塔布島", "Pacific/Wake": "威克島", "Pacific/Wallis": "瓦利斯"
+    };
+    Object.keys(TZ_ZH_MORE).forEach(id => { if (!TZ_ZH[id]) TZ_ZH[id] = TZ_ZH_MORE[id]; });
+    // 時區的舊名 → 正式名稱，和 App 用同一份（tools/tz-zh/tz-alias.json）；不直接用 IANA 的對照，因為它會把併區的指到別的城市（冰島變阿比讓）。Chrome 的時區清單還在用舊名，例如 Asia/Calcutta
+    const TZ_ALIAS = {
+      "Africa/Asmera": "Africa/Asmara", "Africa/Timbuktu": "Africa/Bamako", "America/Argentina/ComodRivadavia": "America/Argentina/Catamarca", "America/Atka": "America/Adak",
+      "America/Buenos_Aires": "America/Argentina/Buenos_Aires", "America/Catamarca": "America/Argentina/Catamarca", "America/Coral_Harbour": "America/Atikokan",
+      "America/Cordoba": "America/Argentina/Cordoba", "America/Ensenada": "America/Tijuana", "America/Fort_Wayne": "America/Indiana/Indianapolis",
+      "America/Godthab": "America/Nuuk", "America/Indianapolis": "America/Indiana/Indianapolis", "America/Jujuy": "America/Argentina/Jujuy",
+      "America/Knox_IN": "America/Indiana/Knox", "America/Louisville": "America/Kentucky/Louisville", "America/Mendoza": "America/Argentina/Mendoza",
+      "America/Montreal": "America/Toronto", "America/Nipigon": "America/Toronto", "America/Pangnirtung": "America/Iqaluit", "America/Porto_Acre": "America/Rio_Branco",
+      "America/Rainy_River": "America/Winnipeg", "America/Rosario": "America/Argentina/Cordoba", "America/Santa_Isabel": "America/Tijuana",
+      "America/Shiprock": "America/Denver", "America/Thunder_Bay": "America/Toronto", "America/Virgin": "America/St_Thomas", "America/Yellowknife": "America/Edmonton",
+      "Antarctica/South_Pole": "Pacific/Auckland", "Asia/Ashkhabad": "Asia/Ashgabat", "Asia/Calcutta": "Asia/Kolkata", "Asia/Choibalsan": "Asia/Ulaanbaatar",
+      "Asia/Chongqing": "Asia/Shanghai", "Asia/Chungking": "Asia/Shanghai", "Asia/Dacca": "Asia/Dhaka", "Asia/Harbin": "Asia/Shanghai", "Asia/Istanbul": "Europe/Istanbul",
+      "Asia/Kashgar": "Asia/Urumqi", "Asia/Katmandu": "Asia/Kathmandu", "Asia/Macao": "Asia/Macau", "Asia/Rangoon": "Asia/Yangon", "Asia/Saigon": "Asia/Ho_Chi_Minh",
+      "Asia/Tel_Aviv": "Asia/Jerusalem", "Asia/Thimbu": "Asia/Thimphu", "Asia/Ujung_Pandang": "Asia/Makassar", "Asia/Ulan_Bator": "Asia/Ulaanbaatar",
+      "Atlantic/Faeroe": "Atlantic/Faroe", "Atlantic/Jan_Mayen": "Europe/Oslo", "Australia/ACT": "Australia/Sydney", "Australia/Canberra": "Australia/Sydney",
+      "Australia/Currie": "Australia/Hobart", "Australia/LHI": "Australia/Lord_Howe", "Australia/NSW": "Australia/Sydney", "Australia/North": "Australia/Darwin",
+      "Australia/Queensland": "Australia/Brisbane", "Australia/South": "Australia/Adelaide", "Australia/Tasmania": "Australia/Hobart",
+      "Australia/Victoria": "Australia/Melbourne", "Australia/West": "Australia/Perth", "Australia/Yancowinna": "Australia/Broken_Hill", "Brazil/Acre": "America/Rio_Branco",
+      "Brazil/DeNoronha": "America/Noronha", "Brazil/East": "America/Sao_Paulo", "Brazil/West": "America/Manaus", "CET": "Europe/Brussels",
+      "Canada/Atlantic": "America/Halifax", "Canada/Central": "America/Winnipeg", "Canada/Eastern": "America/Toronto", "Canada/Mountain": "America/Edmonton",
+      "Canada/Newfoundland": "America/St_Johns", "Canada/Pacific": "America/Vancouver", "Canada/Saskatchewan": "America/Regina", "Canada/Yukon": "America/Whitehorse",
+      "Chile/Continental": "America/Santiago", "Chile/EasterIsland": "Pacific/Easter", "Cuba": "America/Havana", "EET": "Europe/Athens", "EST": "America/Panama",
+      "Egypt": "Africa/Cairo", "Eire": "Europe/Dublin", "Europe/Belfast": "Europe/London", "Europe/Kiev": "Europe/Kyiv", "Europe/Nicosia": "Asia/Nicosia",
+      "Europe/Tiraspol": "Europe/Chisinau", "Europe/Uzhgorod": "Europe/Kyiv", "Europe/Zaporozhye": "Europe/Kyiv", "GB": "Europe/London", "GB-Eire": "Europe/London",
+      "HST": "Pacific/Honolulu", "Hongkong": "Asia/Hong_Kong", "Iceland": "Atlantic/Reykjavik", "Iran": "Asia/Tehran", "Israel": "Asia/Jerusalem",
+      "Jamaica": "America/Jamaica", "Japan": "Asia/Tokyo", "Kwajalein": "Pacific/Kwajalein", "Libya": "Africa/Tripoli", "MET": "Europe/Brussels", "MST": "America/Phoenix",
+      "Mexico/BajaNorte": "America/Tijuana", "Mexico/BajaSur": "America/Mazatlan", "Mexico/General": "America/Mexico_City", "NZ": "Pacific/Auckland",
+      "NZ-CHAT": "Pacific/Chatham", "Navajo": "America/Denver", "PRC": "Asia/Shanghai", "Pacific/Enderbury": "Pacific/Kanton", "Pacific/Johnston": "Pacific/Honolulu",
+      "Pacific/Ponape": "Pacific/Pohnpei", "Pacific/Samoa": "Pacific/Pago_Pago", "Pacific/Truk": "Pacific/Chuuk", "Pacific/Yap": "Pacific/Chuuk", "Poland": "Europe/Warsaw",
+      "Portugal": "Europe/Lisbon", "ROC": "Asia/Taipei", "ROK": "Asia/Seoul", "Singapore": "Asia/Singapore", "Turkey": "Europe/Istanbul", "US/Alaska": "America/Anchorage",
+      "US/Aleutian": "America/Adak", "US/Arizona": "America/Phoenix", "US/Central": "America/Chicago", "US/East-Indiana": "America/Indiana/Indianapolis",
+      "US/Eastern": "America/New_York", "US/Hawaii": "Pacific/Honolulu", "US/Indiana-Starke": "America/Indiana/Knox", "US/Michigan": "America/Detroit",
+      "US/Mountain": "America/Denver", "US/Pacific": "America/Los_Angeles", "US/Samoa": "Pacific/Pago_Pago", "W-SU": "Europe/Moscow", "WET": "Europe/Lisbon"
+    };
     function tzOffsetMinutes(tz) {
       try {
         const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "longOffset" }).formatToParts(new Date());
@@ -7400,43 +7495,356 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       return `UTC${o < 0 ? "−" : "+"}${Math.floor(a / 60)}${a % 60 ? ":" + String(a % 60).padStart(2, "0") : ""}`;
     }
     function tzParen(x) { return window.TG_LANG === "en" ? ` (${x})` : `（${x}）`; }
+    // GMT±N 這種技術名稱（只會出現在舊資料）：寫成 UTC−5。注意 Etc/GMT+5 是 UTC−5
+    function tzIsFixed(tz) { return /^(Etc\/)?GMT[+-]?\d+$/.test(String(tz)); }
     function tzDisplayName(tz) {
+      if (tzIsFixed(tz)) return tzOffsetLabel(tz);
       if (window.TG_LANG === "en") return tz === "UTC" ? "UTC" : String(tz).split("/").pop().replace(/_/g, " ");
-      return TZ_ZH[tz] || String(tz).split("/").pop().replace(/_/g, " ");
+      if (/^(Etc\/)?(UTC|UCT|GMT|Greenwich|Universal|Zulu)$/.test(String(tz))) return TZ_ZH.UTC;
+      return TZ_ZH[tz] || TZ_ZH[TZ_ALIAS[tz]] || String(tz).split("/").pop().replace(/_/g, " ");
     }
-    let _tzOptionsHtmlCache = "";
-    function buildTzOptionsHtml() {
-      if (_tzOptionsHtmlCache) return _tzOptionsHtmlCache;
-      let all = [];
-      try { all = Intl.supportedValuesOf("timeZone"); } catch (e) { all = []; }
-      const known = new Set(all);
-      TIMEZONES.forEach(t => known.add(t.id));
-      Object.keys(TZ_ZH).forEach(id => { if (all.length === 0) known.add(id); });
-      const opt = (id) => `<option value="${id}">${escapeHtml(tzDisplayName(id))}${tzParen(tzOffsetLabel(id))}</option>`;
-      const common = TIMEZONES.map(t => t.id);
-      let html = `<optgroup label="常用">${common.map(opt).join("")}</optgroup>`;
-      const used = new Set(common);
-      TZ_GROUPS.forEach(([prefix, zh]) => {
-        const ids = [...known].filter(id => id.startsWith(prefix + "/") && !used.has(id));
-        if (!ids.length) return;
-        ids.sort((a, b) => (tzOffsetMinutes(a) - tzOffsetMinutes(b)) || tzDisplayName(a).localeCompare(tzDisplayName(b)));
-        ids.forEach(id => used.add(id));
-        html += `<optgroup label="${zh}">${ids.map(opt).join("")}</optgroup>`;
-      });
-      const rest = [...known].filter(id => !used.has(id));
-      if (rest.length) html += `<optgroup label="其他">${rest.map(opt).join("")}</optgroup>`;
-      _tzOptionsHtmlCache = html;
-      return html;
-    }
-    // 下拉選單裡沒有的時區（舊資料、別名），臨時補一個選項，避免顯示成第一個
+    // 「東京（UTC+9）」；名稱本身就是 UTC±N 的不重複寫
+    function tzFullName(tz) { return tzIsFixed(tz) ? tzDisplayName(tz) : tzDisplayName(tz) + tzParen(tzOffsetLabel(tz)); }
+    // 時區存在看不見的 <select> 裡（存檔、機場車站自動換時區都讀寫它），畫面上看到的是旁邊的按鈕 <id>Btn
     function setTzSelectValue(sel, tz) {
       if (!sel || !tz) return;
       if (![...sel.options].some(o => o.value === tz)) {
         const o = document.createElement("option");
-        o.value = tz; o.textContent = `${tzDisplayName(tz)}${tzParen(tzOffsetLabel(tz))}`;
+        o.value = tz; o.textContent = tzFullName(tz);
         sel.insertBefore(o, sel.firstChild);
       }
       sel.value = tz;
+      const btn = document.getElementById(sel.id + "Btn");
+      if (btn) btn.textContent = tzFullName(tz);
+    }
+
+    // ---------- 地名轉繁體 ----------
+    // 地圖服務常回「奥斯汀;奧斯汀」「韩国 / 南韓」或只有簡體。字表和 App 用同一份（tools/tz-zh/hans-hant.json）：一個簡體接一個繁體
+    // 已排除本來就是正常繁體的字（后、斗、干…），所以皇后鎮、斗六不會被改
+    const HANS_HANT = "万萬与與专專业業丛叢东東丝絲丢丟两兩严嚴丧喪个個丰豐临臨为為丽麗举舉义義乌烏乐樂乔喬习習乡鄉书書买買乱亂争爭亏虧云雲亘亙亚亞产產亩畝亲親亵褻亸嚲亿億仅僅从從仑侖仓倉仪儀们們价價众眾优優会會伛傴伞傘伟偉传傳伣俔伤傷伥倀伦倫伧傖伪偽伫佇体體佥僉侠俠侣侶侥僥侦偵侧側侨僑侩儈侪儕侬儂俣俁俦儔俨儼俩倆俪儷俫倈俭儉债債倾傾偬傯偻僂偾僨偿償傥儻傧儐储儲傩儺儿兒兑兌兖兗党黨兰蘭关關兴興兹茲养養兽獸冁囅内內冈岡册冊写寫军軍农農冯馮冲沖决決况況冻凍净淨凄淒凉涼减減凑湊凛凜几幾凤鳳凫鳧凭憑凯凱击擊凿鑿刍芻刘劉则則刚剛创創删刪别別刬剗刭剄刹剎刽劊刿劌剀剴剂劑剐剮剑劍剥剝剧劇劝勸办辦务務劢勱动動励勵劲勁劳勞势勢勋勳勚勩匀勻匦匭匮匱区區医醫华華协協单單卖賣卢盧卤鹵卧臥卫衛却卻厂廠厅廳历歷厉厲压壓厌厭厍厙厐龎厕廁厘釐厢廂厣厴厦廈厨廚厩廄厮廝县縣叁叄参參叆靉叇靆双雙发發变變叙敘叠疊叶葉号號叹嘆叽嘰吓嚇吕呂吗嗎吣唚吨噸听聽启啓吴吳呐吶呒嘸呓囈呕嘔呖嚦呗唄员員呙咼呛嗆呜嗚咏詠咙嚨咛嚀咝噝咤吒响響哑啞哒噠哓嘵哔嗶哕噦哗嘩哙噲哜嚌哝噥哟喲唛嘜唝嗊唠嘮唡啢唢嗩唤喚啧嘖啬嗇啭囀啮嚙啰囉啴嘽啸嘯喷噴喽嘍喾嚳嗫囁嗳噯嘘噓嘤嚶嘱囑噜嚕嚣囂团團园園囱囪围圍囵圇国國图圖圆圓圣聖圹壙场場坏壞块塊坚堅坛壇坜壢坝壩坞塢坟墳坠墜垄壟垅壠垆壚垒壘垦墾垩堊垫墊垭埡垯墶垱壋垲塏垴堖埘塒埙塤埚堝埯垵堑塹堕墮塆壪墙牆壮壯声聲壳殼壶壺壸壼处處备備复復够夠头頭夸誇夹夾夺奪奁奩奂奐奋奮奖獎奥奧妆妝妇婦妈媽妩嫵妪嫗妫媯姗姍姹奼娄婁娅婭娆嬈娇嬌娈孌娱娛娲媧娴嫻婳嫿婴嬰婵嬋婶嬸媪媼媭嬃嫒嬡嫔嬪嫱嬙嬷嬤孙孫学學孪孿宁寧宝寶实實宠寵审審宪憲宫宮宽寬宾賓寝寢对對寻尋导導寿壽将將尔爾尘塵尝嘗尧堯尴尷尽盡层層屃屓屉屜届屆属屬屡屢屦屨屿嶼岁歲岂豈岖嶇岗崗岘峴岙嶴岚嵐岛島岭嶺岽崬岿巋峃嶨峄嶧峡峽峣嶢峤嶠峥崢峦巒崂嶗崃崍崄嶮崭嶄嵘嶸嵚嶔嵝嶁巅巔巩鞏巯巰币幣帅帥师師帏幃帐帳帘簾帜幟带帶帧幀帮幫帱幬帻幘帼幗幂冪广廣庄莊庆慶庐廬庑廡库庫应應庙廟庞龐废廢庼廎廪廩开開异異弃棄弑弒张張弥彌弪弳弯彎弹彈强強归歸当當录錄彟彠彦彥彻徹径徑徕徠忆憶忏懺忧憂忾愾怀懷态態怂慫怃憮怄慪怅悵怆愴怜憐总總怼懟怿懌恋戀恒恆恳懇恶惡恸慟恹懨恺愷恻惻恼惱恽惲悦悅悫愨悬懸悭慳悮悞悯憫惊驚惧懼惨慘惩懲惫憊惬愜惭慚惮憚惯慣愠慍愤憤愦憒愿願慑懾慭憖懑懣懒懶懔懍戆戇戋戔戏戲戗戧战戰戬戩戯戱户戶执執扩擴扪捫扫掃扬揚扰擾抚撫抛拋抟摶抠摳抢搶护護报報担擔拟擬拢攏拣揀拥擁拦攔拧擰拨撥择擇挂掛挚摯挛攣挜掗挝撾挞撻挟挾挠撓挡擋挢撟挣掙挤擠挥揮挦撏捝挩捞撈损損捡撿换換捣搗据據掳擄掴摑掷擲掸撣掺摻掼摜揽攬揾搵揿撳搀攙搁擱搂摟搅攪携攜摄攝摅攄摆擺摇搖摈擯摊攤撄攖撑撐撵攆撷擷撸擼撺攛擞擻攒攢敌敵敛斂敩斆数數斋齋斓斕斩斬断斷无無旧舊时時旷曠旸暘昙曇昵暱昼晝昽曨显顯晋晉晓曉晔曄晕暈晖暉暂暫暧曖术術机機杀殺杂雜权權条條来來杨楊杩榪杰傑极極构構枞樅枢樞枣棗枥櫪枧梘枨棖枪槍枫楓枭梟柜櫃柠檸柽檉栀梔栅柵标標栈棧栉櫛栊櫳栋棟栌櫨栎櫟栏欄树樹栖棲样樣栾欒桠椏桡橈桢楨档檔桤榿桥橋桦樺桧檜桨槳桩樁梦夢梼檮梾棶梿槤检檢棁梲棂櫺棱稜椁槨椟櫝椠槧椤欏椭橢楼樓榄欖榅榲榇櫬榈櫚榉櫸槚檟槛檻槟檳槠櫧横橫樯檣樱櫻橥櫫橱櫥橹櫓橼櫞檩檁欢歡欤歟欧歐歼殲殁歿殇殤残殘殒殞殓殮殚殫殡殯殴毆毁毀毂轂毕畢毙斃毡氈毵毿氇氌气氣氢氫氩氬氲氳汇匯汉漢汤湯汹洶沟溝没沒沣灃沤漚沥瀝沦淪沧滄沨渢沩溈沪滬泞濘泪淚泶澩泷瀧泸瀘泺濼泻瀉泼潑泽澤泾涇洁潔洒灑洼窪浃浹浅淺浆漿浇澆浈湞浉溮浊濁测測浍澮济濟浏瀏浐滻浑渾浒滸浓濃浔潯浕濜涂塗涛濤涝澇涞淶涟漣涠潿涡渦涢溳涣渙涤滌润潤涧澗涨漲涩澀渊淵渌淥渍漬渎瀆渐漸渑澠渔漁渖瀋渗滲温溫湾灣湿濕溁濚溃潰溅濺溆漵溇漊滗潷滚滾滞滯滟灧滠灄满滿滢瀅滤濾滥濫滦灤滨濱滩灘滪澦漤灠潆瀠潇瀟潋瀲潍濰潜潛潴瀦澛瀂澜瀾濑瀨濒瀕灏灝灭滅灯燈灵靈灾災灿燦炀煬炉爐炖燉炜煒炝熗点點炼煉炽熾烁爍烂爛烃烴烛燭烟煙烦煩烧燒烨燁烩燴烫燙烬燼热熱焕煥焖燜焘燾煴熅爱愛爷爺牍牘牦氂牵牽牺犧犊犢状狀犷獷犸獁犹猶狈狽狝獮狞獰独獨狭狹狮獅狯獪狰猙狱獄狲猻猃獫猎獵猕獼猡玀猪豬猫貓猬蝟献獻獭獺玑璣玙璵玚瑒玛瑪玮瑋环環现現玱瑲玺璽珐琺珑瓏珰璫珲琿琎璡琏璉琐瑣琼瓊瑶瑤瑷璦璎瓔瓒瓚瓮甕瓯甌电電画畫畅暢畴疇疖癤疗療疟瘧疠癘疡瘍疬癧疭瘲疮瘡疯瘋疱皰疴痾痈癰痉痙痒癢痖瘂痨癆痪瘓痫癇瘅癉瘆瘮瘗瘞瘘瘻瘪癟瘫癱瘾癮瘿癭癞癩癣癬癫癲皑皚皱皺皲皸盏盞盐鹽监監盖蓋盗盜盘盤眍瞘眦眥眬矓着著睁睜睐睞睑瞼睾睪瞆瞶瞒瞞瞩矚矫矯矶磯矾礬矿礦砀碭码碼砖磚砗硨砚硯砜碸砺礪砻礱砾礫础礎硁硜硕碩硖硤硗磽硙磑硚礄确確硷礆碍礙碛磧碜磣碱鹼礴礡礼禮祃禡祎禕祢禰祯禎祷禱祸禍禀稟禄祿禅禪离離秃禿秆稈种種积積称稱秽穢秾穠稆穭税稅稣穌稳穩穑穡穷窮窃竊窍竅窎窵窑窯窜竄窝窩窥窺窦竇窭窶竖竪竞競笃篤笋筍笔筆笕筧笺箋笼籠笾籩筑築筚篳筛篩筜簹筝箏筹籌筼篔签簽简簡箓籙箦簀箧篋箨籜箩籮箪簞箫簫篑簣篓簍篮籃篯籛篱籬簖籪籁籟籴糴类類籼秈粜糶粝糲粤粵粪糞粮糧糁糝糇餱紧緊絷縶纟糹纠糾纡紆红紅纣紂纤纖纥紇约約级級纨紈纩纊纪紀纫紉纬緯纭紜纮紘纯純纰紕纱紗纲綱纳納纴紝纵縱纶綸纷紛纸紙纹紋纺紡纻紵纼紖纽紐纾紓线線绀紺绁紲绂紱练練组組绅紳细細织織终終绉縐绊絆绋紼绌絀绍紹绎繹经經绐紿绑綁绒絨结結绔絝绕繞绖絰绗絎绘繪给給绚絢绛絳络絡绝絕绞絞统統绠綆绡綃绢絹绣繡绤綌绥綏绦縧继繼绨綈绩績绪緒绫綾绬緓续續绮綺绯緋绰綽绱緔绲緄绳繩维維绵綿绶綬绷繃绸綢绹綯绺綹绻綣综綜绽綻绾綰绿綠缀綴缁緇缂緙缃緗缄緘缅緬缆纜缇緹缈緲缉緝缊縕缋繢缌緦缍綞缎緞缏緶缐線缑緱缒縋缓緩缔締缕縷编編缗緡缘緣缙縉缚縛缛縟缜縝缝縫缞縗缟縞缠纏缡縭缢縊缣縑缤繽缥縹缦縵缧縲缨纓缩縮缪繆缫繅缬纈缭繚缮繕缯繒缰繮缱繾缲繰缳繯缴繳缵纘罂罌网網罗羅罚罰罢罷罴羆羁羈羟羥羡羨翘翹翙翽翚翬耢耮耧耬耸聳耻恥聂聶聋聾职職聍聹联聯聩聵聪聰肃肅肠腸肤膚肮骯肾腎肿腫胀脹胁脅胆膽胜勝胧朧胨腖胪臚胫脛胶膠脉脈脍膾脏髒脐臍脑腦脓膿脔臠脚腳脱脫脶腡脸臉腊臘腘膕腭齶腻膩腽膃腾騰膑臏膻羶臜臢舆輿舣艤舰艦舱艙舻艫艰艱艳艷艺藝节節芈羋芗薌芜蕪芦蘆苁蓯苇葦苈藶苋莧苌萇苍蒼苎苧苏蘇苹蘋茎莖茏蘢茑蔦茔塋茕煢茧繭荆荊荐薦荙薘荚莢荛蕘荜蓽荞蕎荟薈荠薺荡蕩荣榮荤葷荥滎荦犖荧熒荨蕁荩藎荪蓀荫蔭荬蕒荭葒荮葤药藥莅蒞莱萊莲蓮莳蒔莴萵莶薟获獲莸蕕莹瑩莺鶯莼蒓萚蘀萝蘿萤螢营營萦縈萧蕭萨薩葱蔥蒇蕆蒉蕢蒋蔣蒌蔞蓝藍蓟薊蓠蘺蓣蕷蓥鎣蓦驀蔂虆蔷薔蔹蘞蔺藺蔼藹蕰薀蕲蘄蕴蘊薮藪藓蘚蘖櫱虏虜虑慮虚虛虫蟲虬虯虮蟣虽雖虾蝦虿蠆蚀蝕蚁蟻蚂螞蚕蠶蚝蠔蚬蜆蛊蠱蛎蠣蛏蟶蛮蠻蛰蟄蛱蛺蛲蟯蛳螄蛴蠐蜕蛻蜗蝸蜡蠟蝇蠅蝈蟈蝉蟬蝎蠍蝼螻蝾蠑螀螿螨蟎蟏蠨衅釁衔銜补補衬襯衮袞袄襖袅裊袆褘袜襪袭襲袯襏装裝裆襠裈褌裢褳裣襝裤褲裥襇褛褸褴襤襕襴见見观觀觃覎规規觅覓视視觇覘览覽觉覺觊覬觋覡觌覿觍覥觎覦觏覯觐覲觑覷觞觴触觸觯觶訚誾詟讋誉譽誊謄讠訁计計订訂讣訃认認讥譏讦訐讧訌讨討让讓讪訕讫訖讬託训訓议議讯訊记記讱訒讲講讳諱讴謳讵詎讶訝讷訥许許讹訛论論讻訩讼訟讽諷设設访訪诀訣证證诂詁诃訶评評诅詛识識诇詗诈詐诉訴诊診诋詆诌謅词詞诎詘诏詔诐詖译譯诒詒诓誆诔誄试試诖詿诗詩诘詰诙詼诚誠诛誅诜詵话話诞誕诟詬诠詮诡詭询詢诣詣诤諍该該详詳诧詫诨諢诩詡诪譸诫誡诬誣语語诮誚误誤诰誥诱誘诲誨诳誑说說诵誦诶誒请請诸諸诹諏诺諾读讀诼諑诽誹课課诿諉谀諛谁誰谂諗调調谄諂谅諒谆諄谇誶谈談谊誼谋謀谌諶谍諜谎謊谏諫谐諧谑謔谒謁谓謂谔諤谕諭谖諼谗讒谘諮谙諳谚諺谛諦谜謎谝諞谞諝谟謨谠讜谡謖谢謝谣謠谤謗谥謚谦謙谧謐谨謹谩謾谪謫谫謭谬謬谭譚谮譖谯譙谰讕谱譜谲譎谳讞谴譴谵譫谶讖豮豶贝貝贞貞负負贠貟贡貢财財责責贤賢败敗账賬货貨质質贩販贪貪贫貧贬貶购購贮貯贯貫贰貳贱賤贲賁贳貰贴貼贵貴贶貺贷貸贸貿费費贺賀贻貽贼賊贽贄贾賈贿賄赀貲赁賃赂賂赃贓资資赅賅赆贐赇賕赈賑赉賚赊賒赋賦赌賭赍賫赎贖赏賞赐賜赑贔赒賙赓賡赔賠赕賧赖賴赗賵赘贅赙賻赚賺赛賽赜賾赝贋赞贊赟贇赠贈赡贍赢贏赣贛赪赬赵趙赶趕趋趨趱趲趸躉跃躍跄蹌跞躒践踐跶躂跷蹺跸蹕跹躚跻躋踊踴踌躊踪蹤踬躓踯躑蹑躡蹒蹣蹰躕蹿躥躏躪躜躦躯軀车車轧軋轨軌轩軒轪軑轫軔转轉轭軛轮輪软軟轰轟轱軲轲軻轳轤轴軸轵軹轶軼轷軤轸軫轹轢轺軺轻輕轼軾载載轾輊轿轎辀輈辁輇辂輅较較辄輒辅輔辆輛辇輦辈輩辉輝辊輥辋輞辌輬辍輟辎輜辏輳辐輻辑輯辒轀输輸辔轡辕轅辖轄辗輾辘轆辙轍辚轔辞辭辩辯辫辮边邊辽遼达達迁遷过過迈邁运運还還这這进進远遠违違连連迟遲迩邇迳逕迹跡适適选選逊遜递遞逦邐逻邏遗遺遥遙邓鄧邝鄺邬鄔邮郵邹鄒邺鄴邻鄰郏郟郐鄶郑鄭郓鄆郦酈郧鄖郸鄲酂酇酝醖酦醱酱醬酽釅酾釃酿釀释釋鉴鑒銮鑾錾鏨钅釒钆釓钇釔针針钉釘钊釗钋釙钌釕钍釷钎釺钏釧钐釤钑鈒钒釩钓釣钔鍆钕釹钖鍚钗釵钘鈃钙鈣钚鈈钛鈦钜鉅钝鈍钞鈔钟鐘钠鈉钡鋇钢鋼钣鈑钤鈐钥鑰钦欽钧鈞钨鎢钩鈎钪鈧钫鈁钬鈥钭鈄钮鈕钯鈀钰鈺钱錢钲鉦钳鉗钴鈷钵鉢钶鈳钷鉕钸鈽钹鈸钺鉞钻鑽钼鉬钽鉭钾鉀钿鈿铀鈾铁鐵铂鉑铃鈴铄鑠铅鉛铆鉚铇鉋铈鈰铉鉉铊鉈铋鉍铌鈮铍鈹铎鐸铏鉶铐銬铑銠铒鉺铓鋩铔錏铕銪铖鋮铗鋏铘鋣铙鐃铚銍铛鐺铜銅铝鋁铞銱铟銦铠鎧铡鍘铢銖铣銑铤鋌铥銩铦銛铧鏵铨銓铩鎩铪鉿铫銚铬鉻铭銘铮錚铯銫铰鉸铱銥铲鏟铳銃铴鐋铵銨银銀铷銣铸鑄铹鐒铺鋪铻鋙铼錸铽鋱链鏈铿鏗销銷锁鎖锂鋰锃鋥锄鋤锅鍋锆鋯锇鋨锈鏽锉銼锊鋝锋鋒锌鋅锍鋶锎鐦锏鐧锐銳锑銻锒鋃锓鋟锔鋦锕錒锖錆锗鍺锘鍩错錯锚錨锛錛锜錡锝鍀锞錁锟錕锠錩锡錫锢錮锣鑼锤錘锥錐锦錦锧鑕锨鍁锩錈锪鍃锫錇锬錟锭錠键鍵锯鋸锰錳锱錙锲鍥锳鍈锴鍇锵鏘锶鍶锷鍔锸鍤锹鍬锺鍾锻鍛锼鎪锽鍠锾鍰锿鎄镀鍍镁鎂镂鏤镃鎡镄鐨镅鎇镆鏌镇鎮镈鎛镉鎘镊鑷镋鎲镌鐫镍鎳镎鎿镏鎦镐鎬镑鎊镒鎰镓鎵镔鑌镕鎔镖鏢镗鏜镘鏝镙鏍镚鏰镛鏞镜鏡镝鏑镞鏃镟鏇镠鏐镡鐔镢鐝镣鐐镤鏷镥鑥镦鐓镧鑭镨鐠镩鑹镪鏹镫鐙镬鑊镭鐳镮鐶镯鐲镰鐮镱鐿镲鑔镳鑣镴鑞镵鑱镶鑲长長门門闩閂闪閃闫閆闬閈闭閉问問闯闖闰閏闱闈闲閒闳閎间間闵閔闶閌闷悶闸閘闹鬧闺閨闻聞闼闥闽閩闾閭闿闓阀閥阁閣阂閡阃閫阄鬮阅閱阆閬阇闍阈閾阉閹阊閶阋鬩阌閿阍閽阎閻阏閼阐闡阑闌阒闃阓闠阔闊阕闋阖闔阗闐阘闒阙闕阚闞阛闤队隊阳陽阴陰阵陣阶階际際陆陸陇隴陈陳陉陘陕陝陧隉陨隕险險随隨隐隱隶隸隽雋难難雏雛雠讎雳靂雾霧霁霽霡霢霭靄靓靚静靜靥靨鞑韃鞒鞽鞯韉韦韋韧韌韨韍韩韓韪韙韫韞韬韜韵韻页頁顶頂顷頃顸頇项項顺順须須顼頊顽頑顾顧顿頓颀頎颁頒颂頌颃頏预預颅顱领領颇頗颈頸颉頡颊頰颋頲颌頜颍潁颎熲颏頦颐頤频頻颒頮颓頹颔頷颕頴颖穎颗顆题題颙顒颚顎颛顓颜顏额額颞顳颟顢颠顛颡顙颢顥颤顫颥顬颦顰颧顴风風飏颺飐颭飑颮飒颯飓颶飔颸飕颼飖颻飗飀飘飄飙飆飚飈飞飛飨饗餍饜饣飠饤飣饥飢饦飥饧餳饨飩饩餼饪飪饫飫饬飭饭飯饮飲饯餞饰飾饱飽饲飼饳飿饴飴饵餌饶饒饷餉饸餄饹餎饺餃饻餏饼餅饽餑饾餖饿餓馀餘馁餒馂餕馃餜馄餛馅餡馆館馇餷馈饋馉餶馊餿馋饞馌饁馍饃馎餺馏餾馐饈馑饉馒饅馓饊馔饌馕饢马馬驭馭驮馱驯馴驰馳驱驅驲馹驳駁驴驢驵駔驶駛驷駟驸駙驹駒驺騶驻駐驼駝驽駑驾駕驿驛骀駘骁驍骂罵骃駰骄驕骅驊骆駱骇駭骈駢骉驫骊驪骋騁验驗骍騂骎駸骏駿骐騏骑騎骒騍骓騅骔騌骕驌骖驂骗騙骘騭骙騤骚騷骛騖骜驁骝騮骞騫骟騸骠驃骡騾骢驄骣驏骤驟骥驥骦驦骧驤髅髏髋髖髌髕鬓鬢鬶鬹魇魘魉魎鱼魚鱽魛鱾魢鱿魷鲀魨鲁魯鲂魴鲃䰾鲄魺鲅鮁鲆鮃鲇鮎鲈鱸鲉鮋鲊鮓鲋鮒鲌鮊鲍鮑鲎鱟鲏鮍鲐鮐鲑鮭鲒鮚鲓鮳鲔鮪鲕鮞鲖鮦鲗鰂鲘鮜鲙鱠鲚鱭鲛鮫鲜鮮鲝鮺鲞鮝鲟鱘鲠鯁鲡鱺鲢鰱鲣鰹鲤鯉鲥鰣鲦鰷鲧鯀鲨鯊鲩鯇鲪鮶鲫鯽鲬鯒鲭鯖鲮鯪鲯鯕鲰鯫鲱鯡鲲鯤鲳鯧鲴鯝鲵鯢鲶鯰鲷鯛鲸鯨鲹鰺鲺鯴鲻鯔鲼鱝鲽鰈鲾鰏鲿鱨鳀鯷鳁鰮鳂鰃鳃鰓鳄鰐鳅鰍鳆鰒鳇鰉鳈鰁鳉鱂鳊鯿鳋鰠鳌鰲鳍鰭鳎鰨鳏鰥鳐鰩鳑鰟鳒鰜鳓鰳鳔鰾鳕鱈鳖鱉鳗鰻鳘鰵鳙鱅鳚䲁鳛鰼鳜鱖鳝鱔鳞鱗鳟鱒鳠鱯鳡鱤鳢鱧鳣鱣鳤䲘鸟鳥鸠鳩鸡雞鸢鳶鸣鳴鸤鳲鸥鷗鸦鴉鸧鶬鸨鴇鸩鴆鸪鴣鸫鶇鸬鸕鸭鴨鸮鴞鸯鴦鸰鴒鸱鴟鸲鴝鸳鴛鸴鷽鸵鴕鸶鷥鸷鷙鸸鴯鸹鴰鸺鵂鸻鴴鸼鵃鸽鴿鸾鸞鸿鴻鹀鵐鹁鵓鹂鸝鹃鵑鹄鵠鹅鵝鹆鵒鹇鷳鹈鵜鹉鵡鹊鵲鹋鶓鹌鵪鹍鵾鹎鵯鹏鵬鹐鵮鹑鶉鹒鶊鹓鵷鹔鷫鹕鶘鹖鶡鹗鶚鹘鶻鹙鶖鹚鷀鹛鶥鹜鶩鹝鷊鹞鷂鹟鶲鹠鶹鹡鶺鹢鷁鹣鶼鹤鶴鹥鷖鹦鸚鹧鷓鹨鷚鹩鷯鹪鷦鹫鷲鹬鷸鹭鷺鹮䴉鹯鸇鹰鷹鹱鸌鹲鸏鹳鸛鹴鸘鹾鹺麦麥麸麩麹麴黄黃黉黌黡黶黩黷黪黲黾黽鼋黿鼍鼉鼗鞀鼹鼴齐齊齑齏齿齒龀齔龁齕龂齗龃齟龄齡龅齙龆齠龇齜龈齦龉齬龊齪龋齲龌齷龙龍龚龔龛龕龟龜鿎䃮鿏䥑鿔鎶鿭鉨";
+    let hansHantMap = null;
+    // 日本地名裡不轉的字：日文本來就這樣寫（tools/tz-zh/japan-keep.json），例如国分寺的「国」
+    const JAPAN_KEEP = "万与乱争亘会体党内凛刹剥励区医却厘厨参双号嘘嘱国堕壮声奥学宝寝寿将尽届属峡庄弥当彦径恋恒悦惨戯担挟据携数断旧昼晋条来枢栖桧梼楼横欧残殴没浅涛温湾湿滞潜灯炉点状独狭猪猫献瑶画盗砺碍礼祷禄禅称税窃筑胆脚脱芦茎荐葱蒋虚虫蚕蛮蝉装触誉践踊辞遥随静韵麦麹黄";
+    function zhHant(v, japan) {
+      if (!hansHantMap) { hansHantMap = new Map(); const a = [...HANS_HANT]; for (let i = 0; i < a.length; i += 2) hansHantMap.set(a[i], a[i + 1]); }
+      return [...String(v || "").replace(/沈阳/g, "瀋陽")].map(c => (japan && JAPAN_KEEP.includes(c)) ? c : hansHantMap.get(c) || c).join("");
+    }
+    // 一個名稱有好幾種寫法時挑一個：有中文的優先，其中本來就是繁體的優先；都沒有才轉。japan：日本地名，日文本來就用的字不轉
+    function pickZhName(v, japan) {
+      const s = String(v || "").trim(), han = x => /[\u3400-\u9fff]/.test(x);
+      let parts = s.split(/\s*[;；]\s*/).filter(Boolean);
+      if (parts.some(han)) parts = parts.flatMap(x => x.split(/\s*[\/／]\s*/)).filter(x => x && han(x));   // 英文地名裡的 / 不拆，例如 Biel/Bienne
+      const pick = parts.find(x => zhHant(x) === x) || parts[0] || "";
+      return zhHant(pick, japan);
+    }
+    // 以前存下來的「城市，州，國家」：只在顯示時轉，不改存的資料
+    function placeZh(place) {
+      const segs = String(place || "").split("，");
+      const country = pickZhName(segs[segs.length - 1]), japan = /^(日本|Japan)$/.test(country);
+      return segs.map((x, i) => i === segs.length - 1 ? country : pickZhName(x, japan)).filter(Boolean).join("，");
+    }
+
+    // ---------- 新增行程用哪個時區（2026-12-22 計畫的規則 A）----------
+    // 和 App 同一份規則（App 分支 tools/ios/crosscheck/tz_rules.js 的原文）。只影響「新增」，不改已存的行程；只讀裝置的時區設定，不需要定位權限
+    // TZ_LISTED：可以選的時區，都換成正式名稱（Chrome 會列舊名 Asia/Calcutta）；瀏覽器太舊、不認得正式名稱時留舊名
+    const TZ_LISTED = (() => {
+      let ids = [];
+      try { ids = Intl.supportedValuesOf("timeZone"); } catch (e) {}
+      if (!ids.length) ids = Object.keys(TZ_ZH);
+      const usable = z => { try { new Intl.DateTimeFormat("en", { timeZone: z }); return true; } catch (e) { return false; } };
+      const out = ids.filter(z => !/^(Etc\/|GMT)/.test(z)).map(z => TZ_ALIAS[z] && usable(TZ_ALIAS[z]) ? TZ_ALIAS[z] : z);
+      return new Set([...out.sort(), ...TIMEZONES.map(t => t.id), "UTC"]);
+    })();
+    const tzCanonical = tz => TZ_ALIAS[tz] || tz;
+    function phoneTzId(id) { const z = tzCanonical(id || ""); return TZ_LISTED.has(z) && z !== "UTC" ? z : null; }   // 只寫 UTC／GMT 的不是真的地方，照行程
+    function planTz(trip, di) {
+      const items = (trip.days[di] && trip.days[di].items) || [], last = items[items.length - 1];
+      return (last && (last.endTz || last.startTz)) || guessDayTz(trip, di);
+    }
+    // 回傳 { tz, fromPhone }；fromPhone＝真的採用手機時區，畫面寫「東京時間・跟著手機」
+    function newItemTz(trip, di, phoneTz, now) {
+      const plan = { tz: planTz(trip, di), fromPhone: false };
+      const phone = phoneTzId(phoneTz);
+      if (!phone || !trip.startDate || tripDayDateStr(trip, di) !== cdLocalDateStr(new Date(now))) return plan;   // 3. 不是今天：維持現在的猜法
+      const items = ((trip.days[di] && trip.days[di].items) || []).filter(it => it.status !== "cancelled");
+      const home = trip.homeTz || "Asia/Taipei";
+      // 2a. 手機在家鄉時區，但當天已有外地行程（例如人在台灣幫旅伴加行程）：照行程
+      const isHome = z => !z || tzCanonical(z) === tzCanonical(home);
+      if (isHome(phone) && items.some(it => !isHome(it.startTz) || !isHome(it.endTz))) return plan;
+      // 2b. 當天最後一個行程是還沒起飛的航班：用抵達地時區（航班沒寫抵達時區就用出發的）
+      const last = items[items.length - 1];
+      if (last && last.type === "flight") {
+        const dep = last.startTz || home;
+        if (!last.startTime || zonedTimeToEpoch(trip.startDate, di, last.startTime, dep) > now) return { tz: last.endTz || dep, fromPhone: false };
+      }
+      return { tz: phone, fromPhone: true };   // 1. 今天：跟著手機
+    }
+    function tzDevice() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } }
+
+    // ---------- 新增／編輯視窗的時區欄位：景點、鐵道、公路平常只有一個；航班固定兩個（和 App 的 ItemForm 同一套）----------
+    let fTzAuto = null;    // 新增時自動帶的 { tz, fromPhone }；手動改過、編輯舊行程就是 null
+    let fTzSplit = false;  // 「結束在不同時區」打開著
+    function tzFormVal(end) { return (document.getElementById(end ? "fEndTz" : "fStartTz") || {}).value || ""; }
+    function tzFormFollowsPhone() { return !!(fTzAuto && fTzAuto.fromPhone && tzFormVal(false) === fTzAuto.tz && tzFormVal(true) === fTzAuto.tz); }
+    function tzFormShowsEnd() { return (document.getElementById("fType") || {}).value === "flight" || fTzSplit || tzFormVal(false) !== tzFormVal(true); }
+    function tzFormSync() {
+      const two = tzFormShowsEnd(), g = id => document.getElementById(id);
+      if (!g("fEndTzBox")) return;
+      g("fEndTzBox").hidden = !two;
+      g("fTzRow").style.gridTemplateColumns = two ? "" : "1fr";
+      g("fStartTzLabel").textContent = two ? "開始時區" : "時區";
+      g("fTzSplit").checked = two;
+      g("fTzSplitRow").hidden = g("fType").value === "flight";
+    }
+    // 打開視窗時設定；auto＝新增時自動帶的
+    function tzFormReset(s, e, auto) {
+      setTzSelectValue(document.getElementById("fStartTz"), s);
+      setTzSelectValue(document.getElementById("fEndTz"), e);
+      fTzAuto = auto || null;
+      fTzSplit = tzFormVal(false) !== tzFormVal(true);   // 舊資料兩個不同：預設展開
+      tzFormSync();
+    }
+    function tzFormPut(s, e) {
+      setTzSelectValue(document.getElementById("fStartTz"), s);
+      setTzSelectValue(document.getElementById("fEndTz"), e);
+      document.getElementById("fStartTz").dispatchEvent(new Event("change", { bubbles: true }));   // 更新提示、重疊提醒、轉機各段
+    }
+    // 使用者選了時區：只顯示一個時，開始和結束一起改
+    function tzFormChoose(end, tz) {
+      if (!tz) return;
+      const both = !tzFormShowsEnd();
+      if (!both && document.getElementById("fType").value !== "flight") fTzSplit = true;   // 改成一樣時也先不收起來
+      fTzAuto = null;
+      tzFormPut(both || !end ? tz : tzFormVal(false), both || end ? tz : tzFormVal(true));
+    }
+    // 「結束在不同時區」：關掉時結束跟著開始
+    function tzFormSetSplit(on) {
+      fTzSplit = !!on;
+      if (!on && tzFormVal(true) !== tzFormVal(false)) { fTzAuto = null; tzFormPut(tzFormVal(false), tzFormVal(false)); }
+      tzFormSync();
+    }
+    // 新增時換了日期：原本跟著手機、或換到今天，而且時區還沒被改過，就照新的那天重算
+    function tzFormDayChanged(trip, di, phoneTz, now) {
+      const old = fTzAuto;
+      if (!old || !trip || !trip.days || !trip.days[di] || tzFormVal(false) !== old.tz || tzFormVal(true) !== old.tz) return;
+      const next = newItemTz(trip, di, phoneTz, now);
+      if (!old.fromPhone && !next.fromPhone) return;
+      fTzAuto = next;
+      tzFormPut(next.tz, next.tz);
+    }
+    function tzFormDayPicked(sel) {
+      if (editingItemId || (document.getElementById("fAddTo") || {}).value) return;
+      tzFormDayChanged(getActiveTrip(), Number(sel.value), tzDevice(), Date.now());
+    }
+
+    // ---------- 選時區頁的搜尋（規則 B；和 App 的 TzSearch.swift 同一套）----------
+    // 先查內建資料（時區名、城市別名、airports.json 的城市、國家名），離線可用；找不到才按「搜尋」連網查一次
+    // 國家代碼 → 時區（tools/tz-zh/tz-country.json，來自 IANA zone.tab）
+    const TZ_BY_COUNTRY = "AD:Europe/Andorra AE:Asia/Dubai AF:Asia/Kabul AG:America/Antigua AI:America/Anguilla AL:Europe/Tirane AM:Asia/Yerevan AO:Africa/Luanda AQ:Antarctica/Casey,Antarctica/Davis,Antarctica/DumontDUrville,Antarctica/Mawson,Antarctica/McMurdo,Antarctica/Palmer,Antarctica/Rothera,Antarctica/Syowa,Antarctica/Troll,Antarctica/Vostok AR:America/Argentina/Buenos_Aires,America/Argentina/Catamarca,America/Argentina/Cordoba,America/Argentina/Jujuy,America/Argentina/La_Rioja,America/Argentina/Mendoza,America/Argentina/Rio_Gallegos,America/Argentina/Salta,America/Argentina/San_Juan,America/Argentina/San_Luis,America/Argentina/Tucuman,America/Argentina/Ushuaia AS:Pacific/Pago_Pago AT:Europe/Vienna AU:Antarctica/Macquarie,Australia/Adelaide,Australia/Brisbane,Australia/Broken_Hill,Australia/Darwin,Australia/Eucla,Australia/Hobart,Australia/Lindeman,Australia/Lord_Howe,Australia/Melbourne,Australia/Perth,Australia/Sydney AW:America/Aruba AX:Europe/Mariehamn AZ:Asia/Baku BA:Europe/Sarajevo BB:America/Barbados BD:Asia/Dhaka BE:Europe/Brussels BF:Africa/Ouagadougou BG:Europe/Sofia BH:Asia/Bahrain BI:Africa/Bujumbura BJ:Africa/Porto-Novo BL:America/St_Barthelemy BM:Atlantic/Bermuda BN:Asia/Brunei BO:America/La_Paz BQ:America/Kralendijk BR:America/Araguaina,America/Bahia,America/Belem,America/Boa_Vista,America/Campo_Grande,America/Cuiaba,America/Eirunepe,America/Fortaleza,America/Maceio,America/Manaus,America/Noronha,America/Porto_Velho,America/Recife,America/Rio_Branco,America/Santarem,America/Sao_Paulo BS:America/Nassau BT:Asia/Thimphu BW:Africa/Gaborone BY:Europe/Minsk BZ:America/Belize CA:America/Atikokan,America/Blanc-Sablon,America/Cambridge_Bay,America/Creston,America/Dawson,America/Dawson_Creek,America/Edmonton,America/Fort_Nelson,America/Glace_Bay,America/Goose_Bay,America/Halifax,America/Inuvik,America/Iqaluit,America/Moncton,America/Rankin_Inlet,America/Regina,America/Resolute,America/St_Johns,America/Swift_Current,America/Toronto,America/Vancouver,America/Whitehorse,America/Winnipeg CC:Indian/Cocos CD:Africa/Kinshasa,Africa/Lubumbashi CF:Africa/Bangui CG:Africa/Brazzaville CH:Europe/Zurich CI:Africa/Abidjan CK:Pacific/Rarotonga CL:America/Coyhaique,America/Punta_Arenas,America/Santiago,Pacific/Easter CM:Africa/Douala CN:Asia/Shanghai,Asia/Urumqi CO:America/Bogota CR:America/Costa_Rica CU:America/Havana CV:Atlantic/Cape_Verde CW:America/Curacao CX:Indian/Christmas CY:Asia/Famagusta,Asia/Nicosia CZ:Europe/Prague DE:Europe/Berlin,Europe/Busingen DJ:Africa/Djibouti DK:Europe/Copenhagen DM:America/Dominica DO:America/Santo_Domingo DZ:Africa/Algiers EC:America/Guayaquil,Pacific/Galapagos EE:Europe/Tallinn EG:Africa/Cairo EH:Africa/El_Aaiun ER:Africa/Asmara ES:Africa/Ceuta,Atlantic/Canary,Europe/Madrid ET:Africa/Addis_Ababa FI:Europe/Helsinki FJ:Pacific/Fiji FK:Atlantic/Stanley FM:Pacific/Chuuk,Pacific/Kosrae,Pacific/Pohnpei FO:Atlantic/Faroe FR:Europe/Paris GA:Africa/Libreville GB:Europe/London GD:America/Grenada GE:Asia/Tbilisi GF:America/Cayenne GG:Europe/Guernsey GH:Africa/Accra GI:Europe/Gibraltar GL:America/Danmarkshavn,America/Nuuk,America/Scoresbysund,America/Thule GM:Africa/Banjul GN:Africa/Conakry GP:America/Guadeloupe GQ:Africa/Malabo GR:Europe/Athens GS:Atlantic/South_Georgia GT:America/Guatemala GU:Pacific/Guam GW:Africa/Bissau GY:America/Guyana HK:Asia/Hong_Kong HN:America/Tegucigalpa HR:Europe/Zagreb HT:America/Port-au-Prince HU:Europe/Budapest ID:Asia/Jakarta,Asia/Jayapura,Asia/Makassar,Asia/Pontianak IE:Europe/Dublin IL:Asia/Jerusalem IM:Europe/Isle_of_Man IN:Asia/Kolkata IO:Indian/Chagos IQ:Asia/Baghdad IR:Asia/Tehran IS:Atlantic/Reykjavik IT:Europe/Rome JE:Europe/Jersey JM:America/Jamaica JO:Asia/Amman JP:Asia/Tokyo KE:Africa/Nairobi KG:Asia/Bishkek KH:Asia/Phnom_Penh KI:Pacific/Kanton,Pacific/Kiritimati,Pacific/Tarawa KM:Indian/Comoro KN:America/St_Kitts KP:Asia/Pyongyang KR:Asia/Seoul KW:Asia/Kuwait KY:America/Cayman KZ:Asia/Almaty,Asia/Aqtau,Asia/Aqtobe,Asia/Atyrau,Asia/Oral,Asia/Qostanay,Asia/Qyzylorda LA:Asia/Vientiane LB:Asia/Beirut LC:America/St_Lucia LI:Europe/Vaduz LK:Asia/Colombo LR:Africa/Monrovia LS:Africa/Maseru LT:Europe/Vilnius LU:Europe/Luxembourg LV:Europe/Riga LY:Africa/Tripoli MA:Africa/Casablanca MC:Europe/Monaco MD:Europe/Chisinau ME:Europe/Podgorica MF:America/Marigot MG:Indian/Antananarivo MH:Pacific/Kwajalein,Pacific/Majuro MK:Europe/Skopje ML:Africa/Bamako MM:Asia/Yangon MN:Asia/Hovd,Asia/Ulaanbaatar MO:Asia/Macau MP:Pacific/Saipan MQ:America/Martinique MR:Africa/Nouakchott MS:America/Montserrat MT:Europe/Malta MU:Indian/Mauritius MV:Indian/Maldives MW:Africa/Blantyre MX:America/Bahia_Banderas,America/Cancun,America/Chihuahua,America/Ciudad_Juarez,America/Hermosillo,America/Matamoros,America/Mazatlan,America/Merida,America/Mexico_City,America/Monterrey,America/Ojinaga,America/Tijuana MY:Asia/Kuala_Lumpur,Asia/Kuching MZ:Africa/Maputo NA:Africa/Windhoek NC:Pacific/Noumea NE:Africa/Niamey NF:Pacific/Norfolk NG:Africa/Lagos NI:America/Managua NL:Europe/Amsterdam NO:Europe/Oslo NP:Asia/Kathmandu NR:Pacific/Nauru NU:Pacific/Niue NZ:Pacific/Auckland,Pacific/Chatham OM:Asia/Muscat PA:America/Panama PE:America/Lima PF:Pacific/Gambier,Pacific/Marquesas,Pacific/Tahiti PG:Pacific/Bougainville,Pacific/Port_Moresby PH:Asia/Manila PK:Asia/Karachi PL:Europe/Warsaw PM:America/Miquelon PN:Pacific/Pitcairn PR:America/Puerto_Rico PS:Asia/Gaza,Asia/Hebron PT:Atlantic/Azores,Atlantic/Madeira,Europe/Lisbon PW:Pacific/Palau PY:America/Asuncion QA:Asia/Qatar RE:Indian/Reunion RO:Europe/Bucharest RS:Europe/Belgrade RU:Asia/Anadyr,Asia/Barnaul,Asia/Chita,Asia/Irkutsk,Asia/Kamchatka,Asia/Khandyga,Asia/Krasnoyarsk,Asia/Magadan,Asia/Novokuznetsk,Asia/Novosibirsk,Asia/Omsk,Asia/Sakhalin,Asia/Srednekolymsk,Asia/Tomsk,Asia/Ust-Nera,Asia/Vladivostok,Asia/Yakutsk,Asia/Yekaterinburg,Europe/Astrakhan,Europe/Kaliningrad,Europe/Kirov,Europe/Moscow,Europe/Samara,Europe/Saratov,Europe/Ulyanovsk,Europe/Volgograd RW:Africa/Kigali SA:Asia/Riyadh SB:Pacific/Guadalcanal SC:Indian/Mahe SD:Africa/Khartoum SE:Europe/Stockholm SG:Asia/Singapore SH:Atlantic/St_Helena SI:Europe/Ljubljana SJ:Arctic/Longyearbyen SK:Europe/Bratislava SL:Africa/Freetown SM:Europe/San_Marino SN:Africa/Dakar SO:Africa/Mogadishu SR:America/Paramaribo SS:Africa/Juba ST:Africa/Sao_Tome SV:America/El_Salvador SX:America/Lower_Princes SY:Asia/Damascus SZ:Africa/Mbabane TC:America/Grand_Turk TD:Africa/Ndjamena TF:Indian/Kerguelen TG:Africa/Lome TH:Asia/Bangkok TJ:Asia/Dushanbe TK:Pacific/Fakaofo TL:Asia/Dili TM:Asia/Ashgabat TN:Africa/Tunis TO:Pacific/Tongatapu TR:Europe/Istanbul TT:America/Port_of_Spain TV:Pacific/Funafuti TW:Asia/Taipei TZ:Africa/Dar_es_Salaam UA:Europe/Kyiv,Europe/Simferopol UG:Africa/Kampala UM:Pacific/Midway,Pacific/Wake US:America/Adak,America/Anchorage,America/Boise,America/Chicago,America/Denver,America/Detroit,America/Indiana/Indianapolis,America/Indiana/Knox,America/Indiana/Marengo,America/Indiana/Petersburg,America/Indiana/Tell_City,America/Indiana/Vevay,America/Indiana/Vincennes,America/Indiana/Winamac,America/Juneau,America/Kentucky/Louisville,America/Kentucky/Monticello,America/Los_Angeles,America/Menominee,America/Metlakatla,America/New_York,America/Nome,America/North_Dakota/Beulah,America/North_Dakota/Center,America/North_Dakota/New_Salem,America/Phoenix,America/Sitka,America/Yakutat,Pacific/Honolulu UY:America/Montevideo UZ:Asia/Samarkand,Asia/Tashkent VA:Europe/Vatican VC:America/St_Vincent VE:America/Caracas VG:America/Tortola VI:America/St_Thomas VN:Asia/Ho_Chi_Minh VU:Pacific/Efate WF:Pacific/Wallis WS:Pacific/Apia YE:Asia/Aden YT:Indian/Mayotte ZA:Africa/Johannesburg ZM:Africa/Lusaka ZW:Africa/Harare";
+    let tzSearchCountryMap = null;
+    function tzCountry(tz) {
+      if (!tzSearchCountryMap) { tzSearchCountryMap = {}; TZ_BY_COUNTRY.split(" ").forEach(x => { const [c, zs] = x.split(":"); zs.split(",").forEach(z => { tzSearchCountryMap[z] = c; }); }); }
+      return tzSearchCountryMap[tzCanonical(tz)] || "";
+    }
+    // 香港、澳門用簡短的名稱（Chrome 會寫成「中國香港特別行政區」，和同頁的「香港」重複）
+    function tzRegion(c) {
+      if (c !== "HK" && c !== "MO") return regionNameZh(c);
+      return window.TG_LANG === "en" ? (c === "HK" ? "Hong Kong" : "Macau") : (c === "HK" ? "香港" : "澳門");
+    }
+    function tzCountryName(tz) { const c = tzCountry(tz); return c ? tzRegion(c) : ""; }
+    function tzSearchNorm(v) { return String(v || "").trim().toLowerCase().replace(/臺/g, "台").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC"); }
+    const tzSearchNotCity = ["歐洲", "大陸"];   // 別名表裡一整洲、一大片的，不當城市列出來
+    const tzSearchCountryAlias = { KR: ["韓國", "korea"], CN: ["大陸"], US: ["usa", "america"], GB: ["uk", "england"], TW: ["taiwan"] };
+    let tzSearchCache = null, tzSearchCacheN = -1;
+    function tzSearchIndex() {
+      const airports = Object.values(AIRPORTS_DB);
+      if (tzSearchCache && tzSearchCacheN === airports.length) return tzSearchCache;   // 機場資料晚一點才載入好，好了再做一次
+      const en = window.TG_LANG === "en", ix = { rows: [], countries: [], zoneLast: {} }, seen = new Set(), byCountry = {};
+      const last = z => z.split("/").pop().replace(/_/g, " ");
+      let enName = null; try { const dn = new Intl.DisplayNames(["en"], { type: "region" }); enName = c => dn.of(c) || c; } catch (e) { enName = c => c; }
+      let zhName = regionNameZh; if (en) try { const dn = new Intl.DisplayNames(["zh-TW"], { type: "region" }); zhName = c => dn.of(c) || c; } catch (e) {}
+      const add = (title, sub, tz, keys, cat, big, city) => ix.rows.push({ hit: { title, sub, tz }, keys: keys.map(tzSearchNorm).filter(Boolean), cat, big, city: city || "" });
+      TZ_LISTED.forEach(z => {
+        const zh = TZ_ZH[z] || TZ_ZH[tzCanonical(z)] || last(z), title = en ? last(z) : zh, c = tzCountryName(z);
+        ix.zoneLast[z] = tzSearchNorm(last(z));
+        add(title, c === title ? "" : c, z, [zh, last(z), z, ...zh.split(/[（）、]/)], 0, true);
+        seen.add(zh);
+        const cc = tzCountry(z); if (cc) (byCountry[cc] = byCountry[cc] || []).push(z);
+      });
+      CSV_TZ_ALIASES.forEach(([z, names]) => names.forEach(n => {
+        if (n.length < 2 || !/[^\x00-\x7f]/.test(n) || COUNTRY_NAMES.has(n) || tzSearchNotCity.includes(n) || seen.has(n)) return;
+        seen.add(n);
+        add(en ? last(z) : n, tzCountryName(z), z, [n], 1, true);
+      }));
+      airports.forEach(a => {
+        const z = tzCanonical(a.tz);
+        if (!TZ_LISTED.has(z)) return;
+        const zh = AIRPORT_ZH[a.code] || "", city = a.city || a.name, c = a.cc ? tzRegion(a.cc) : "";
+        add(!en && zh ? zh : city, [c, en ? `${a.name} (${a.code})` : `${a.name}（${a.code}）`].filter(Boolean).join(en ? " · " : "・"), z, [zh, a.city, a.name, a.code], 3, a.big, tzSearchNorm(a.city));
+        ix.rows[ix.rows.length - 1].country = c;
+        const l = byCountry[a.cc] = byCountry[a.cc] || []; if (!l.includes(z)) l.push(z);
+      });
+      Object.keys(byCountry).sort().forEach(cc => ix.countries.push({ keys: [/^(HK|MO)$/.test(cc) ? tzRegion(cc) : zhName(cc), enName(cc), ...(tzSearchCountryAlias[cc] || [])].map(tzSearchNorm), name: tzRegion(cc), zones: byCountry[cc] }));
+      tzSearchCache = ix; tzSearchCacheN = airports.length;
+      return ix;
+    }
+    // 邊打邊查：完全相同 → 開頭相同 → 包含；同一級先時區名、城市別名、國家、機場城市（大機場先）。最多 40 個
+    function tzSearchLocal(query, ix) {
+      const q = tzSearchNorm(zhHant(query));   // 打簡體也找得到
+      if (!q) return [];
+      const score = keys => keys.reduce((b, k) => Math.min(b, k === q ? 0 : k.startsWith(q) ? 1 : k.includes(q) ? 2 : 9), 9);
+      const found = [];
+      ix.rows.forEach(r => { const s = score(r.keys); if (s < 9 && (s < 2 || q.length >= 2 || /[^\x00-\x7f]/.test(q))) found.push({ ...r, s }); });
+      ix.countries.forEach(c => {
+        const s = score(c.keys);
+        if (!(s === 0 || (s === 1 && q.length >= 2))) return;
+        // 有好幾個時區的國家：依時差排好給使用者選
+        c.zones.map(z => [z, tzOffsetMinutes(z)]).sort((a, b) => a[1] - b[1]).forEach(([z]) => { const t = tzDisplayName(z); found.push({ hit: { title: t, sub: c.name === t ? "" : c.name, tz: z }, s, cat: 2, big: true, city: "" }); });
+      });
+      const zonesHit = new Set(found.filter(f => f.cat < 3).map(f => f.hit.tz)), seen = new Set(), out = [];
+      found.sort((a, b) => a.s - b.s || a.cat - b.cat || (b.big ? 1 : 0) - (a.big ? 1 : 0));
+      for (const f of found) {
+        // 同一座城市已經用時區名列過了，不再列它的每一座機場
+        if (f.cat === 3 && zonesHit.has(f.hit.tz) && f.city === ix.zoneLast[f.hit.tz]) continue;
+        const k = f.hit.title + "|" + f.hit.tz + (f.cat === 3 ? "|" + f.country : "");
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(f.hit);
+        if (out.length === 40) break;
+      }
+      return out;
+    }
+    // 連網查：城市用天氣同一個服務（OpenStreetMap），座標換時區用 Open-Meteo，各送一次。kind：rows／notFound／offline／noZone
+    async function tzSearchOnline(query) {
+      const q = String(query || "").trim();
+      if (!q) return { kind: "notFound" };
+      const get = async (u, f = fetch) => { try { const r = await f(u); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+      const data = await get(tzCityUrl(q), osmFetch);
+      if (!data) return { kind: "offline" };
+      const c = cityCandidates(data, q).filter(x => isFinite(x.lat) && isFinite(x.lng)).slice(0, 8);
+      if (!c.length) return { kind: "notFound" };
+      const zj = await get(`https://api.open-meteo.com/v1/forecast?latitude=${c.map(x => x.lat).join(",")}&longitude=${c.map(x => x.lng).join(",")}&timezone=auto`);
+      if (!zj) return { kind: "noZone" };
+      const list = Array.isArray(zj) ? zj : [zj];   // 只查一個時回傳的是物件
+      const rows = c.map((x, i) => ({ title: x.title, sub: x.sub === x.title ? "" : x.sub, tz: (list.length === c.length && phoneTzId((list[i] || {}).timezone)) || "" }));   // 數量對不上就不猜，免得配錯城市
+      return rows.some(r => r.tz) ? { kind: "rows", rows } : { kind: "noZone" };
+    }
+    function tzCityUrl(q) { return `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&addressdetails=1&accept-language=zh-TW,en&featureType=settlement&q=${encodeURIComponent(q)}`; }
+    // 那裡現在幾點、和這台裝置差幾天（−1、0、1）
+    function tzClock(tz, now) {
+      try {
+        const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(now)).forEach(x => { p[x.type] = x.value; });
+        return { hm: `${p.hour}:${p.minute}`, day: Math.max(-1, Math.min(1, cdCalendarDaysBetween(cdLocalDateStr(new Date(now)), `${p.year}-${p.month}-${p.day}`))) };
+      } catch (e) { return { hm: "", day: 0 }; }
+    }
+    // 這趟用過的時區（依出現順序，家鄉時區也算），最多 8 個
+    function tzUsed(trip) {
+      const out = [];
+      const add = z => {
+        if (!z || out.some(x => tzCanonical(x) === tzCanonical(z))) return;
+        try { new Intl.DateTimeFormat("en", { timeZone: z }); } catch (e) { return; }
+        out.push(z);
+      };
+      ((trip && trip.days) || []).forEach(d => ((d && d.items) || []).forEach(it => { add(it.startTz); add(it.endTz); }));
+      add(trip && trip.homeTz);
+      return out.slice(0, 8);
+    }
+
+    // ---------- 選時區頁：行程的時區、家鄉時區共用 ----------
+    const TZP = { target: "", value: "", online: null, onlineQ: "", busy: 0, run: 0, opener: null, timer: 0 };
+    function openTzPicker(target, fromHint) {
+      const sel = document.getElementById({ start: "fStartTz", end: "fEndTz", home: "profileDefaultHomeTzSelect" }[target]);
+      if (!sel) return;
+      Object.assign(TZP, { target, value: sel.value, online: null, onlineQ: "", busy: 0, opener: fromHint ? "#fTzHint button" : "#" + sel.id + "Btn" });   // 關掉後焦點回到這顆（Safari 點按鈕不會聚焦，要自己記）
+      document.getElementById("tzpTitle").textContent = target === "home" ? "家鄉時區" : !tzFormShowsEnd() ? "選時區" : target === "end" ? "結束時區" : "開始時區";
+      document.getElementById("tzpInput").value = "";
+      document.getElementById("tzpLive").textContent = "";
+      tzpRender();
+      document.getElementById("tzpList").scrollTop = 0;
+      openModalBackdrop("tzPickModal");
+      // 有滑鼠的電腦直接可以打字；手機先不叫出鍵盤，免得蓋住常用清單
+      const mouse = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
+      (mouse ? document.getElementById("tzpInput") : document.getElementById("tzpTitle")).focus({ preventScroll: true });
+      clearInterval(TZP.timer); TZP.timer = setInterval(tzpTick, 15000);
+      ensureAirportsDb().then(() => { if (TZP.target && document.getElementById("tzpInput").value.trim()) tzpRender(); });
+    }
+    function closeTzPicker() {
+      clearInterval(TZP.timer);
+      TZP.target = ""; TZP.run++;
+      closeModalBackdrop("tzPickModal");
+      const back = document.querySelector(TZP.opener);
+      if (back && back.getClientRects().length) back.focus({ preventScroll: true });
+    }
+    function tzpChoose(tz) {
+      const t = TZP.target;
+      if (!t || !tz) return;
+      if (t === "home") { setTzSelectValue(document.getElementById("profileDefaultHomeTzSelect"), tz); u26ProfileApplyNow(); }
+      else tzFormChoose(t === "end", tz);
+      closeTzPicker();
+    }
+    function tzpTime(tz, now) { const c = tzClock(tz, now); return (c.day ? (window.TG_LANG === "en" ? (c.day > 0 ? "Tomorrow " : "Yesterday ") : (c.day > 0 ? "明天 " : "昨天 ")) : "") + c.hm; }
+    function tzpTick() { const now = Date.now(); document.querySelectorAll("#tzpList [data-tz] .tzp-t").forEach(el => { const t = tzpTime(el.closest("[data-tz]").dataset.tz, now); if (el.textContent !== t) el.textContent = t; }); }
+    function tzpRow(h) {
+      const on = !!h.tz && tzCanonical(h.tz) === tzCanonical(TZP.value), off = h.tz ? tzOffsetLabel(h.tz) : "";
+      const sub = [h.sub, h.tz ? (off === h.title ? "" : off) : (window.TG_LANG === "en" ? "Time zone not found" : "查不到時區")].filter(Boolean).join(" · ");
+      return `<button type="button" class="tzp-row${on ? " on" : ""}" ${h.tz ? `data-tz="${escapeHtml(h.tz)}"` : "disabled"}${on ? ' aria-current="true"' : ""} data-notr><span class="tzp-n"><b>${escapeHtml(h.title)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ""}</span>${h.tz ? `<span class="tzp-t">${escapeHtml(tzpTime(h.tz, Date.now()))}</span>` : ""}<svg class="ic tzp-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 18.6 3.4 12.4l2-2 4.2 4.2 9-9 2 2z" fill="currentColor"/></svg></button>`;
+    }
+    function tzpZone(z) { const t = tzDisplayName(z), c = tzCountryName(z); return tzpRow({ title: t, sub: c === t ? "" : c, tz: z }); }
+    function tzpGroup(t) { return `<div class="tzp-g" role="heading" aria-level="3">${t}</div>`; }
+    const TZP_MSG = {
+      offline: "現在連不上網路，查不到更多城市。可以先選同一個時區的大城市。",
+      noZone: "找到城市了，但查不到它的時區。請稍後再試，或先選同一個時區的大城市。"
+    };
+    function tzpNotFound(q) { return window.TG_LANG === "en" ? `No results for “${q}”. Try another spelling.` : `找不到「${q}」。換個寫法，或打英文名稱試試。`; }
+    function tzpRender() {
+      const q = document.getElementById("tzpInput").value.trim(), box = document.getElementById("tzpList"), go = document.getElementById("tzpGo");
+      go.hidden = !q; go.disabled = !!TZP.busy; go.textContent = TZP.busy ? "搜尋中…" : "搜尋";
+      let html = "";
+      if (!q) {
+        const phone = phoneTzId(tzDevice()), common = TIMEZONES.map(t => t.id);
+        const used = tzUsed(getActiveTrip()).filter(z => tzCanonical(z) !== phone);
+        if (TZP.value && ![phone, ...used, ...common].some(z => z && tzCanonical(z) === tzCanonical(TZP.value))) html += tzpGroup("目前選的") + tzpZone(TZP.value);
+        if (phone) html += tzpGroup("手機目前") + tzpZone(phone);
+        if (used.length) html += tzpGroup("這趟用過") + used.map(tzpZone).join("");
+        html += tzpGroup("常用") + common.map(tzpZone).join("");
+      } else {
+        const hits = tzSearchLocal(q, tzSearchIndex()), o = TZP.onlineQ === q ? TZP.online : null;
+        html = hits.map(tzpRow).join("");
+        if (o && o.kind === "rows") html += tzpGroup("網路上找到的") + o.rows.map(tzpRow).join("") + `<div class="tzp-src">城市資料：© OpenStreetMap 貢獻者</div>`;
+        else if (o) html += `<p class="tzp-note">${o.kind === "notFound" ? escapeHtml(tzpNotFound(q)) : TZP_MSG[o.kind]}</p>`;
+        else if (!TZP.busy) html += `<p class="tzp-note">${hits.length ? "沒有你要的？按「搜尋」上網找更多城市。" : "內建資料沒有這個地方，按「搜尋」上網找。"}</p>`;
+      }
+      box.innerHTML = html;
+    }
+    async function tzpSearch() {
+      const q = document.getElementById("tzpInput").value.trim();
+      if (!q || TZP.busy || (TZP.onlineQ === q && TZP.online && /^(rows|notFound)$/.test(TZP.online.kind))) return;   // 同一個字查過了就不再送
+      const run = ++TZP.run;
+      TZP.busy = run; tzpRender();
+      const r = await tzSearchOnline(q);
+      if (run !== TZP.run) return;   // 視窗關掉了
+      TZP.busy = 0; TZP.online = r; TZP.onlineQ = q;
+      tzpRender();
+      if (document.getElementById("tzpInput").value.trim() !== q) return;
+      const live = document.getElementById("tzpLive"), en = window.TG_LANG === "en";
+      live.textContent = r.kind === "rows" ? (en ? `${r.rows.length} cities found` : `找到 ${r.rows.length} 個城市`) : r.kind === "notFound" ? tzpNotFound(q) : TZP_MSG[r.kind];
+      const g = [...document.querySelectorAll("#tzpList .tzp-g")].pop();
+      if (r.kind === "rows" && g) g.scrollIntoView({ block: "nearest" });
+    }
+    // 鍵盤：Esc 關閉、上下鍵在清單移動、Tab 留在這一頁；輸入框按 Enter＝搜尋
+    function tzpKey(e) { pickKey(e, "tzp", closeTzPicker, tzpSearch); }
+    function pickKey(e, id, close, search) {
+      const rows = [...document.querySelectorAll(`#${id}List .tzp-row:not(:disabled)`)], input = document.getElementById(id + "Input"), i = rows.indexOf(document.activeElement);
+      if (e.isComposing) return;   // 注音選字中
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === "Enter" && e.target === input) { e.preventDefault(); search(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); const n = rows[i + 1]; if (n) n.focus(); }
+      else if (e.key === "ArrowUp" && e.target !== input) { e.preventDefault(); (rows[i - 1] || input).focus(); }
+      else if (e.key === "Tab") {
+        const f = [...e.currentTarget.querySelectorAll("button, input")].filter(x => !x.disabled && x.getClientRects().length), k = f.indexOf(document.activeElement);
+        if (e.shiftKey && k <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && k === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
     }
 
     const DEFAULT_MOOD_EMOJIS = ["❤️", "✨", "☕", "🥹", "🌊", "🍜", "🛍️", "🚃", "📸", "🌙"];
@@ -8330,6 +8738,15 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       return best ? { lat: STATION_COORDS[best][0], lng: STATION_COORDS[best][1] } : null;
     }
 
+    // OpenStreetMap 規定每秒最多查一次：這一頁所有查地名都排同一條隊，間隔 1.1 秒
+    let osmNextAt = 0;
+    async function osmFetch(url) {
+      const now = Date.now(), at = Math.abs(osmNextAt - now) > 120000 ? now : Math.max(now, osmNextAt);
+      osmNextAt = at + 1100;
+      if (at > now) await new Promise(r => setTimeout(r, at - now));
+      return fetch(url);
+    }
+
     async function geocodeStationOnline(name, tzHint) {
       const clean = normalizeStationName(name);
       if (!clean) return null;
@@ -8345,7 +8762,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
 
       try {
         const q = encodeURIComponent(`${clean} ${countryHint}`.trim());
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+        const res = await osmFetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
         const data = await res.json();
         if (data && data.length > 0) {
           const coord = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
@@ -8372,7 +8789,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       const hit = appState.dayLocCache[clean];
       if (hit) return hit;
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=zh-TW,en&q=${encodeURIComponent(clean)}`);
+        const res = await osmFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=zh-TW,en&q=${encodeURIComponent(clean)}`);
         if (!res.ok) return { status: "offline" };
         const data = await res.json();
         if (!Array.isArray(data) || !data.length) return { status: "notfound" };
@@ -8414,24 +8831,6 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     /*************************************************************************
      * 5. REAL-TIME WEATHER & MULTI-ACTIVITY NUMBERED SOLAR TRACK
      *************************************************************************/
-    function getDefaultCoordForTz(tz) {
-      const map = {
-        "Asia/Taipei": { lat: 25.0478, lng: 121.5170 },
-        "Asia/Tokyo": { lat: 35.6812, lng: 139.7671 },
-        "Asia/Seoul": { lat: 37.5665, lng: 126.9780 },
-        "Asia/Hong_Kong": { lat: 22.3193, lng: 114.1694 },
-        "Asia/Singapore": { lat: 1.2903, lng: 103.8520 },
-        "Asia/Bangkok": { lat: 13.7563, lng: 100.5018 },
-        "Pacific/Honolulu": { lat: 21.3069, lng: -157.8583 },
-        "America/Los_Angeles": { lat: 34.0522, lng: -118.2437 },
-        "America/New_York": { lat: 40.7128, lng: -74.0060 },
-        "Europe/London": { lat: 51.5074, lng: -0.1278 },
-        "Europe/Paris": { lat: 48.8566, lng: 2.3522 }
-      };
-      return map[tz] || map["Asia/Taipei"];
-    }
-
-    // 回傳座標＋地名（地名顯示在天氣旁，讓人知道是哪裡的天氣）
     // 天氣欄的地名：依座標找最近的城市（以前直接用行程標題，會出現「一蘭拉麵 新宿店」這種店名；2026-12）
     // [中文, 英文, 緯度, 經度]；80 公里內找不到就不顯示地名
     const WEATHER_CITIES = [
@@ -8473,54 +8872,26 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       if (!best) return "";
       return window.TG_LANG === "en" ? best.en : best.zh.replace(/（.*）/, "");
     }
-    // 自動判斷的天氣地名（手動填的城市另外處理）：用座標換成城市名；舊資料只存了字（可能是店名），等下次更新天氣前先不顯示
-    function autoWeatherPlace(day) {
-      return day.weatherCoord ? weatherCityFor(day.weatherCoord) : "";
+    // 分享卡（公路卡的座標、路線圖的起點）：這天的地點；看不出來時用時區的代表城市。只用來畫圖，不送出
+    function getDefaultCoordForTz(tz) {
+      const map = {
+        "Asia/Taipei": { lat: 25.0478, lng: 121.5170 },
+        "Asia/Tokyo": { lat: 35.6812, lng: 139.7671 },
+        "Asia/Seoul": { lat: 37.5665, lng: 126.9780 },
+        "Asia/Hong_Kong": { lat: 22.3193, lng: 114.1694 },
+        "Asia/Singapore": { lat: 1.2903, lng: 103.8520 },
+        "Asia/Bangkok": { lat: 13.7563, lng: 100.5018 },
+        "Pacific/Honolulu": { lat: 21.3069, lng: -157.8583 },
+        "America/Los_Angeles": { lat: 34.0522, lng: -118.2437 },
+        "America/New_York": { lat: 40.7128, lng: -74.0060 },
+        "Europe/London": { lat: 51.5074, lng: -0.1278 },
+        "Europe/Paris": { lat: 48.8566, lng: 2.3522 }
+      };
+      return map[tz] || map["Asia/Taipei"];
     }
-    function detectDayTargetCoord(day, trip) {
-      const withLabel = (c, label) => ({ lat: c.lat, lng: c.lng, label: String(label || "").trim() });
-      for (const item of day.items) {
-        if (item.type === "transit" && item.transitLegs && item.transitLegs.length > 0) {
-          const l0 = item.transitLegs[0];
-          const a = lookupStationCoordSync(l0.from);
-          if (a) return withLabel(a, l0.from);
-          const b = lookupStationCoordSync(l0.to);
-          if (b) return withLabel(b, l0.to);
-        }
-        if (item.type === "roadtrip" && item.roadFrom) {
-          const a = lookupStationCoordSync(item.roadFrom);
-          if (a) return withLabel(a, item.roadFrom);
-          const b = lookupStationCoordSync(item.roadTo);
-          if (b) return withLabel(b, item.roadTo);
-        }
-        if (item.type === "flight" && item.depIata && AIRPORT_COORDS[item.depIata.toUpperCase()]) {
-          const code = item.depIata.toUpperCase();
-          return withLabel(AIRPORT_COORDS[code], (typeof airportLabel === "function" && airportLabel(code)) || code);
-        }
-        const t = lookupStationCoordSync(item.title);
-        if (t) return withLabel(t, item.title);
-        const sb = lookupStationCoordSync(item.subtitle);
-        if (sb) return withLabel(sb, item.subtitle);
-      }
-      const tz = (day.items[0] && day.items[0].startTz) || (trip.days.indexOf(day) >= 0 ? guessDayTz(trip, trip.days.indexOf(day)) : "") || trip.homeTz || "Asia/Taipei";
-      // 還沒有行程：想去清單裡同一個時區的地點比首都準（例如京都不要用東京的天氣）
-      if (!day.items.length) {
-        const w = (trip.wishlist || []).find(x => isFinite(x.lat) && isFinite(x.lng) && tzFromCoord(x.lat, x.lng) === tz);
-        if (w) return withLabel({ lat: +w.lat, lng: +w.lng }, w.title);
-      }
-      const d = getDefaultCoordForTz(tz);
-      const known = d !== getDefaultCoordForTz("__none__") || tz === "Asia/Taipei";
-      return withLabel(d, tzDisplayName(known ? tz : "Asia/Taipei").split(/[、（]/)[0]);
-    }
-
-    function weatherBadgeText(day) {
-      const w = day.weatherText || "";
-      if (!w) return "載入氣象中…";
-      const place = (day.location && day.location.trim()) || autoWeatherPlace(day);
-      if (!place) return w;
-      const m = w.match(/^(\S+)\s+\S+\s+(.+)$/);   // 「☀️ 晴朗 19°C / 9°C」→ 圖示＋溫度
-      const short = place.length > 8 ? place.slice(0, 8) + "…" : place;
-      return m ? `${m[1]} ${short} ${m[2]}` : `${short} ${w}`;
+    function shareDayCoord(day, trip) {
+      const di = trip.days.indexOf(day), p = di >= 0 && wxDay(trip, di).show.find(x => x.lat != null);
+      return p ? { lat: p.lat, lng: p.lng } : getDefaultCoordForTz((day.items[0] && day.items[0].startTz) || (di >= 0 ? guessDayTz(trip, di) : "") || trip.homeTz);
     }
 
     function weatherCodeToText(code) {
@@ -8533,112 +8904,599 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       return { icon: "⛈️", text: "雷雨" };
     }
 
-    async function refreshRealtimeWeather(manualClick = false) {
-      const trip = getActiveTrip();
-      const day = getActiveDay();
-      if (!day) return;
+    // ===== 上網查到的地名，有把握才採用（規則和 App 同一份：feature/ios-app 的 tools/ios/crosscheck/place_rules.js，要改兩邊一起改）=====
+    // geoCache[名稱] = { lat, lng, t }：lat、lng 給車站與自駕欄位用（和以前一樣）；t＝拿標題查過一次的結果 { lat, lng, names, kind }。
+    // t.city = { cc 國家, zh, en }：地圖回覆的城市名原文（哪個語言問過才有那一格，空白＝問過、沒有城市）。內建城市表 80 公里內沒有城市時，天氣列用它。
+    // 沒有 t 的是以前查的，或車站資料寫的：用在標題時當作不知道，需要時重查一次。不合格的 t 也留著，不會每次存檔再查。
 
-      const badgeEl = document.getElementById("weatherBadge");
-      if (manualClick) {
-        if (badgeEl && badgeEl.classList.contains("loading")) return;
-        if (badgeEl) {
-          badgeEl.classList.add("loading");
-          badgeEl.classList.remove("stale");
-          badgeEl.innerHTML = `<span class="wb-spin" aria-hidden="true"></span> 同步當地氣象中…`;
-        }
-      }
-      const fetchKey = weatherKey(trip, appState.activeDayIndex || 0);
-      const sunDayIdx = appState.activeDayIndex || 0;
-      let apiTz = "";
+    // 種類：景點、古蹟、自然景觀、車站、機場、城鎮。餐廳、商店、住宅、公司、旅館、藝術品（有叫「Breakfast」的雕塑）都不算
+    const TITLE_KINDS = {
+      tourism: ["attraction", "museum", "gallery", "viewpoint", "theme_park", "zoo", "aquarium"],
+      historic: null, natural: null, bridge: null,   // null＝整類都算
+      waterway: ["waterfall", "river"],
+      leisure: ["park", "garden", "nature_reserve", "water_park", "stadium"],
+      amenity: ["place_of_worship", "ferry_terminal", "bus_station"],
+      man_made: ["tower", "lighthouse", "bridge", "observatory", "obelisk", "pier"],
+      building: ["train_station", "temple", "shrine", "castle", "church", "cathedral", "chapel", "mosque", "palace"],
+      railway: ["station", "halt", "tram_stop", "subway_entrance"], public_transport: ["station"], aerialway: ["station"], aeroway: ["aerodrome", "terminal"],
+      place: ["city", "town", "village", "hamlet", "municipality", "borough", "suburb", "quarter", "island", "islet", "archipelago", "locality", "square"],
+      boundary: ["national_park", "protected_area", "administrative/city", "administrative/town", "administrative/village", "administrative/municipality",
+        "administrative/borough", "administrative/suburb", "administrative/city_district", "administrative/district", "administrative/quarter", "administrative/island"]
+    };
+    function titleKindOk(kind) {
+      const i = kind.indexOf("/"), c = kind.slice(0, i), k = Object.prototype.hasOwnProperty.call(TITLE_KINDS, c) ? TITLE_KINDS[c] : undefined;
+      return i > 0 && k !== undefined && (k === null || k.includes(kind.slice(i + 1)));
+    }
+    // 比名字用的寫法：小寫、簡轉繁、臺＝台、去掉重音，標點換成空格
+    function titleNorm(s) {
+      return zhHant(String(s || "")).toLowerCase().replace(/臺/g, "台").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+    }
+    // 兩個名字互相包含，被包含的至少 2 個字；被包含的是英文這類有空格的文字時要整個單字相符（Packing 不會對到 King）
+    function titleHas(a, b) {
+      const x = a.replace(/ /g, ""), y = b.replace(/ /g, "");
+      if ([...y].length < 2) return false;
+      return /[\u2e80-\uffff]/.test(y) ? x.includes(y) : ` ${a} `.includes(` ${b} `);
+    }
+    function titleNameOk(title, name) { const a = titleNorm(title), b = titleNorm(name); return titleHas(a, b) || titleHas(b, a); }
+    // 座標的時區和行程的時區一樣嗎？行程沒有時區就不看。只有 23 個參考城市，所以：
+    // 250 公里內有參考城市就比時差（相差不到 1 小時算一樣）；沒有就看經度（和標準時差相差 2 小時以內）
+    const TITLE_TZ_AT = [1768435200000, 1784073600000];   // 2026-01-15、2026-07-15：避開日光節約時間
+    function titleTzStd(tz) { return Math.min(...TITLE_TZ_AT.map(t => getTzOffsetMinutes(t, tz))); }
+    function titleTzOk(lat, lng, tz) {
+      if (!tz || typeof tz !== "string") return true;
+      try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch (e) { return true; }
+      const r = Math.PI / 180, off = titleTzStd(tz);
+      let best = null;
+      TZ_ANCHORS.forEach(([z, a, b]) => { const m = 6371 * Math.hypot((b - lng) * r * Math.cos((a + lat) * r / 2), (a - lat) * r); if (m < 250 && (!best || m < best.m)) best = { z, m }; });
+      return best ? Math.abs(titleTzStd(best.z) - off) < 60 : Math.abs(lng * 4 - off) <= 120;
+    }
 
-      let coord = null;
-      if (day.location && day.location.trim() && day.locationCoord) {
-        coord = day.locationCoord;
-        const wrap = document.querySelector(".day-city-wrap");
-        if (wrap) wrap.classList.remove("warn");
-      } else if (day.location && day.location.trim()) {
-        const locName = day.location.trim();
-        const r = await geocodeDayLocation(locName);
-        if (r.status === "ok") coord = r.coord;
-        else if (manualClick && r.status === "broad") {
-          showToast(`「${locName}」是國家，範圍太大，天氣會不準。請改填城市，例如：東京、大阪、首爾。這次先用行程裡的地點抓天氣。`, 5200);
-        } else if (manualClick && r.status === "notfound") {
-          showToast(`找不到「${locName}」這個地方。可以改用城市全名或英文試試（例如 Kyoto）。這次先用行程裡的地點抓天氣。`, 5200);
-        }
-        const wrap = document.querySelector(".day-city-wrap");
-        if (wrap) wrap.classList.toggle("warn", r.status === "broad" || r.status === "notfound");
-      } else {
-        const wrap = document.querySelector(".day-city-wrap");
-        if (wrap) wrap.classList.remove("warn");
-      }
-      if (!coord) {
-        coord = detectDayTargetCoord(day, trip);
-        day.weatherCoord = { lat: +(+coord.lat).toFixed(3), lng: +(+coord.lng).toFixed(3) };
-        day.weatherPlace = weatherCityFor(coord);
-      } else {
-        delete day.weatherCoord;
-        day.weatherPlace = "";
-      }
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${coord.lat}&longitude=${coord.lng}&daily=weathercode,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1`;
+    // App 內建的車站、景點、城市（不看查過的座標）
+    function builtinCoord(name) {
+      const g = appState.geoCache;
+      appState.geoCache = null;
+      try { return lookupStationCoordSync(name); } finally { appState.geoCache = g; }
+    }
+    function titleHit(name) { return (appState.geoCache || {})[normalizeStationName(name)]; }
+    // 標題、副標題的座標：內建的照用；上網查到的要名字、種類、時區都符合
+    function titleCoordSync(name, tz) {
+      const s = String(name || "").trim(), own = s ? builtinCoord(s) : null;
+      if (own || !s) return own;
+      const t = (titleHit(s) || {}).t;
+      if (!t || t.lat == null || t.lng == null) return null;
+      const clean = normalizeStationName(s);
+      return titleKindOk(t.kind || "") && (t.names || []).some(n => titleNameOk(clean, n)) && titleTzOk(t.lat, t.lng, tz) ? { lat: t.lat, lng: t.lng } : null;
+    }
 
+    // ---------- 城市名 ----------
+    function titleKm(a, b) { const r = Math.PI / 180; return 6371 * Math.hypot((b.lng - a.lng) * r * Math.cos((a.lat + b.lat) * r / 2), (b.lat - a.lat) * r); }
+    const titleParts = s => String(s || "").split(/[;；]/).map(x => x.trim()).filter(Boolean);
+    // 中文介面的城市名：只用台灣的寫法。回傳空白＝有中文名但只有簡體或大陸譯名，要改用英文名
+    function titleCityZh(raw, cc, at) {
+      const parts = titleParts(raw), han = parts.filter(x => /[\u3400-\u9fff]/.test(x));
+      if (!han.length) return parts[0] || "";                                                        // 沒有中文名：當地名或英文名
+      const known = new Set([...WEATHER_CITIES.map(c => c[0].replace(/（.*）/, "")), ...AIRPORT_PICKS.flatMap(([, list]) => list.map(c => c[1])), ...CSV_TZ_ALIASES.flatMap(a => a[1])]);
+      const own = han.map(x => zhHant(x).replace(/臺/g, "台")).find(x => known.has(x));
+      if (own) return own;                                                                           // App 內建的譯名
+      if (["tw", "hk", "mo", "cn", "jp"].includes(cc)) return pickZhName(raw, cc === "jp");           // 當地就用漢字：只換字，沒有譯名的問題
+      const hant = han.find(x => zhHant(x) === x);
+      if (hant) return hant;                                                                         // 回覆裡本來就有繁體
+      // 80 公里內的機場城市，字數相同、前兩個字也相同，就是同一個城市的台灣譯名（巴塞羅那 → 巴塞隆納）
+      let best = null;
+      AIRPORT_PICKS.forEach(([, list]) => list.forEach(([, zh, lat, lng]) => {
+        const m = titleKm(at, { lat, lng });
+        if (m < 80 && (!best || m < best.m) && han.some(x => x.length === zh.length && zhHant(x).slice(0, 2) === zh.slice(0, 2))) best = { zh, m };
+      }));
+      return best ? best.zh : "";
+    }
+    // 標題查到的地方在哪個城市（內建城市表沒有時用）；不知道是空白，畫面照舊用景點名
+    function titleCity(name) {
+      const t = (titleHit(String(name || "").trim()) || {}).t, c = (t && t.city) || {}, en = titleParts(c.en)[0] || "";
+      return window.TG_LANG === "en" ? en : titleCityZh(c.zh, c.cc, t) || (c.zh && zhHant(en) === en ? en : "");
+    }
+    // 這個標題還要上網問什麼："zh"、"en"（用哪個語言問），空白＝不用問
+    function titleAsk(name, tz) {
+      const s = String(name || "").trim(), ui = window.TG_LANG === "en" ? "en" : "zh";
+      if (!s || builtinCoord(s)) return "";
+      const t = (titleHit(s) || {}).t;
+      if (!t) return ui;
+      if (!titleCoordSync(s, tz) || weatherCityFor(t)) return "";      // 不採用的、內建就有城市的：不用再問
+      const c = t.city || {};
+      if (c[ui] == null) return ui;
+      return ui === "zh" && c.zh && c.en == null && !titleCityZh(c.zh, c.cc, t) ? "en" : "";
+    }
+
+    // 拿標題上網查一次，把名字、種類、城市一起記下來（合不合格讀的時候才判斷）
+    async function geocodeTitleOnline(name, tz) {
+      const clean = normalizeStationName(name), lang = titleAsk(clean, tz);
+      if (!lang) return;
+      const hint = { "Asia/Taipei": "Taiwan", "Asia/Tokyo": "Japan", "Asia/Seoul": "South Korea", "Pacific/Honolulu": "Hawaii USA", "America/Los_Angeles": "California USA" }[tz] || "";
       try {
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data && data.daily) {
-          const code = data.daily.weathercode[0];
-          const maxT = Math.round(data.daily.temperature_2m_max[0]);
-          const minT = Math.round(data.daily.temperature_2m_min[0]);
-          const srRaw = data.daily.sunrise[0];
-          const ssRaw = data.daily.sunset[0];
-
-          const wInfo = weatherCodeToText(code);
-          day.weatherText = `${wInfo.icon} ${wInfo.text} ${maxT}°C / ${minT}°C`;
-          if (srRaw && srRaw.includes("T")) day.sunrise = srRaw.split("T")[1].slice(0, 5);
-          if (ssRaw && ssRaw.includes("T")) day.sunset = ssRaw.split("T")[1].slice(0, 5);
-          if (typeof data.timezone === "string") apiTz = data.timezone;
-          weatherFetchedAt[fetchKey] = Date.now();
-          saveAppState();
+        const res = await osmFetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&namedetails=1&addressdetails=1&accept-language=${lang === "en" ? "en" : "zh-TW,en"}&q=${encodeURIComponent(`${clean} ${hint}`.trim())}`);
+        if (!res.ok) return;
+        const data = await res.json(), old = titleHit(clean), had = old && old.t;
+        if (!Array.isArray(data)) return;
+        const r = data[0], save = o => { (appState.geoCache = appState.geoCache || {})[clean] = o; saveAppState(); };
+        const lat = r ? parseFloat(r.lat) : NaN, lng = r ? parseFloat(r.lon) : NaN, a = (r && r.address) || {};
+        const city = ["city", "town", "village", "municipality"].map(k => a[k]).find(x => x && typeof x === "string") || "", cc = typeof a.country_code === "string" ? a.country_code : "";
+        if (had) {   // 只是來補城市名：座標不動；這次查到別的地方就當作沒有城市
+          const near = isFinite(lat) && isFinite(lng) && titleKm(had, { lat, lng }) < 80, c = had.city || {};
+          save({ lat: old.lat, lng: old.lng, t: Object.assign({}, had, { city: Object.assign({}, c, { cc: (near && cc) || c.cc || "", [lang]: near ? city : "" }) }) });
+          return;
         }
+        if (!r) { if (old) save({ lat: old.lat, lng: old.lng, t: { names: [], kind: "" } }); return; }   // 以前查得到、現在查不到
+        if (!isFinite(lat) || !isFinite(lng)) return;
+        const nd = r.namedetails || {}, all = [...new Set([r.name, ...Object.keys(nd).filter(k => /^(name|alt_name|official_name|short_name|old_name)(:|$)/.test(k)).map(k => nd[k])].filter(n => n && typeof n === "string"))];
+        const names = [...all.filter(n => titleNameOk(clean, n)), ...all.filter(n => !titleNameOk(clean, n))].slice(0, 8);
+        const kind = [r.class, r.type, ...(r.type === "administrative" ? [r.addresstype] : [])].map(x => String(x || "")).join("/");
+        save({ lat: old ? old.lat : lat, lng: old ? old.lng : lng, t: { lat, lng, names, kind, city: { cc, [lang]: city } } });   // 車站資料寫的座標不蓋掉
       } catch (e) {}
-      // 天氣服務給的日出日落是「今天」的；改用這一天的日期在手機上計算（離線也算得出來）
-      const sun = calcSunTimes(coord.lat, coord.lng, tripDayDateStr(trip, sunDayIdx), apiTz || dayStaticTz(trip, sunDayIdx));
-      if (sun && (day.sunrise !== sun.sunrise || day.sunset !== sun.sunset)) {
-        day.sunrise = sun.sunrise; day.sunset = sun.sunset;
-        saveAppState();
-      }
-      if (badgeEl) badgeEl.classList.remove("loading");
-
-      renderDayWeatherBar();
-
-      if (manualClick && badgeEl) {
-        const ok = weatherFetchedAt[fetchKey] && Date.now() - weatherFetchedAt[fetchKey] < 5000;
-        badgeEl.classList.add(ok ? "just-updated" : "update-failed");
-        setTimeout(() => badgeEl.classList.remove("just-updated", "update-failed"), 1100);
-        if (!ok) showToast(navigator.onLine === false ? "目前離線，連上網路後再點天氣更新" : "天氣暫時抓不到，等一下再點一次");
-      }
     }
 
-    // 天氣多久沒更新：超過 1 小時（或這次打開 App 還沒抓過），天氣膠囊外圈會輕輕發光，提醒點一下更新
-    var weatherFetchedAt = {};
-    var WEATHER_STALE_MS = 60 * 60 * 1000;
+    // 存好的行程要在背景查哪些名字：［名字, 時區, 是不是標題］，最多 60 個
+    function geocodeQueue(items) {
+      const queue = [], seen = new Set();
+      const add = (name, tz, title) => {
+        const n = String(name || "").trim(), k = (title ? "t|" : "s|") + n;
+        if (!n || seen.has(k) || (title ? !titleAsk(n, tz) : lookupStationCoordSync(n))) return;
+        seen.add(k); queue.push([n, tz, title]);
+      };
+      items.forEach(it => {
+        if (it.type === "transit") (it.transitLegs || []).forEach(l => { add(l.from, it.startTz, false); add(l.to, it.endTz, false); });
+        else if (it.type === "roadtrip") {
+          add(it.roadFrom, it.startTz, false); add(it.roadTo, it.endTz, false);
+          (it.roadStops || "").split(/[,，、]/).forEach(s => add(s, it.startTz, false));
+        } else if (it.type === "spot") add(it.title, it.startTz, true);
+      });
+      return queue.slice(0, 60);
+    }
+    // 以前查過，但沒有記名字和種類、或還缺城市名的標題與副標題（打開那趟旅程時重查一次）。以前沒查過的不查
+    function geocodeRecheck(items) {
+      const queue = [], seen = new Set();
+      items.forEach(it => {
+        if (!it || it.status === "cancelled") return;
+        [it.title, it.subtitle].forEach(v => {
+          const n = String(v || "").trim(), hit = n ? titleHit(n) : null;
+          if (!hit || seen.has(n) || !titleAsk(n, it.startTz)) return;
+          seen.add(n); queue.push([n, it.startTz, true]);
+        });
+      });
+      return queue.slice(0, 60);
+    }
+
+    // 背景查座標：每次存檔、匯入、重查都接在同一條隊伍後面，一次最多 60 個（間隔由 osmFetch 控制）
+    let placeTail = Promise.resolve();
+    function placeRun(queue) {
+      if (!queue.length) return placeTail;
+      return placeTail = placeTail.then(async () => {
+        for (const [name, tz, title] of queue) {
+          const first = title ? titleAsk(name, tz) : "";
+          for (let i = 0; i < 2 && (i === 0 || (title && ![first, ""].includes(titleAsk(name, tz)))); i++) {   // 中文名只有簡體時，再問一次英文名（沒連上網的不在這裡重試）
+            try { await (title ? geocodeTitleOnline(name, tz) : geocodeStationOnline(name, tz)); } catch (e) {}
+          }
+          renderWeatherLine();   // 認出新的地點：天氣列跟著更新
+        }
+      });
+    }
+    function geocodeImportedPlaces(items) { return placeRun(geocodeQueue(items)); }
+    // 以前查過、沒記名字和種類的標題：打開那趟旅程（或回憶）時重查一次；這次打開已經排過的不再排
+    const placeRechecked = new Set();
+    function placeRecheck(items) {
+      if (navigator.onLine === false) return;
+      const queue = geocodeRecheck(items).filter(q => !placeRechecked.has(q[0]));
+      queue.forEach(q => placeRechecked.add(q[0]));
+      placeRun(queue);
+    }
+
+    // ===== 這天看哪裡的天氣、抓哪一天（規則和 App 同一份：tools/ios/crosscheck/weather_rules.js，要改兩邊一起改）=====
+    // 天氣只存在這台裝置：appState.weatherCache；旅程裡的 weatherText、weatherCoord、weatherPlace、sunrise、sunset 不讀也不寫。
+
+    // Open-Meteo 的預報含今天共 16 天，也就是到 15 天後（服務以 UTC 的今天算，亞洲早上 8 點左右才開放新的一天）；過去約 3 個月
+    const WX_AHEAD = 15, WX_BACK = 90, WX_STALE_MS = 60 * 60 * 1000, WX_CACHE_MAX = 120;
+    let wxMiss = {};   // 這次打開還抓不到的：鍵 → { at, range }；range＝服務說這一天不在預報範圍
+
+    function wxTz(z) { if (!z || typeof z !== "string") return ""; try { new Intl.DateTimeFormat("en", { timeZone: z }); return z; } catch (e) { return ""; } }
+    function wxKm(a, b) { const r = Math.PI / 180; return 6371 * Math.hypot((b.lng - a.lng) * r * Math.cos((a.lat + b.lat) * r / 2), (b.lat - a.lat) * r); }
+
+    // ---------- 地點 ----------
+    // 一個地點：{ name 城市名（80 公里內沒有認得的城市：標題用地圖回覆的城市名，其他用原本的名稱）, city 有沒有認得的城市, lat, lng, tz 行程上的時區, why 依據, kind: "" | "airport" | "wish" }
+    function wxPlace(c, why, tz, kind) {
+      const lat = +c.lat, lng = +c.lng;
+      if (!isFinite(lat) || !isFinite(lng)) return null;
+      const city = weatherCityFor({ lat, lng });
+      return { name: city || why, city: !!city, lat, lng, tz: wxTz(tz), why, kind };
+    }
+    function wxLook(name, tz) {
+      const s = String(name || "").trim(), c = s ? lookupStationCoordSync(s) : null;
+      return c ? wxPlace(c, s, tz, "") : null;
+    }
+    // 標題、副標題：上網查到的要名字、種類、時區都符合才採用（place_rules.js）
+    function wxTitle(name, tz) {
+      const s = String(name || "").trim(), c = s ? titleCoordSync(s, tz) : null, p = c ? wxPlace(c, s, tz, "") : null;
+      if (p && !p.city) p.name = titleCity(s) || s;   // 內建城市表附近沒有城市：用地圖回覆的城市名，再沒有才用景點名（city 照舊是 false，同城看距離）
+      return p;
+    }
+    function wxAirport(code, tz) {
+      const k = String(code || "").trim().toUpperCase(), c = k ? AIRPORT_COORDS[k] : null;
+      return c ? wxPlace(c, airportLabel(k) || k, tz, "airport") : null;
+    }
+    // 這個行程幾天後才到（0＝當天到）：有寫就照寫的；沒寫、同一個時區、結束比開始早，就是隔天
+    function wxArriveShift(it) {
+      const n = Math.trunc(Number(it.endDayOffset) || 0);
+      if (n !== 0) return Math.max(0, n);
+      if (it.noTime || !it.startTime || !it.endTime || (it.endTz || it.startTz) !== it.startTz) return 0;
+      return ["flight", "transit", "roadtrip"].includes(it.type) && it.endTime < it.startTime ? 1 : 0;
+    }
+    // part："all" 當天出發當天到；"dep" 只算出發地；"arr" 只算抵達地
+    function wxItemPlaces(it, part) {
+      const s = it.startTz, e = it.endTz || it.startTz, dep = part !== "arr", arr = part !== "dep", all = part === "all";
+      let out = [];
+      if (it.type === "flight") {
+        if (dep) out.push(wxAirport(it.depIata, s));
+        if (all) (Array.isArray(it.viaIata) ? it.viaIata : []).forEach(v => out.push(wxAirport(v, "")));
+        if (arr) out.push(wxAirport(it.arrIata, e));
+      } else if (it.type === "transit" && Array.isArray(it.transitLegs)) {
+        const legs = it.transitLegs.filter(Boolean), last = legs.length - 1;
+        legs.forEach((l, i) => {
+          if (all || (dep && i === 0)) out.push(wxLook(l.from, i === 0 ? s : ""));
+          if (all || (arr && i === last)) out.push(wxLook(l.to, i === last ? e : ""));
+        });
+      } else if (it.type === "roadtrip") {
+        if (dep) out.push(wxLook(it.roadFrom, s));
+        if (all) String(it.roadStops || "").split(/[,，、]/).forEach(x => out.push(wxLook(x, "")));
+        if (arr) out.push(wxLook(it.roadTo, e));
+      }
+      out = out.filter(Boolean);
+      if (!out.length && part !== "arr") { const p = wxTitle(it.title, s) || wxTitle(it.subtitle, s); if (p) out.push(p); }
+      return out;
+    }
+    // 是不是同一個城市：認得的城市比名稱；有一邊不認得就比距離（80 公里；同名放寬到 200，兩個波特蘭還是不同城市）
+    function wxSame(a, b) { return a.city && b.city ? a.name === b.name : wxKm(a, b) < (a.name === b.name ? 200 : 80); }
+
+    // 天氣列要不要列兩個：不同城市、而且相距 30 公里以上（城市表把新宿、橫濱、九份都單獨列出來，近的天氣差不多，不算移動日）
+    function wxMoved(a, b) { return !wxSame(a, b) && wxKm(a, b) >= 30; }
+
+    // 照行程：show＝天氣列要顯示的（一個，或移動日的第一個和最後一個）；all＝這天會去的城市（選單用）
+    function wxPlanPlaces(trip, di, linked) {
+      const days = trip.days || [], live = d => ((d && d.items) || []).filter(it => it && it.status !== "cancelled");
+      const own = live(days[di]);
+      let pts = [];
+      for (let back = 3; back >= 1; back--) live(days[di - back]).forEach(it => { if (wxArriveShift(it) === back) pts.push(...wxItemPlaces(it, "arr")); });   // 前幾天出發、今天才到的
+      own.forEach(it => pts.push(...wxItemPlaces(it, wxArriveShift(it) > 0 ? "dep" : "all")));
+      if (!pts.length) linked.forEach(it => pts.push(...wxItemPlaces(it, wxArriveShift(it) > 0 ? "dep" : "all")));   // 自己的行程看不出來：看掛進來的共享段落
+      if (!pts.length && !own.length && !linked.length) {   // 還沒有行程：同時區的想去地點
+        // 手動選的城市不算（選了波特蘭，「照行程」還是要看原本該去的京都）；手填的是國家才拿來判斷時區
+        const day = days[di] || {}, broad = COUNTRY_NAMES.has(normalizeStationName(String(day.location || "").trim()).toLowerCase());
+        const auto = broad ? trip : Object.assign({}, trip, { days: days.map((d, i) => i === di ? Object.assign({}, d, { location: "", locationCoord: null }) : d) });
+        const tz = guessDayTz(auto, di);
+        const w = (trip.wishlist || []).find(w => w && w.lat != null && w.lng != null && isFinite(w.lat) && isFinite(w.lng) && tzFromCoord(+w.lat, +w.lng) === tz);
+        const p = w ? wxPlace(w, String(w.title || "").trim(), tz, "wish") : null;
+        if (p && p.name) pts.push(p);
+      }
+      const all = [];
+      pts.forEach(p => { if (!all.some(x => wxSame(x, p))) all.push(p); });
+      const a = pts[0], b = pts[pts.length - 1];
+      return { show: !pts.length ? [] : wxMoved(a, b) ? [a, b] : [a], all };
+    }
+
+    // 這一天看哪裡：手動選的優先；選的是國家、查不到時照行程（warn 說明原因）
+    // mode："manual"、"plan"、"none"（問使用者）、"pending"（以前手填的城市，要上網查座標）
+    function wxDayPlaces(trip, di, linked) {
+      const day = trip.days[di] || {}, plan = wxPlanPlaces(trip, di, linked), loc = String(day.location || "").trim();
+      const auto = warn => ({ mode: plan.show.length ? "plan" : "none", show: plan.show, plan, warn });
+      if (!loc) return auto("");
+      const manual = c => ({ name: loc, city: true, lat: +c.lat, lng: +c.lng, tz: "", why: String(day.locationPlace || ""), kind: "manual" });
+      const lc = day.locationCoord;
+      if (lc && isFinite(+lc.lat) && isFinite(+lc.lng)) return { mode: "manual", show: [manual(lc)], plan, warn: "" };
+      const clean = normalizeStationName(loc);
+      if (COUNTRY_NAMES.has(clean.toLowerCase())) return auto("broad");
+      const c = lookupStationCoordSync(clean);
+      if (c) return { mode: "manual", show: [manual(c)], plan, warn: "" };
+      const hit = (appState.dayLocCache || {})[clean];
+      if (hit && hit.status === "ok" && hit.coord) return { mode: "manual", show: [manual(hit.coord)], plan, warn: "" };
+      if (hit && (hit.status === "broad" || hit.status === "notfound")) return auto(hit.status);
+      return { mode: "pending", show: [{ name: loc, city: true, lat: null, lng: null, tz: "", why: "", kind: "manual" }], plan, warn: "" };
+    }
+
+    // ---------- 存在這台裝置的天氣 ----------
+    // 鍵＝日期＋座標（小數 2 位，約 1 公里）：改出發日、加天、刪天、換城市後，鍵就不同，不會拿到別天、別的城市
+    function wxKey(p, date) { return `${date}|${p.lat.toFixed(2)},${p.lng.toFixed(2)}`; }
+    function wxPlaceTz(p, trip, di, hit) { return p.tz || wxTz(hit && hit.tz) || (p.lat == null ? "" : tzFromCoord(p.lat, p.lng)) || wxTz(dayStaticTz(trip, di)) || "Asia/Taipei"; }
+
+    // 一個地點的天氣：{ k: "nodate" | "future"（from 起有預報）| "past"（太久以前）| "wait"（還沒抓到）| "ok" }
+    function wxState(p, trip, di, now) {
+      const date = trip.startDate ? tripDayDateStr(trip, di) : "";
+      if (!date) return { k: "nodate" };
+      if (p.lat == null) return { k: "wait" };
+      const key = wxKey(p, date), hit = (appState.weatherCache || {})[key], miss = wxMiss[key], tz = wxPlaceTz(p, trip, di, hit);
+      const ahead = cdCalendarDaysBetween(tzDateStr(tz, new Date(now)), date);
+      if (ahead > WX_AHEAD) return { k: "future", from: shiftDateStr(date, -WX_AHEAD) };
+      if (hit) {
+        const final = tzDateStr(tz, new Date(hit.at)) > date;   // 那一天過完之後才抓的，不會再變
+        return { k: "ok", code: hit.code, hi: hit.hi, lo: hit.lo, stale: !!miss || (!final && !(now - hit.at <= WX_STALE_MS && hit.at <= now)) };
+      }
+      if (ahead < -WX_BACK) return { k: "past" };
+      if (miss && miss.range) return ahead > 0 ? { k: "future", from: shiftDateStr(date, -WX_AHEAD) } : { k: "past" };
+      return { k: "wait" };
+    }
+    function wxUrl(p, date) {
+      return `https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lng.toFixed(2)}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto&start_date=${date}&end_date=${date}`;
+    }
+    // 回應 → { code, hi, lo, tz }；不是這一天、少了數字都算抓不到（null）；服務說超出範圍回 "range"
+    function wxParse(data, date) {
+      if (!data || typeof data !== "object") return null;
+      if (data.error === true) return /out of allowed range/.test(String(data.reason || "")) ? "range" : null;
+      const d = data.daily, one = k => d && Array.isArray(d[k]) && typeof d[k][0] === "number" && isFinite(d[k][0]) ? d[k][0] : null;
+      if (!d || !Array.isArray(d.time) || d.time[0] !== date) return null;
+      const code = one("weathercode"), hi = one("temperature_2m_max"), lo = one("temperature_2m_min");
+      if (code === null || hi === null || lo === null) return null;
+      return { code, hi: Math.round(hi) + 0, lo: Math.round(lo) + 0, tz: wxTz(data.timezone) };
+    }
+    async function wxFetch(p, date) {
+      const key = wxKey(p, date);
+      let r = null;
+      try { r = wxParse(await (await fetch(wxUrl(p, date))).json(), date); } catch (e) { r = null; }
+      if (!r || r === "range") { wxMiss[key] = { at: Date.now(), range: r === "range" }; return r === "range"; }
+      delete wxMiss[key];
+      const cache = appState.weatherCache = appState.weatherCache || {};
+      cache[key] = { code: r.code, hi: r.hi, lo: r.lo, tz: r.tz, at: Date.now() };
+      const keys = Object.keys(cache);
+      if (keys.length > WX_CACHE_MAX) keys.sort((a, b) => cache[a].at - cache[b].at).slice(0, keys.length - WX_CACHE_MAX).forEach(k => { if (k !== key) delete cache[k]; });
+      saveAppState();   // 只存這台裝置，不算修改旅程、不上傳
+      return true;
+    }
+
+    // 更新某一天的天氣。manual：使用者自己點的（一定重抓、抓不到會說）；自動的只抓沒有或舊了的
+    async function wxRefresh(trip, di, manual) {
+      const linked = linkedItemsOn(trip, di).map(e => e.item), day = trip.days[di];
+      let P = wxDayPlaces(trip, di, linked), ok = true;
+      if (P.mode === "pending") {
+        const r = await geocodeDayLocation(day.location);
+        if (r.status === "notfound") (appState.dayLocCache = appState.dayLocCache || {})[normalizeStationName(String(day.location).trim())] = { status: "notfound" };   // 查不到也要記下來，不然會一直等
+        P = wxDayPlaces(trip, di, linked);
+        if (r.status === "offline") ok = false;
+      }
+      if (manual && P.warn === "broad") showToast(`「${String(day.location).trim()}」是國家，範圍太大，天氣會不準。這次先看行程裡的城市；點地名可以改選。`, 5200);
+      if (manual && P.warn === "notfound") showToast(`找不到「${String(day.location).trim()}」這個地方。這次先看行程裡的城市；點地名可以改選。`, 5200);
+      if (P.mode !== "pending") for (const p of P.show) {
+        const s = wxState(p, trip, di, Date.now()), date = tripDayDateStr(trip, di);
+        if (s.k !== "ok" && s.k !== "wait") {
+          const miss = trip.startDate ? wxMiss[wxKey(p, date)] : null;
+          if (!(miss && miss.range && (manual || Date.now() - miss.at > WX_STALE_MS))) continue;   // 沒日期、太遠、太久以前：不用抓；剛好第 15 天後、服務還沒開放的，過一陣子再試
+        }
+        if (s.k === "ok" && !s.stale && !manual) continue;
+        if (!(await wxFetch(p, date))) ok = false;
+      }
+      if (manual && !ok) showToast(!navigator.onLine ? "目前離線，連上網路後再點天氣更新" : "天氣暫時抓不到，等一下再點一次");
+      return ok;
+    }
+
+    // ---------- 日出日落 ----------
+    // 照那一天的日期、地點的時區在手機上算，離線也一樣。移動日：日出看第一個城市、日落看最後一個。算不出來回傳空字串（畫面寫 --:--）
+    function wxSun(show, trip, di) {
+      const date = trip.startDate ? tripDayDateStr(trip, di) : "", none = { sunrise: "", sunset: "" };
+      if (!date || !show.length || show[0].lat == null) return none;
+      const sun = p => {
+        const hit = (appState.weatherCache || {})[wxKey(p, date)], r = calcSunTimes(p.lat, p.lng, date, wxPlaceTz(p, trip, di, hit)) || none;
+        if (p.tz || wxTz(hit && hit.tz) || tzFromCoord(p.lat, p.lng)) return r;
+        // 時區是借行程的（遠方城市、還沒抓到預報）：正午落在 9:00～15:30 以外就是借錯了，先不顯示
+        const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), a = m(r.sunrise), b = m(r.sunset);
+        return b > a && (a + b) / 2 >= 540 && (a + b) / 2 <= 930 ? r : none;
+      };
+      return { sunrise: sun(show[0]).sunrise, sunset: sun(show[show.length - 1]).sunset };
+    }
+
+    // ---------- 選城市 ----------
+    // c：{ name, lat, lng, place }；null＝照行程。這是使用者的修改：存進旅程並上傳
+    function wxSetCity(day, c) {
+      day.location = c ? c.name : "";
+      delete day.locationCoord; delete day.locationPlace;
+      if (c) { day.locationCoord = { lat: +c.lat.toFixed(4), lng: +c.lng.toFixed(4) }; if (c.place) day.locationPlace = c.place; }
+    }
+    // 按「搜尋」才送出一次
+    async function wxCityOnline(query) {
+      const q = String(query || "").trim();
+      if (!q) return { kind: "notFound" };
+      if (COUNTRY_NAMES.has(q.toLowerCase())) return { kind: "broad" };
+      let data = null;
+      try { const r = await osmFetch(tzCityUrl(q)); if (r.ok) data = await r.json(); } catch (e) { }
+      if (!data) return { kind: "offline" };
+      const rows = cityCandidates(data, q).filter(c => isFinite(c.lat) && isFinite(c.lng)).slice(0, 8).map(c => ({ name: c.title, sub: c.sub === c.title ? "" : c.sub, lat: c.lat, lng: c.lng, place: c.place }));
+      return rows.length ? { kind: "rows", rows } : { kind: "notFound" };
+    }
+    // 內建的城市（邊打邊出、離線可用）：WEATHER_CITIES，加上附近沒有這些城市的機場城市。完全相同 → 開頭相同 → 包含，最多 20 個
+    const wxNorm = s => String(s || "").trim().toLowerCase().replace(/臺/g, "台").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC");
+    function wxCityIndex(airports) {   // airports：[{ code, name, city, cc, lat, lng, big }]
+      const en = window.TG_LANG === "en", rows = [];
+      const cc = c => { let best = null; airports.forEach(a => { const m = wxKm(a, c); if (m < 150 && (!best || m < best.m)) best = { cc: a.cc, m }; }); return best ? best.cc : ""; };
+      WEATHER_CITIES.forEach(([zh, e, lat, lng]) => rows.push({ name: en ? e : zh.replace(/（.*）/, ""), cc: cc({ lat, lng }), lat, lng, keys: [zh, e].map(wxNorm), cat: 0 }));
+      airports.forEach(a => {
+        if (weatherCityFor(a)) return;
+        const zh = AIRPORT_ZH[a.code] || "", city = a.city || a.name;
+        rows.push({ name: !en && zh ? zh : city, cc: a.cc, lat: a.lat, lng: a.lng, keys: [zh, city].filter(Boolean).map(wxNorm), cat: a.big ? 1 : 2 });
+      });
+      return rows;
+    }
+    function wxCityLocal(query, index) {
+      const q = wxNorm(zhHant(query));
+      if (!q) return [];
+      const long = q.length >= 2 || /[^\x00-\x7f]/.test(q), seen = new Set(), out = [];
+      index.map((r, i) => ({ r, i, s: Math.min(...r.keys.map(k => k === q ? 0 : k.startsWith(q) ? 1 : k.includes(q) ? 2 : 9)) }))
+        .filter(x => x.s < 2 || (x.s === 2 && long))
+        .sort((a, b) => a.s - b.s || a.r.cat - b.r.cat || a.i - b.i)
+        .forEach(({ r }) => { const k = r.name + "|" + r.cc; if (!seen.has(k)) { seen.add(k); out.push(r); } });
+      return out.slice(0, 20);
+    }
+
+    // ---------- 天氣列與更新（畫面照 App 的 DayInfoCard、WeatherService） ----------
+    // loading＝使用者點了更新；busy＝自動更新中；tried＝這次打開試過了；want／asked＝這天要看的地點和日期，變了就自動抓
+    const WX = { loading: new Set(), busy: new Set(), tried: new Set(), again: new Set(), want: "", asked: "", sun: { sunrise: "", sunset: "" } };
+    const wxTr = t => window.TG_LANG === "en" && window.tr ? tr(t) : t;
     function weatherKey(trip, dayIdx) { return `${(trip && trip.id) || ""}:${dayIdx}`; }
-    function updateWeatherStale() {
-      const wb = document.getElementById("weatherBadge");
-      if (!wb || wb.classList.contains("loading")) return;
-      const t = weatherFetchedAt[weatherKey(getActiveTrip(), appState.activeDayIndex || 0)];
-      const stale = !t || Date.now() - t > WEATHER_STALE_MS;
-      wb.classList.toggle("stale", stale);
-      wb.setAttribute("aria-label", stale ? "天氣可能不是最新的，點一下更新" : "天氣，點一下更新");
+    function wxDay(trip, di) { return wxDayPlaces(trip, di, linkedItemsOn(trip, di).map(e => e.item)); }
+    function renderWeatherLine() {
+      const box = document.getElementById("wxBody"), day = box && getActiveDay();
+      if (!day) return;
+      const trip = getActiveTrip(), di = appState.activeDayIndex || 0, en = window.TG_LANG === "en", P = wxDay(trip, di), show = P.show, date = tripDayDateStr(trip, di);
+      const now = Date.now(), st = show.map(p => wxState(p, trip, di, now)), key = weatherKey(trip, di), loading = WX.loading.has(key), moving = show.length > 1;
+      const word = c => wxTr(weatherCodeToText(c).text), max = en ? 16 : 8, stale = st.some(s => s.k === "ok" && s.stale);
+      const spoken = i => { const p = show[i], s = st[i], old = s.stale ? (en ? ". Weather may be out of date" : "。天氣可能不是最新的") : ""; return (en ? `${p.name}, ${word(s.code)}, high ${s.hi}°, low ${s.lo}°` : `${p.name}，${word(s.code)}，最高 ${s.hi}°，最低 ${s.lo}°`) + old; };
+      const place = (name, label) => `<button type="button" class="wx-place" aria-haspopup="dialog" onclick="openWeatherCity()" aria-label="${escapeHtml(label)}" title="${en ? "See another city" : "改看別的城市"}" data-notr><b>${escapeHtml(name)}</b><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>`;
+      const again = (inner, label) => `<button type="button" class="wx-temp" onclick="refreshRealtimeWeather(true)" aria-label="${escapeHtml(label)}" title="${en ? "Tap to refresh" : "點一下更新"}" data-notr>${inner}</button>`;
+      const hint = t => `<span class="wx-hint" data-notr>${escapeHtml(t)}</span>`, icon = `<span class="wx-re">${ic("refresh")}</span>`;
+      let h = show.length ? "" : place(wxTr("選擇天氣城市"), wxTr("選擇天氣城市"));
+      show.forEach((p, i) => {
+        const s = st[i];
+        h += `<span class="wx-leg">${i ? `<span class="wx-to" aria-hidden="true">→</span>` : ""}${place(p.name.length > max ? p.name.slice(0, max) + "…" : p.name, en ? `Weather city: ${p.name}` : `天氣城市：${p.name}`)}`
+          + (moving && !loading && s.k === "ok" ? again(`<b class="u26-num">${s.hi}°</b>`, spoken(i)) : "") + `</span>`;   // 移動日：各寫各的最高溫
+      });
+      const from = st.filter(s => s.k === "future").map(s => s.from).sort()[0];
+      if (loading) h += `<span class="wx-hint wx-on" data-notr><span class="wb-spin" aria-hidden="true"></span>${wxTr("同步當地氣象中…")}</span>`;
+      else if (!moving && st[0] && st[0].k === "ok") h += again(`<span>${escapeHtml(word(st[0].code))}</span><b class="u26-num">${st[0].hi}°</b><span class="u26-num wx-lo">/${st[0].lo}°</span>${stale ? icon : ""}`, spoken(0));
+      else if (moving && stale) h += again(icon, wxTr("天氣可能不是最新的，點一下更新"));
+      else if (from) { const md = from.slice(5).split("-").map(Number).join("/"); h += hint(en ? `Forecast from ${md}` : `${md} 起有預報`); }
+      else if (st.some(s => s.k === "nodate")) h += hint(wxTr("填出發日後顯示預報"));
+      else if (st.some(s => s.k === "wait")) {
+        const on = navigator.onLine !== false, t = wxTr(on ? "天氣暫時抓不到" : "連上網路後更新");
+        h += on && (WX.busy.has(key) || !WX.tried.has(key)) ? hint(wxTr("載入氣象中…")) : again(`<span class="wx-hint">${t}</span>${icon}`, t);
+      }
+      if (WX.html !== h || !box.firstChild) {   // 內容沒變就不重畫，鍵盤焦點才不會跑掉
+        const cls = box.contains(document.activeElement) ? document.activeElement.className : "";
+        box.innerHTML = WX.html = h;
+        if (cls) (box.querySelector("." + cls) || box.querySelector("button")).focus({ preventScroll: true });
+      }
+      WX.sun = wxSun(show, trip, di);
+      document.getElementById("sunriseLabel").textContent = `日出 ${WX.sun.sunrise || "--:--"}`;
+      document.getElementById("sunsetLabel").textContent = `日落 ${WX.sun.sunset || "--:--"}`;
+      updateSolarTrackDots();
+      const want = `${key}|${date}|` + show.map(p => p.lat == null ? p.name : wxKey(p, date) + p.name).join(";");
+      if (want !== WX.want) { WX.want = want; setTimeout(() => { if (WX.want === want && WX.asked !== want) refreshRealtimeWeather(false); }, 0); }
     }
-    setInterval(updateWeatherStale, 5 * 60 * 1000);
-    // 改天氣城市：平常收起來，點膠囊旁的定位小圖示才打開
-    function toggleCityEdit(force) {
-      const wrap = document.querySelector(".day-city-wrap");
-      if (!wrap) return;
-      const open = typeof force === "boolean" ? force : !wrap.classList.contains("open");
-      wrap.classList.toggle("open", open);
-      document.getElementById("cityEditBtn")?.classList.toggle("on", open);
-      if (open) setTimeout(() => document.getElementById("dayLocationInput")?.focus(), 30);
+    setInterval(renderWeatherLine, 5 * 60 * 1000);   // 每 5 分鐘重新看一次「舊了沒」
+    window.addEventListener("online", () => refreshRealtimeWeather(false));
+    window.addEventListener("offline", renderWeatherLine);
+
+    // 更新正在看的那一天。manual：使用者點天氣（一定重抓，抓到閃一下、抓不到搖一下並提示）；自動的只抓沒有或舊了的
+    async function refreshRealtimeWeather(manual = false) {
+      if (!appStateLoaded || !getActiveDay()) return;
+      const trip = getActiveTrip(), di = appState.activeDayIndex || 0;
+      placeRecheck([...(trip.days[di].items || []), ...linkedItemsOn(trip, di).map(e => e.item), ...trip.days.flatMap(d => d.items || [])]);   // 正在看的那一天先查
+      await wxUpdate(trip, di, manual);
+    }
+    // 這天附近的航班有沒有機場還沒讀到座標（全球機場清單打開後才下載）
+    function wxNeedsAirports(trip, di) {
+      const its = [...trip.days.slice(Math.max(0, di - 3), di + 1).flatMap(d => (d && d.items) || []), ...linkedItemsOn(trip, di).map(e => e.item)];
+      return its.some(it => it && it.type === "flight" && [it.depIata, ...(it.viaIata || []), it.arrIata].some(c => c && !AIRPORT_COORDS[String(c).trim().toUpperCase()]));
+    }
+    async function wxUpdate(trip, di, manual) {
+      if (!trip.days[di]) return;
+      const key = weatherKey(trip, di), set = manual ? WX.loading : WX.busy, seen = () => weatherKey(getActiveTrip(), appState.activeDayIndex || 0) === key;
+      if (set.has(key)) { if (!manual) WX.again.add(key); return; }
+      const box = document.getElementById("wxBody"), focused = manual && box.contains(document.activeElement);
+      set.add(key);
+      if (seen()) { renderWeatherLine(); WX.asked = WX.want; }
+      let ok = false;
+      try {
+        if (wxNeedsAirports(trip, di)) await ensureAirportsDb();
+        if (trip.days[di]) ok = await Promise.race([wxRefresh(trip, di, manual), new Promise(r => setTimeout(() => r(false), 30000))]);   // 連線卡住時最多等 30 秒
+      } catch (e) { console.warn("[Tabigram] 天氣更新失敗", e); }
+      set.delete(key); WX.tried.add(key);
+      const again = !manual && WX.again.delete(key);
+      if (!seen()) return;
+      renderWeatherLine();
+      if (manual) {
+        box.classList.remove("just-updated", "update-failed"); box.classList.add(ok ? "just-updated" : "update-failed");
+        setTimeout(() => box.classList.remove("just-updated", "update-failed"), 1100);
+        const t = box.querySelector(".wx-temp"); if (focused && t && (box.contains(document.activeElement) || document.activeElement === document.body)) t.focus({ preventScroll: true });
+      }
+      if (again) refreshRealtimeWeather(false);
+    }
+
+    // ---------- 「這天看哪裡的天氣」：點地名打開（版面和選時區頁共用） ----------
+    const WXP = { req: null, acts: [], online: null, onlineQ: "", busy: 0, run: 0, index: null };
+    function openWeatherCity() {
+      const day = getActiveDay(); if (!day) return;
+      const trip = getActiveTrip(), di = appState.activeDayIndex || 0, P = wxDay(trip, di), en = window.TG_LANG === "en";
+      // 打開時的日期和天數先記下來：開著的時候旅伴加了天、刪了天（天沒有 id），就不寫，免得改到別天
+      Object.assign(WXP, { req: { trip, di, P, date: tripDayDateStr(trip, di), days: trip.days.length, typed: String(day.location || "").trim(), manual: P.mode === "manual" || P.mode === "pending" ? P.show[0] : null }, online: null, onlineQ: "", busy: 0, index: null });
+      document.getElementById("wxpSub").textContent = trip.startDate ? getDayFormattedDateString(trip.startDate, di) : (en ? `Day ${di + 1}` : `第 ${di + 1} 天`);
+      document.getElementById("wxpInput").value = "";
+      document.getElementById("wxpLive").textContent = "";
+      wxpRender();
+      document.getElementById("wxpList").scrollTop = 0;
+      openModalBackdrop("wxPickModal");
+      const mouse = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;   // 手機先不叫出鍵盤
+      document.getElementById(mouse ? "wxpInput" : "wxpTitle").focus({ preventScroll: true });
+      ensureAirportsDb().then(() => { WXP.index = null; if (WXP.req) wxpRender(); });
+    }
+    function closeWeatherCity() {
+      WXP.req = null; WXP.run++;
+      closeModalBackdrop("wxPickModal");
+      const back = document.querySelector("#wxBody .wx-place"); if (back) back.focus({ preventScroll: true });
+    }
+    function wxpRow(title, sub, on, act) {
+      WXP.acts.push(act);
+      return `<button type="button" class="tzp-row${on ? " on" : ""}" data-i="${WXP.acts.length - 1}"${on ? ' aria-current="true"' : ""} data-notr><span class="tzp-n"><b>${escapeHtml(title)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ""}</span><svg class="ic tzp-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 18.6 3.4 12.4l2-2 4.2 4.2 9-9 2 2z" fill="currentColor"/></svg></button>`;
+    }
+    function wxpNote(t) { return `<p class="tzp-note" data-notr>${escapeHtml(t)}</p>`; }
+    // 依據：「松山機場」「淺草寺」；和城市同名就不重複寫
+    function wxpWhy(p) { return p.kind === "airport" ? (window.TG_LANG === "en" ? `${p.why} airport` : `${p.why}機場`) : p.why === p.name ? "" : p.why; }
+    function wxpMessage(o, q) {
+      const en = window.TG_LANG === "en";
+      if (o.kind === "rows") return en ? `${o.rows.length} cities found` : `找到 ${o.rows.length} 個城市`;
+      if (o.kind === "notFound") return tzpNotFound(q);
+      if (o.kind === "broad") return en ? `“${q}” is a country, which is too broad. Type a city, such as Tokyo, Osaka or Seoul.` : `「${q}」是國家，範圍太大。請打城市名稱，例如東京、大阪、首爾。`;
+      return wxTr("現在連不上網路，查不到更多城市。");
+    }
+    function wxpRender() {
+      const r = WXP.req, q = document.getElementById("wxpInput").value.trim(), go = document.getElementById("wxpGo"), en = window.TG_LANG === "en";
+      if (!r) return;
+      go.hidden = !q; go.disabled = !!WXP.busy; go.textContent = WXP.busy ? "搜尋中…" : "搜尋";
+      WXP.acts = [];
+      let html = "";
+      if (!q) {
+        const { P, manual, typed } = r, s = P.plan.show, all = P.plan.all;
+        if (P.warn === "broad") html += wxpNote(en ? `“${typed}” is a country, which is too broad, so we're following your plan. You can pick a city here.` : `「${typed}」是國家，範圍太大，先照行程看。可以在這裡改選一個城市。`);
+        if (P.warn === "notfound") html += wxpNote(en ? `Couldn't find “${typed}”, so we're following your plan. You can pick a city here.` : `找不到「${typed}」，先照行程看。可以在這裡改選一個城市。`);
+        html += wxpRow(wxTr("照行程"), !s.length ? wxTr("這天的行程看不出城市") : s[0].kind === "wish" ? (en ? `${s[0].name}, from your wishlist` : `${s[0].name}，依想去清單`) : s.map(p => p.name).join(" → "), !manual, null);
+        if (manual && !all.some(p => p.name === manual.name)) html += tzpGroup("目前選的") + wxpRow(manual.name, manual.why === manual.name ? "" : placeZh(manual.why), true, "keep");
+        if (all.length && all[0].kind !== "wish") html += tzpGroup("這天會去的城市") + all.map(p => wxpRow(p.name, wxpWhy(p), !!manual && manual.name === p.name, { name: p.name, lat: p.lat, lng: p.lng })).join("");
+      } else {
+        WXP.index = WXP.index || wxCityIndex(Object.values(AIRPORTS_DB));
+        const hits = wxCityLocal(q, WXP.index), o = WXP.onlineQ === q ? WXP.online : null;
+        html = hits.map(c => { const n = c.cc ? tzRegion(c.cc) : ""; return wxpRow(c.name, n === c.name ? "" : n, false, { name: c.name, lat: c.lat, lng: c.lng }); }).join("");
+        if (o && o.kind === "rows") html += tzpGroup("網路上找到的") + o.rows.map(c => wxpRow(c.name, c.sub, false, c)).join("") + `<div class="tzp-src">城市資料：© OpenStreetMap 貢獻者</div>`;
+        else if (o) html += wxpNote(wxpMessage(o, q));
+        else if (!WXP.busy) html += `<p class="tzp-note">${hits.length ? "沒有你要的？按「搜尋」上網找更多城市。" : "內建資料沒有這個地方，按「搜尋」上網找。"}</p>`;
+      }
+      document.getElementById("wxpList").innerHTML = html;
+    }
+    async function wxpSearch() {
+      const q = document.getElementById("wxpInput").value.trim();
+      if (!q || WXP.busy || (WXP.onlineQ === q && WXP.online && WXP.online.kind !== "offline")) return;   // 同一個字查過了就不再送
+      const run = ++WXP.run;
+      WXP.busy = run; wxpRender();
+      const r = await wxCityOnline(q);
+      if (run !== WXP.run) return;   // 視窗關掉了
+      WXP.busy = 0; WXP.online = r; WXP.onlineQ = q;
+      wxpRender();
+      if (document.getElementById("wxpInput").value.trim() !== q) return;
+      document.getElementById("wxpLive").textContent = wxpMessage(r, q);
+      const g = [...document.querySelectorAll("#wxpList .tzp-g")].pop();
+      if (r.kind === "rows" && g) g.scrollIntoView({ block: "nearest" });
+    }
+    // 選好了：存進旅程並上傳（這是使用者的修改），再更新那一天的天氣
+    async function wxpChoose(i) {
+      const r = WXP.req, c = WXP.acts[i];
+      if (!r || c === undefined) return;
+      closeWeatherCity();
+      if (c === "keep" || (!c && !r.manual && !r.typed)) return;   // 沒有改東西：不用存也不用上傳
+      const trip = appState.trips.includes(r.trip) ? r.trip : appState.trips.find(t => t.id === r.trip.id);
+      if (!trip || trip.days.length !== r.days || tripDayDateStr(trip, r.di) !== r.date) return showToast("這趟旅程的天數或日期剛剛改了，請再選一次。");
+      wxSetCity(trip.days[r.di], c);
+      saveAppState(); syncTripSoon(trip);
+      renderAll();
+      await wxUpdate(trip, r.di, true);
     }
 
     function hhmmToMinutes(hhmm) {
@@ -8682,8 +9540,8 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       const day = getActiveDay();
       if (!day) return;
 
-      const sr = day.sunrise || "06:15";
-      const ss = day.sunset || "17:30";
+      const sr = WX.sun.sunrise || "06:15";   // 算不出來時日照條用一般的位置
+      const ss = WX.sun.sunset || "17:30";
       const srPct = hhmmToPercent(sr);
       const ssPct = hhmmToPercent(ss);
       const noonPct = (srPct + ssPct) / 2;
@@ -8908,7 +9766,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       }
     }
 
-    // V19：當日資訊卡的日期、天氣排成一行字「12/14 一 · 晴朗 13°/6° · 東京」
+    // V19：當日資訊卡的日期「12/14 一」（後面接天氣列，見 renderWeatherLine）
     function u26DateLine(trip, idx) {
       const s = trip && trip.startDate, parts = s ? s.split("-").map(Number) : [];
       if (parts.length !== 3 || parts.some(isNaN)) return escapeHtml(getDayFormattedDateString(s, idx));
@@ -8917,20 +9775,6 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       const w = window.TG_LANG === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getDay()] : ["日", "一", "二", "三", "四", "五", "六"][dt.getDay()];
       return `<b class="u26-num">${md}</b> <span>${w}</span>`;
     }
-    function u26WeatherLine(day) {
-      const w = day.weatherText || "";
-      if (!w) return `<span class="u26-wsep">·</span><span>載入氣象中…</span>`;
-      const place = (day.location && day.location.trim()) || autoWeatherPlace(day);
-      const short = place && place.length > 8 ? place.slice(0, 8) + "…" : (place || "");
-      const m = w.match(/^\S+\s+(\S+)\s+(-?\d+)°C\s*\/\s*(-?\d+)°C/);
-      let txt;
-      if (m) {
-        const word = window.TG_LANG === "en" && window.tr ? tr(m[1]) : m[1];
-        txt = `<span>${escapeHtml(word)}</span> <b class="u26-num">${m[2]}°</b><span class="u26-num u26-wlo">/${m[3]}°</span>`;
-      } else txt = `<span>${escapeHtml(w.replace(/^\S+\s+/, ""))}</span>`;
-      return `<span class="u26-wsep">·</span>${txt}${short ? `<span class="u26-wsep">·</span><span data-notr>${escapeHtml(short)}</span>` : ""}<span class="wb-refresh" aria-hidden="true">${ic("refresh")}</span>`;
-    }
-
     function renderDayWeatherBar() {
       const trip = getActiveTrip();
       const day = getActiveDay();
@@ -9060,22 +9904,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
 
       const themeInp = document.getElementById("dayThemeInput");
       if (themeInp) themeInp.value = day.theme || "";
-      const locInp = document.getElementById("dayLocationInput");
-      if (locInp) locInp.value = day.location || "";
-      updateDayCityHint();
-
-      const wb = document.getElementById("weatherBadge");
-      if (!wb.classList.contains("loading")) wb.innerHTML = u26On() ? u26WeatherLine(day) : weatherBadgeHTML(weatherBadgeText(day)) + `<span class="wb-refresh" aria-hidden="true">${ic("refresh")}</span>`;
-      { const pl = (day.location && day.location.trim()) || autoWeatherPlace(day), en = window.TG_LANG === "en";
-        wb.title = (pl ? (en ? `Weather in ${pl}${!day.location ? " (picked from your plans)" : ""}. ` : `${pl} 的天氣${!day.location ? "（依行程地點自動判斷）" : ""}。`) : "") + (en ? "Tap to refresh" : "點一下更新"); }
-      // 手動填過城市就顯示輸入框（看得到、改得到）；沒填就收起來
-      const cityWrap = document.querySelector(".day-city-wrap");
-      if (cityWrap && !cityWrap.contains(document.activeElement)) toggleCityEdit(!!(day.location && day.location.trim()));
-      updateWeatherStale();
-      document.getElementById("sunriseLabel").textContent = `日出 ${day.sunrise || "06:15"}`;
-      document.getElementById("sunsetLabel").textContent = `日落 ${day.sunset || "17:30"}`;
-
-      updateSolarTrackDots();
+      renderWeatherLine();
     }
 
     function makeEmptyDay(ref) {
@@ -10873,8 +11702,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       setMinuteSelect("fEndMin", em);
       document.getElementById("fEndDayOffset").value = "0";
       const home = (trip && trip.homeTz) || "Asia/Taipei";
-      setTzSelectValue(document.getElementById("fStartTz"), a.endTz || a.startTz || home);
-      setTzSelectValue(document.getElementById("fEndTz"), b.startTz || a.endTz || a.startTz || home);
+      tzFormReset(a.endTz || a.startTz || home, b.startTz || a.endTz || a.startTz || home);   // 夾在兩張卡片中間：照前後兩張
       updateTzHint();
       // 提示上一個、下一個行程是哪裡（只放在提示文字，不直接填進車站欄位）
       const leg = document.querySelector("#transitLegsContainer .leg-item");
@@ -11470,7 +12298,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     function initFormSelectors() {
       const startTzSel = document.getElementById("fStartTz");
       const endTzSel = document.getElementById("fEndTz");
-      const tzOptionsHtml = buildTzOptionsHtml();
+      const tzOptionsHtml = TIMEZONES.map(t => `<option value="${t.id}">${escapeHtml(tzFullName(t.id))}</option>`).join("");
       startTzSel.innerHTML = tzOptionsHtml;
       endTzSel.innerHTML = tzOptionsHtml;
 
@@ -11784,8 +12612,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         document.getElementById("fRoadStops").value = item.roadStops || "";
         document.getElementById("fRoadHighway").value = item.roadHighway || "";
 
-        setTzSelectValue(document.getElementById("fStartTz"), item.startTz || trip.homeTz);
-        setTzSelectValue(document.getElementById("fEndTz"), item.endTz || item.startTz || trip.homeTz);
+        tzFormReset(item.startTz || trip.homeTz, item.endTz || item.startTz || trip.homeTz);
 
         const [sh, sm] = (item.startTime || "09:00").split(":");
         const [eh, em] = (item.endTime || "10:00").split(":");
@@ -11832,7 +12659,9 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           const its = (trip.days[di] && trip.days[di].items) || [];
           if (its.length) earlier = its[its.length - 1];
         }
-        const inheritedTz = (prevItem && (prevItem.endTz || prevItem.startTz)) || guessDayTz(trip, appState.activeDayIndex);
+        // 新增到「今天」跟著手機時區，其他照行程猜（規則 A）
+        const autoTz = newItemTz(trip, appState.activeDayIndex, tzDevice(), Date.now());
+        const inheritedTz = autoTz.tz;
         // 幣別跟著當地：到了東京就預設 ¥（前一張是從台灣付的機票也一樣）；在家鄉時區才沿用前一張的幣別
         const localCur = inheritedTz !== (trip.homeTz || "Asia/Taipei") ? CSV_TZ_DEFAULT_CURRENCY[inheritedTz] : "";
         const inheritedCurrency = localCur || (prevItem && prevItem.currency) || (earlier && earlier.currency) || "NT$";
@@ -11855,8 +12684,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         document.getElementById("fRoadStops").value = "";
         document.getElementById("fRoadHighway").value = "";
 
-        setTzSelectValue(document.getElementById("fStartTz"), inheritedTz);
-        setTzSelectValue(document.getElementById("fEndTz"), inheritedTz);
+        tzFormReset(inheritedTz, inheritedTz, autoTz);
 
         const lastTimed = [...day.items].reverse().find(i => i && !isUntimedItem(i) && i.startTime);   // 前面是「不排時間」的就往前找
         const defaultStart = lastTimed ? String(lastTimed.endTime || lastTimed.startTime || "10:00") : "09:00";
@@ -11898,17 +12726,20 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       box.style.display = open ? "block" : "none";
       btn.classList.toggle("open", open);
     }
+    // 時間下面的「改時區」：只有一個時區時直接選；兩個時打開更多選項
     function openTzOptions() {
+      if (!tzFormShowsEnd()) { openTzPicker("start", true); return; }
       toggleItemMore(true);
-      const sel = document.getElementById("fStartTz");
-      sel.scrollIntoView({ block: "center", behavior: "smooth" });
-      setTimeout(() => sel.focus(), 300);
+      const btn = document.getElementById("fStartTzBtn");
+      btn.scrollIntoView({ block: "center", behavior: "smooth" });
+      setTimeout(() => btn.focus({ preventScroll: true }), 300);
     }
     function updateTzHint() {
       const el = document.getElementById("fTzHint");
       if (!el) return;
+      tzFormSync();
       const a = document.getElementById("fStartTz").value, b = document.getElementById("fEndTz").value;
-      const nm = (tz) => `${tzDisplayName(tz)}${tzParen(tzOffsetLabel(tz))}`;
+      const nm = tzFullName;
       const en = window.TG_LANG === "en";
       const ss = document.getElementById("u26StartSub"), es = document.getElementById("u26EndSub");
       const flight = (document.getElementById("fType") || {}).value === "flight";
@@ -11931,7 +12762,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           el.innerHTML = chg;
         } else {
           if (ss) ss.textContent = ""; if (es) es.textContent = "";
-          const txt = a && b && a !== b ? (en ? `Starts in ${city(a)}, ends in ${city(b)}` : `開始依${city(a)}、結束依${city(b)}`) : city(a || b) + rel(a || b);
+          const txt = a && b && a !== b ? (en ? `Starts in ${city(a)}, ends in ${city(b)}` : `開始依${city(a)}、結束依${city(b)}`) : city(a || b) + (tzFormFollowsPhone() ? (en ? " · from this phone" : "・跟著手機") : rel(a || b));
           el.innerHTML = `<span>${escapeHtml(txt)}</span> · ${chg}`;
         }
         u26OverlapSoon();
@@ -13173,11 +14004,12 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       // 背景：目的地座標（最多等 6 秒）
       const destName = item.roadTo || item.roadFrom || String(item.title || "").split(/to|➔|→/i).pop().trim();
       (async () => {
-        let destCoord = lookupStationCoordSync(destName);
+        const road = !!(item.roadTo || item.roadFrom), tz = item.endTz || item.startTz;   // 標題查到的座標要有把握才用
+        let destCoord = road ? lookupStationCoordSync(destName) : titleCoordSync(destName, tz);
         if (!destCoord && destName) {
-          try { destCoord = await Promise.race([geocodeStationOnline(destName, item.endTz || item.startTz), new Promise(r => setTimeout(() => r(null), 6000))]); } catch (e) {}
+          try { destCoord = await Promise.race([road ? geocodeStationOnline(destName, tz) : geocodeTitleOnline(destName, tz).then(() => titleCoordSync(destName, tz)), new Promise(r => setTimeout(() => r(null), 6000))]); } catch (e) {}
         }
-        if (!destCoord) destCoord = detectDayTargetCoord(day, getActiveTrip());
+        if (!destCoord) destCoord = shareDayCoord(day, getActiveTrip());
         const rtInp = document.getElementById("rtCoordTextInput");
         if (rtInp && destCoord && currentShareItem === item) {
           rtInp.value = formatCoordString(destCoord.lat, destCoord.lng);
@@ -14702,7 +15534,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       // 查不到座標的站：放在前後已知的站之間；只有一邊知道，就沿著上一段的方向往前排
       {
         const known = nodes.map((n, i) => n.coord ? i : -1).filter(i => i >= 0);
-        const base = detectDayTargetCoord(getActiveDay(), getActiveTrip());
+        const base = shareDayCoord(getActiveDay(), getActiveTrip());
         nodes.forEach((n, i) => {
           if (n.coord) return;
           const p = [...known].reverse().find(k => k < i), q = known.find(k => k > i);
@@ -17546,7 +18378,7 @@ function initSupabaseClient() {
       const nameEl = document.getElementById("profileDisplayNameInput");
       if (nameEl && nameEl !== active && !u26ProfileTimer) nameEl.value = appState.userDisplayName || "";
       const sel = document.getElementById("profileDefaultHomeTzSelect");
-      if (sel && sel !== active && sel.innerHTML) setTzSelectValue(sel, appState.defaultHomeTz || getActiveTrip().homeTz || "Asia/Taipei");
+      if (sel) setTzSelectValue(sel, appState.defaultHomeTz || getActiveTrip().homeTz || "Asia/Taipei");
       const chk = document.getElementById("profileShowHomeTzCheck");
       if (chk) chk.checked = !!appState.showHomeTz;
       const box = document.getElementById("profileAvatarPreviewBox");
@@ -18433,7 +19265,11 @@ function initSupabaseClient() {
       const noBase = !base;
       const ctx = { prefer: noBase ? "mine" : (prefer || "theirs"), conflicts: [] };
       const withoutDays = t => { const o = { ...(t || {}) }; delete o.days; return o; };
-      const out = merge3Fields(noBase ? null : withoutDays(base), withoutDays(mine), withoutDays(theirs), ctx, "旅程設定");
+      const topTheirs = withoutDays(theirs);
+      // 準備清單是每個人自己的，真正的合併在手札那份（mergeJournal3）。兩邊都改過（或沒有基準）就用我的，不算衝突、不問；
+      // 也不把兩份加在一起：共同管理時，雲端那份可能是別人的清單
+      if (noBase || (!sameJson(mine.checklist, base.checklist) && !sameJson(topTheirs.checklist, base.checklist))) topTheirs.checklist = mine.checklist;
+      const out = merge3Fields(noBase ? null : withoutDays(base), withoutDays(mine), topTheirs, ctx, "旅程設定");
 
       const bDays = noBase ? [] : (base.days || []), mDays = mine.days || [], tDays = theirs.days || [];
       let nDays;
@@ -19289,7 +20125,7 @@ function initSupabaseClient() {
       const wd = ds ? (window.TG_LANG === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["日", "一", "二", "三", "四", "五", "六"])[new Date(ds + "T00:00").getDay()] : "";
       const en = window.TG_LANG === "en";
       g.textAlign = "left"; g.textBaseline = "alphabetic";
-      const city = day.locationPlace || day.location || "";
+      const city = placeZh(day.locationPlace) || day.location || "";
       if (u) {
         // 「DAY 2」大字，同一條基線接「12/14 MON · 東京」
         g.fillStyle = INK; g.font = "400 150px 'Dela Gothic One', 'TabigrAm Fill', sans-serif";
@@ -19504,9 +20340,6 @@ function initSupabaseClient() {
       const tEl = document.getElementById("profileModalTitle");
       if (tEl) tEl.textContent = welcome ? "設定個人資料" : "帳號與設定";
       const sel = document.getElementById("profileDefaultHomeTzSelect");
-      if (sel && !sel.innerHTML) {
-        sel.innerHTML = buildTzOptionsHtml();
-      }
       document.getElementById("profileAccountEmailText").textContent = currentCloudUser ? (document.body.classList.contains("ui26") ? u26IdSubline() : currentCloudUser.email) : "行程只存在這台裝置的瀏覽器裡";
       const ac = document.getElementById("profileAutoCheckinCheck");
       if (ac) ac.checked = !!appState.checkinAuto;
@@ -19798,6 +20631,7 @@ function initSupabaseClient() {
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
           updateSolarTrackDots();
+          refreshRealtimeWeather(false);
           safeAutoRefreshTimeline();
           tickTripCountdown(true);
         }
@@ -19811,88 +20645,31 @@ function initSupabaseClient() {
      *     - AI Health-Check Markdown Export (#15)
      *     - Standard CSV Template & One-Click Import (#16)
      *************************************************************************/
-    async function updateCurrentDayMeta(field, val) {
+    function updateCurrentDayMeta(field, val) {
       const day = getActiveDay();
       if (!day) return;
       day[field] = (val || "").trim();
-      if (field === "location") {
-        delete day.locationCoord; delete day.locationPlace;
-      }
       saveAppState();
       debouncedSyncToCloud();
-      if (field === "location") {
-        if (day.location) {
-          const picked = await askWhichCity(day.location);
-          if (picked) {
-            day.locationCoord = { lat: picked.lat, lng: picked.lng };
-            day.locationPlace = picked.place;
-            saveAppState(); debouncedSyncToCloud();
-            updateDayCityHint();
-          }
-        }
-        refreshRealtimeWeather(true);
-      }
     }
 
-    function updateDayCityHint() {
-      const day = getActiveDay();
-      const el = document.getElementById("dayLocationInput");
-      if (el) el.title = (day && day.locationPlace) ? day.locationPlace : "";
-      const hint = document.getElementById("dayCityPlaceHint");
-      if (hint) {
-        hint.textContent = (day && day.locationPlace) ? day.locationPlace : "";
-        hint.style.display = (day && day.locationPlace) ? "block" : "none";
-      }
-    }
-
-    // 同名城市（例如 Portland 在美國有兩個、San Jose 在美國和哥斯大黎加）：列出來讓使用者選
-    async function askWhichCity(name) {
-      const clean = normalizeStationName(name);
-      if (!clean || COUNTRY_NAMES.has(clean.toLowerCase())) return null;
-      if (lookupStationCoordSync(clean)) return null; // App 內建的城市、車站，直接用
-      let data;
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&addressdetails=1&accept-language=zh-TW,en&featureType=settlement&q=${encodeURIComponent(clean)}`);
-        if (!res.ok) return null;
-        data = await res.json();
-      } catch (e) { return null; }
-      if (!Array.isArray(data) || !data.length) return null;
-      // OSM 中文名常寫成「俄勒冈州;俄勒岡州」：挑繁體那個
-      const SIMP = /[国兰冈亚尔罗萨维达纳华马东湾泽龙门广卫鲁兹乔伦顿县区汉滨岛凯诺丽莱贝圣尼丁瓦图哥伊纽约齐]/g;
-      const pickZh = (v) => {
-        const parts = String(v || "").split(";").map(x => x.trim()).filter(Boolean);
-        if (parts.length < 2) return parts[0] || "";
-        return parts.slice().sort((x, y) => ((x.match(SIMP) || []).length - (y.match(SIMP) || []).length))[0];
-      };
-      const seen = new Set();
-      const cands = [];
-      data.forEach(r => {
-        const a = {};
-        Object.keys(r.address || {}).forEach(k => { a[k] = pickZh(r.address[k]); });
-        r.name = pickZh(r.name);
+    // 地圖服務的回應 → 城市選項（同一個國家＋州只留一個）；天氣城市、選時區共用
+    function cityCandidates(data, clean) {
+      const seen = new Set(), cands = [];
+      (Array.isArray(data) ? data : []).forEach(r => {
+        const a = {}, japan = /^jp$/i.test((r.address || {}).country_code || "");
+        Object.keys(r.address || {}).forEach(k => { a[k] = pickZhName(r.address[k], japan && k !== "country"); });
+        const name = pickZhName(r.name, japan);
         const country = a.country || "";
         const region = a.state || a.province || a.region || a.county || "";
         const key = `${country}|${region}`;
         if (seen.has(key)) return;
         seen.add(key);
-        const cityName = a.city || a.town || a.village || a.municipality || r.name || clean;
+        const cityName = a.city || a.town || a.village || a.municipality || name || clean;
         const place = [cityName, region, country].filter((x, i, arr) => x && arr.indexOf(x) === i).join("，");
         cands.push({ lat: +(+r.lat).toFixed(4), lng: +(+r.lon).toFixed(4), place, sub: [region, country].filter(Boolean).join("，") || place, title: cityName });
       });
-      if (cands.length === 1) return cands[0];
-      return new Promise(resolve => {
-        const box = document.getElementById("cityPickOptions");
-        document.getElementById("cityPickTitle").textContent = `有好幾個「${clean}」，是哪一個？`;
-        box.innerHTML = cands.slice(0, 8).map((c, i) => `
-          <button type="button" class="form-card" data-i="${i}" style="text-align:left; cursor:pointer; padding:12px 14px; margin:0; border:1px solid var(--border); font:inherit; color:inherit;">
-            <div style="font-size:14px; font-weight:800;">${escapeHtml(c.title)}</div>
-            <div style="font-size:12px; color:var(--sub); margin-top:3px;">${escapeHtml(c.sub)}</div>
-          </button>`).join("");
-        const done = (v) => { closeModalBackdrop("cityPickModal"); window.__cityPickResolve = null; resolve(v); };
-        window.__cityPickResolve = done;
-        box.querySelectorAll("button[data-i]").forEach(b => { b.onclick = () => done(cands[+b.dataset.i]); });
-        openModalBackdrop("cityPickModal");
-      });
+      return cands;
     }
 
     function toggleCardFooterDrawer(e, itemId, skipAnim) {
@@ -20059,9 +20836,9 @@ function initSupabaseClient() {
         const locStr = day.location ? `｜📍 地區：${day.location}` : "";
         const themeStr = day.theme ? `｜📌 主題提醒：${day.theme}` : "";
         lines.push(`## DAY ${String(dIdx + 1).padStart(2, "0")} (${dateLabel})${locStr}${themeStr}`);
-        if (day.weatherText) {
-          lines.push(`- **氣象與日照**：${day.weatherText}（日出 ${day.sunrise || "--:--"} / 日落 ${day.sunset || "--:--"}）`);
-        }
+        const show = wxDay(trip, dIdx).show, sun = wxSun(show, trip, dIdx);
+        const wx = show.map(p => [p, wxState(p, trip, dIdx, Date.now())]).filter(x => x[1].k === "ok").map(([p, w]) => `${p.name} ${weatherCodeToText(w.code).text} ${w.hi}°C / ${w.lo}°C`).join(" → ");
+        if (wx || sun.sunrise) lines.push(`- **氣象與日照**：${wx ? wx + "，" : ""}日出 ${sun.sunrise || "--:--"} / 日落 ${sun.sunset || "--:--"}`);
         if (!day.items || day.items.length === 0) {
           lines.push("- *（當日尚無排定行程）*");
           lines.push("");
@@ -20640,7 +21417,7 @@ function initSupabaseClient() {
       const list = [];
       const isCountry = n => typeof COUNTRY_NAMES !== "undefined" && COUNTRY_NAMES.has(n);
       CSV_TZ_ALIASES.forEach(([id, names]) => names.forEach(n => { if (n.length >= 2 && !/^(utc|gmt|[+-])/.test(n) && !isCountry(n)) list.push([n, id]); }));
-      Object.keys(TZ_ZH).forEach(id => TZ_ZH[id].split(/[（）、]/).forEach(n => { if (n.length >= 2 && !isCountry(n)) list.push([n.toLowerCase(), id]); }));
+      TZ_ZH_LOOKUP.forEach(id => TZ_ZH[id].split(/[（）、]/).forEach(n => { if (n.length >= 2 && !isCountry(n)) list.push([n.toLowerCase(), id]); }));
       let ids = TIMEZONES.map(t => t.id);
       try { ids = ids.concat(Intl.supportedValuesOf("timeZone")); } catch (e) {}
       ids.forEach(id => { const c = id.split("/").pop().replace(/_/g, "").toLowerCase(); if (c.length >= 4) list.push([c, id]); });
@@ -20669,7 +21446,7 @@ function initSupabaseClient() {
         const hit = all.find(id => id.toLowerCase() === s.toLowerCase());
         if (hit) return hit;
       } catch (e) {}
-      const zh = Object.keys(TZ_ZH).find(id => TZ_ZH[id] === s || TZ_ZH[id].split(/[（）、]/).includes(s));
+      const zh = TZ_ZH_LOOKUP.find(id => TZ_ZH[id] === s || TZ_ZH[id].split(/[（）、]/).includes(s));
       if (zh) return zh;
       const n = csvNormValue(s).replace(/[_.,]/g, "");
       const place = csvTzPlaces().find(([p]) => p === n);
@@ -21448,29 +22225,6 @@ function initSupabaseClient() {
         : `已匯入 ${result.entries.length - nUpd} 筆新行程${nUpd ? `、更新 ${nUpd} 筆` : ""}到「${trip.title}」` + (nWishAdded ? `\n${nWishAdded} 個地方放進了「想去」` : ""))
         + (nDeleted && result.entries.length ? `\n刪除了 ${nDeleted} 筆` : "");
       u26Toast(msg + (result.warnings.length ? `\n有 ${result.warnings.length} 個地方用了預設值，可以打開卡片再確認。` : ""));
-    }
-
-    // 匯入後在背景補上地圖座標（OpenStreetMap 規定每秒最多查一次）
-    async function geocodeImportedPlaces(items) {
-      const queue = [];
-      const seen = new Set();
-      const add = (name, tz) => {
-        const n = String(name || "").trim();
-        if (!n || seen.has(n) || lookupStationCoordSync(n)) return;
-        seen.add(n);
-        queue.push([n, tz]);
-      };
-      items.forEach(it => {
-        if (it.type === "transit") it.transitLegs.forEach(l => { add(l.from, it.startTz); add(l.to, it.endTz); });
-        else if (it.type === "roadtrip") {
-          add(it.roadFrom, it.startTz); add(it.roadTo, it.endTz);
-          (it.roadStops || "").split(/[,，、]/).forEach(s => add(s, it.startTz));
-        } else if (it.type === "spot") add(it.title, it.startTz);
-      });
-      for (const [name, tz] of queue.slice(0, 60)) {
-        try { await geocodeStationOnline(name, tz); } catch (e) {}
-        await new Promise(r => setTimeout(r, 1100));
-      }
     }
 
     /*************************************************************************
@@ -22874,6 +23628,7 @@ function openDayTarget(today) {
         <div class="u26-mem-list">${done.map((t, i) => memoryCardHTML(t, "l" + i, true)).join("")}</div>`;
     }
     function openMemories() {
+      placeRecheck((appState.trips || []).filter(isTripArchived).flatMap(t => (t.days || []).flatMap(d => (d && d.items) || [])));
       track("memories_open");
       closeModalBackdrop("memoryDetailModal");
       renderMemories();
@@ -23139,18 +23894,6 @@ function openDayTarget(today) {
 
     // 介面線條圖示（取代 emoji）：ic("pin") 會回傳一個 SVG
     function ic(name) { return `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
-    const WEATHER_ICON = { "☀️": "sun", "☀": "sun", "⛅": "cloud-sun", "🌫️": "fog", "🌫": "fog", "🌧️": "rain", "🌧": "rain", "❄️": "snow", "❄": "snow", "🌦️": "drizzle", "🌦": "drizzle", "⛈️": "storm", "⛈": "storm", "⏳": "clock" };
-    // 天氣文字開頭的 emoji 換成線條圖示（資料裡仍保留 emoji，分享卡會用到）
-    function weatherBadgeHTML(text) {
-      const m = String(text || "").match(/^(\S+)\s+(.*)$/);
-      if (m && WEATHER_ICON[m[1]]) {
-        // 英文版：「晴朗 20°C」的天氣字也翻
-        const rest = m[2].replace(/^([\u3400-\u9fff]+)/, w => (window.tr ? tr(w) : w));
-        return ic(WEATHER_ICON[m[1]]) + " " + escapeHtml(rest);
-      }
-      return escapeHtml(text || "");
-    }
-
     /*************************************************************************
      * 機場戳章：像護照出入境章，每個國家不同款；人在機場附近才能蓋
      *************************************************************************/
@@ -25317,7 +26060,7 @@ function openDayTarget(today) {
       let fresh = 0;
       const balls = wishes.map((w, i) => {
         const r = Math.round(r0 * (0.95 + (u26Hash(w.id) % 4) * 0.025));
-        const city = w.later ? String(w.later.city || "") : u26WishCity(w), c = w.later ? U26_GC_LATER : u26CityColor(city);
+        const city = w.later ? placeZh(w.later.city) : u26WishCity(w), c = w.later ? U26_GC_LATER : u26CityColor(city);
         const tilt = (u26Hash(w.id + "t") % 11) - 5;   // 停穩後保留的傾斜：-5° ~ +5°，每顆固定
         // 字的大小：四個字以內 13～14px、五六個字 12px、再長 11px（英文字母算半個字），依扭蛋大小縮放
         const len = [...String(w.title).replace(/\s/g, "")].reduce((a, ch) => a + (/[⺀-￿]/.test(ch) ? 1 : 0.55), 0);
@@ -25537,18 +26280,18 @@ function openDayTarget(today) {
     function laterRemove(id) { appState.laterList = (appState.laterList || []).filter(l => l.id !== id); saveAppState(); renderWishlist(); }
     // 這趟的城市（每天的「所在城市」）有沒有上次沒去成的
     function laterForTrip(trip) {
-      const cities = new Set((trip.days || []).map(d => String(d.locationPlace || "").trim()).filter(Boolean));
-      return (appState.laterList || []).filter(x => x.city && [...cities].some(c => c.includes(x.city) || x.city.includes(c)));
+      const cities = new Set((trip.days || []).map(d => placeZh(d.locationPlace)).filter(Boolean));
+      return (appState.laterList || []).filter(x => { const y = placeZh(x.city); return y && [...cities].some(c => c.includes(y) || y.includes(c)); });
     }
     function laterHtml(trip) {
       const all = appState.laterList || []; if (!all.length) return "";
       const here = laterForTrip(trip), hereIds = new Set(here.map(x => x.id));
       const groups = {};
-      all.forEach(x => { (groups[x.city || "其他"] = groups[x.city || "其他"] || []).push(x); });
+      all.forEach(x => { const c = placeZh(x.city) || "其他"; (groups[c] = groups[c] || []).push(x); });
       if (document.body.classList.contains("ui26")) {
         // V19 D：收成一行，點開才看全部；這趟城市的已經是機器裡的紫色扭蛋
         return `<details class="u26-later"><summary><span class="u26-later-dot"></span><b>下次還要去</b><span class="u26-wish-n">${all.length}</span><span class="u26-later-sub">之前取消、沒去成的地方</span></summary>
-          ${here.length ? `<div class="u26-later-hint">上次在 ${escapeHtml([...new Set(here.map(x => x.city))].join("、"))} 有 ${here.length} 個地方沒去成，已經是機器裡的紫色扭蛋<button type="button" class="u26-lnk acc" onclick="laterAllToWish(${escapeHtml(JSON.stringify(here.map(x => x.id)))})">全部放進想去清單</button></div>` : ""}
+          ${here.length ? `<div class="u26-later-hint">上次在 ${escapeHtml([...new Set(here.map(x => placeZh(x.city)))].join("、"))} 有 ${here.length} 個地方沒去成，已經是機器裡的紫色扭蛋<button type="button" class="u26-lnk acc" onclick="laterAllToWish(${escapeHtml(JSON.stringify(here.map(x => x.id)))})">全部放進想去清單</button></div>` : ""}
           ${Object.entries(groups).map(([city, list]) => `<div class="u26-later-city">${escapeHtml(city)}</div>${list.map(x => `<div class="u26-later-row">
             <div class="wish-main"><b>${escapeHtml(x.title)}</b><small>${escapeHtml(x.tripTitle || "")}${x.mapUrl ? ` · <a href="${escapeHtml(x.mapUrl)}" target="_blank" rel="noopener">地圖</a>` : ""}</small></div>
             <button type="button" class="mini-btn" onclick="laterToWish('${x.id}')">放進這趟</button>
@@ -25558,7 +26301,7 @@ function openDayTarget(today) {
       return `<div class="form-card later-card">
         <div style="font-size:16px; font-weight:900; margin-bottom:4px; display:flex; align-items:center; gap:6px;">${ic("flag")} 下次還要去</div>
         <div style="font-size:12.5px; color:var(--sub); margin-bottom:8px;">之前取消、沒去成的地方，都收在這裡。</div>
-        ${here.length ? `<div class="later-hint">上次在 ${escapeHtml([...new Set(here.map(x => x.city))].join("、"))} 有 ${here.length} 個地方沒去成<button type="button" class="pill-btn primary" onclick="laterAllToWish(${escapeHtml(JSON.stringify(here.map(x => x.id)))})">全部放進想去清單</button></div>` : ""}
+        ${here.length ? `<div class="later-hint">上次在 ${escapeHtml([...new Set(here.map(x => placeZh(x.city)))].join("、"))} 有 ${here.length} 個地方沒去成<button type="button" class="pill-btn primary" onclick="laterAllToWish(${escapeHtml(JSON.stringify(here.map(x => x.id)))})">全部放進想去清單</button></div>` : ""}
         ${Object.entries(groups).map(([city, list]) => `<div class="vault-sec">${escapeHtml(city)}</div>${list.map(x => `<div class="wish-row${hereIds.has(x.id) ? " here" : ""}">
           <div class="wish-main"><b>${escapeHtml(x.title)}</b><small>${escapeHtml(x.tripTitle || "")}${x.mapUrl ? ` · <a href="${escapeHtml(x.mapUrl)}" target="_blank" rel="noopener">地圖</a>` : ""}</small></div>
           <button type="button" class="mini-btn" onclick="laterToWish('${x.id}')">放進這趟</button>
@@ -26610,7 +27353,7 @@ function openDayTarget(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v150";
+    const APP_VERSION = "v153";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -26884,7 +27627,7 @@ function openDayTarget(today) {
       const pts = [];
       items.forEach(i => {
         if (i.status !== "done" || isConnectorItem(i) || i.type === "flight" || i.type === "roadtrip") return;
-        const c = i.checkin && isFinite(i.checkin.lat) && isFinite(i.checkin.lng) ? i.checkin : lookupStationCoordSync(i.title);
+        const c = i.checkin && isFinite(i.checkin.lat) && isFinite(i.checkin.lng) ? i.checkin : titleCoordSync(i.title, i.startTz);
         if (c && isFinite(c.lat) && isFinite(c.lng)) pts.push({ lat: +c.lat, lng: +c.lng, title: i.title || "", checked: !!i.checkin });
       });
       // 用名稱猜的座標偶爾會猜到很遠的同名地點：離其他點中位數超過 300 公里就不畫
@@ -26994,7 +27737,7 @@ function openDayTarget(today) {
       g.fillText(`DAY ${idx + 1}${ds ? `  ·  ${ds.replace(/-/g, ".")} ${en ? wd : `(${wd})`}` : ""}`, L, Y + 110);
       g.fillStyle = INK;
       fitFillText(g, trip.title || "Tabigram", L, Y + 190, IW, "900", 64, 40, SANS);
-      const city = R.day.locationPlace || R.day.location || "";
+      const city = placeZh(R.day.locationPlace) || R.day.location || "";
       if (city) { g.fillStyle = SUB; fitFillText(g, city, L, Y + 250, IW, "700", 34, 26, SANS); }
       let y = Y + 300;
       // 數字：完成景點、打卡、公里、花費
@@ -27329,7 +28072,7 @@ function openDayTarget(today) {
           push(lookupStationCoordSync(it.roadFrom), dayIdx, it, it.roadFrom, false);
           String(it.roadStops || "").split(/[,，、]/).forEach(x => push(lookupStationCoordSync(x.trim()), dayIdx, it, x.trim(), false));
           push(lookupStationCoordSync(it.roadTo), dayIdx, it, it.roadTo, false);
-        } else push(lookupStationCoordSync(it.title), dayIdx, it, it.title, false);
+        } else push(titleCoordSync(it.title, it.startTz), dayIdx, it, it.title, false);
       }));
       // 連續重複的同一點只留一個
       return pts.filter((p, i) => i === 0 || haversineKm(p, pts[i - 1]) > 0.02);
@@ -28939,7 +29682,7 @@ function openDayTarget(today) {
       saveAppState();
       closeModalBackdrop("railPickerModal");
       const xfN = legs.filter((g, i) => i > 0 && railXfer(legs[i - 1].L, legs[i - 1].to, g.L, g.from).k !== "through").length;
-      showToast(`已填好 ${legs.length} 段${xfN ? `，轉乘 ${xfN} 次` : legs.length > 1 ? "，不用換車" : ""}${tzChanged ? `；時區改成${tzDisplayName(rtz)}${tzParen(tzOffsetLabel(rtz))}` : ""}${extra || ""}`, extra ? 4200 : undefined);
+      showToast(`已填好 ${legs.length} 段${xfN ? `，轉乘 ${xfN} 次` : legs.length > 1 ? "，不用換車" : ""}${tzChanged ? `；時區改成${tzFullName(rtz)}` : ""}${extra || ""}`, extra ? 4200 : undefined);
     }
 
     /*************************************************************************

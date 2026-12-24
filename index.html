@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=437f140d"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=6a1a5d4f"><\/script>');
     })();
   </script>
   <script>
@@ -503,10 +503,27 @@
     .att-pending { font-size: 12.5px; margin-bottom: 8px; }
     .att-pending span:first-child { color: var(--sub); }
     .att-tools { display: flex; gap: 6px; margin-bottom: 4px; }
+    /* 2026-12-24：面板上方的旅伴名單（建立者可以設共同管理員） */
+    .att-h { font-size: 13px; font-weight: 800; margin: 2px 0 2px; }
+    .att-mems { margin-bottom: 16px; }
+    .att-mem { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+    .att-mem .att-av { width: 26px; height: 26px; font-size: 12px; margin-left: 0; flex: none; }
+    .att-mem-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+    .att-role { flex: none; font-size: 11.5px; font-weight: 700; color: var(--sub); }
+    .att-mem-act { margin-left: auto; flex: none; min-height: 44px; border: 0; background: none; padding: 4px 0 4px 8px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ui-peach-ink, var(--accent)); cursor: pointer; }
+    .att-mem-act:disabled { opacity: .5; cursor: default; }
+    .att-mem-empty { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 13px; color: var(--sub); }
     .att-list { max-height: 52vh; overflow-y: auto; }
     .att-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px dashed var(--border); cursor: pointer; }
     .att-row input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
     .att-date { font-size: 14px; font-weight: 800; flex: 1; min-width: 0; }
+    #movePlansModal .att-row { min-height: 44px; }
+    #movePlansModal .mp-t { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+    #movePlansModal .mp-t b { display: block; font-weight: 700; }
+    #movePlansModal .mp-t small { font-size: 12px; color: var(--sub); }
+    #movePlansModal .mp-off { cursor: default; opacity: .6; }
+    #movePlansModal .mp-off input { visibility: hidden; }
+    #movePlansModal .att-h { margin: 12px 0 0; }
     .att-count { font-size: 12px; color: var(--sub); flex: none; min-width: 34px; text-align: right; }
     .shared-tag { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-size: 11px; font-weight: 900; color: var(--accent); margin-bottom: 4px; }
     .shared-tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -673,13 +690,13 @@
     .tm-attend-row b { display: block; font-size: 13px; }
     .tm-attend-row small { display: block; color: var(--sub); font-size: 12px; margin-top: 2px; }
     .ss-hint { font-size: 13px; color: var(--sub); margin: 0 0 12px; line-height: 1.55; }
-    #placeSegModal .ps-h { font-size: 12px; font-weight: 800; color: var(--sub); margin: 14px 0 6px; }
-    #placeSegModal .ps-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 14px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-    #placeSegModal .ps-row > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    #placeSegModal .ps-row b { font-size: 15px; font-weight: 800; }
-    #placeSegModal .ps-row small { font-size: 12px; color: var(--sub); }
-    #placeSegModal .ps-ar { color: var(--accent); font-weight: 900; }
-    body.ui26 #placeSegModal .ps-row { border-radius: var(--ui-radius, 7px); background: var(--ui-card, #fff); border-color: var(--ui-line, #ECE9E3); }
+    :is(#placeSegModal, #pickSharedModal) .ps-h { font-size: 12px; font-weight: 800; color: var(--sub); margin: 14px 0 6px; }
+    :is(#placeSegModal, #pickSharedModal) .ps-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 14px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    :is(#placeSegModal, #pickSharedModal) .ps-row > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    :is(#placeSegModal, #pickSharedModal) .ps-row b { font-size: 15px; font-weight: 800; }
+    :is(#placeSegModal, #pickSharedModal) .ps-row small { font-size: 12px; color: var(--sub); }
+    :is(#placeSegModal, #pickSharedModal) .ps-ar { color: var(--accent); font-weight: 900; }
+    body.ui26 :is(#placeSegModal, #pickSharedModal) .ps-row { border-radius: var(--ui-radius, 7px); background: var(--ui-card, #fff); border-color: var(--ui-line, #ECE9E3); }
     .ss-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     @media (max-width: 480px) { .ss-range { grid-template-columns: 1fr; } }
     .ss-sum { margin-top: 12px; font-size: 13px; font-weight: 700; }
@@ -4156,12 +4173,12 @@ body.ui26 .modal-backdrop { background: rgba(42, 39, 36, .42); backdrop-filter: 
   body.ui26 .modal-sheet > .modal-header > .modal-title { flex: 1; min-width: 0; }
 
   /* 底部面板：從下面滑出、拉把、✕ 在右 */
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) { align-items: flex-end; }
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet { height: auto; max-height: 92vh; max-height: 92dvh; background: #fff; border-radius: 14px 14px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); animation: u26SheetUp .26s cubic-bezier(.2,.8,.2,1); }
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: #DDD5C8; margin: 0 auto 10px; }
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet > .modal-header { position: static; margin: 0 0 8px; padding: 0; background: none; justify-content: space-between; }
-  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet > .modal-header > button:is([aria-label="關閉"],[aria-label="Close"]) { order: 0; margin-right: -12px; }
-  html[data-mode="dark"] body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet { background: var(--ui-card); }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #pickSharedModal, #movePlansModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) { align-items: flex-end; }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #pickSharedModal, #movePlansModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet { height: auto; max-height: 92vh; max-height: 92dvh; background: #fff; border-radius: 14px 14px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); animation: u26SheetUp .26s cubic-bezier(.2,.8,.2,1); }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #pickSharedModal, #movePlansModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: #DDD5C8; margin: 0 auto 10px; }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #pickSharedModal, #movePlansModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet > .modal-header { position: static; margin: 0 0 8px; padding: 0; background: none; justify-content: space-between; }
+  body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #pickSharedModal, #movePlansModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet > .modal-header > button:is([aria-label="關閉"],[aria-label="Close"]) { order: 0; margin-right: -12px; }
+  html[data-mode="dark"] body.ui26 :is(#moodModal, #moveDayModal, #newTripModal, #attendModal, #pickSharedModal, #movePlansModal, #shareSectionModal, #stampViewerModal, #mapAppModal, #wxPickModal, #tzPickModal, #addDayModal, #shareWarnModal, #a2hsModal, #inAppModal, #donateModal, #memoryPhotoModal) > .modal-sheet { background: var(--ui-card); }
 }
 @keyframes u26SheetUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { body.ui26 .modal-sheet { animation: none !important; } }
@@ -4345,6 +4362,11 @@ body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open { box-sizing: b
 body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn { min-width: 38px; flex: 1 1 0; }
 body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.delete-text { flex: 0 0 44px; margin-left: 12px; }
 body.ui26 :is(#timelineView, .ld-tl) .footer-text-btn.delete-text::before { left: -7px; }
+/* 2026-12-24：多了「移到共享」時照字寬排，放不下（英文、窄螢幕、旅途中多一顆「取消」）就換行 */
+body.ui26 #timelineView :is(.footer-actions-drawer.open, .u26-tray):has(.u26-mts) { flex-wrap: wrap; row-gap: 4px; }
+body.ui26 #timelineView :is(.footer-actions-drawer, .u26-tray):has(.u26-mts) button:not(.delete-text, .u26-del) { flex: 1 0 auto; min-width: 38px; padding-left: 2px; padding-right: 2px; }
+body.ui26 #timelineView :is(.footer-actions-drawer, .u26-tray):has(.u26-mts) :is(.delete-text, .u26-del) { margin-left: auto; }
+body.ui26 #timelineView :is(.footer-actions-drawer, .u26-tray) .u26-mts { margin-right: 12px; }
 @media (prefers-reduced-motion: reduce) { body.ui26 .u26-fold, body.ui26 .u26-fold::after { transition: none; } body.ui26 :is(#timelineView, .ld-tl) .footer-actions-drawer.open:is(.u26-unfold, .u26-refold) { animation: none; } }
 /* 紙膠帶多一款白素色穿插（Paper、Silver；Lilac 本來就有四色） */
 body.ui26:not(.theme-lilac) :is(#timelineView, .ld-tl) > .timeline-card:is(.u26-tc1, .u26-tc3):not(.shared-card):not(.u26-now)::after { background: rgba(253, 251, 247, .86); opacity: 1; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 1px 1px rgba(0, 0, 0, .04); }
@@ -5157,21 +5179,21 @@ body.ui26 #shareSectionModal .ss-done .u26-stub { text-align: left; }
 body.ui26 #shareSectionModal .ss-done small { margin-top: 12px; }
 
 /* ---------- 參加日期（底部面板）：勾選是橘底白勾、沒勾是一塊灰，沒有框線 ---------- */
-body.ui26 #attendModal .att-pending { padding: 6px 10px; border-radius: 8px; background: var(--ui-peach, #FFE2CF); color: var(--ui-peach-ink, #A33300); }
-body.ui26 #attendModal .att-pending span:first-child { color: inherit; }
-body.ui26 #attendModal .att-tools { gap: 16px; }
-body.ui26 #attendModal .att-tools .mini-btn { min-height: 36px; padding: 4px 0; background: none !important; font-size: 13px; font-weight: 400; color: var(--ui-sub, #5B564F); }
-body.ui26 #attendModal .att-tools .mini-btn:first-child { font-weight: 700; color: var(--ui-peach-ink, #A33300); }
-body.ui26 #attendModal .att-row { min-height: 44px; padding: 9px 0; border-bottom: 0; border-top: var(--u26-dash); }
-body.ui26 #attendModal .att-row:first-child { border-top: 0; }
-body.ui26 #attendModal .att-row input { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin: 0; border: 0; border-radius: 6px; background: var(--ui-grey, #DDD5C8); cursor: pointer; }
-body.ui26 #attendModal .att-row input:checked { background: var(--ui-accent, #FF4F00) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px no-repeat; }
-body.ui26 #attendModal .att-row input:focus-visible { outline: 2px solid var(--ui-ink, #2A2724); outline-offset: 2px; }
-body.ui26 #attendModal .att-date { font-family: var(--ui-num); font-size: 13px; font-weight: 400; }
-body.ui26 #attendModal .att-row:has(input:not(:checked)) .att-date { color: var(--ui-sub, #5B564F); }
-body.ui26 #attendModal .att-av { border: 0; margin-left: 3px; font-size: 9.5px; font-weight: 700; }
-body.ui26 #attendModal .att-avs .att-av:first-child { margin-left: 0; }
-body.ui26 #attendModal .att-count { font-size: 11px; font-family: var(--ui-num); }
+body.ui26 :is(#attendModal, #movePlansModal) .att-pending { padding: 6px 10px; border-radius: 8px; background: var(--ui-peach, #FFE2CF); color: var(--ui-peach-ink, #A33300); }
+body.ui26 :is(#attendModal, #movePlansModal) .att-pending span:first-child { color: inherit; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-tools { gap: 16px; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-tools .mini-btn { min-height: 36px; padding: 4px 0; background: none !important; font-size: 13px; font-weight: 400; color: var(--ui-sub, #5B564F); }
+body.ui26 :is(#attendModal, #movePlansModal) .att-tools .mini-btn:first-child { font-weight: 700; color: var(--ui-peach-ink, #A33300); }
+body.ui26 :is(#attendModal, #movePlansModal) .att-row { min-height: 44px; padding: 9px 0; border-bottom: 0; border-top: var(--u26-dash); }
+body.ui26 :is(#attendModal, #movePlansModal) .att-row:first-child { border-top: 0; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-row input { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin: 0; border: 0; border-radius: 6px; background: var(--ui-grey, #DDD5C8); cursor: pointer; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-row input:checked { background: var(--ui-accent, #FF4F00) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px no-repeat; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-row input:focus-visible { outline: 2px solid var(--ui-ink, #2A2724); outline-offset: 2px; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-date { font-family: var(--ui-num); font-size: 13px; font-weight: 400; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-row:has(input:not(:checked)) .att-date { color: var(--ui-sub, #5B564F); }
+body.ui26 :is(#attendModal, #movePlansModal) .att-av { border: 0; margin-left: 3px; font-size: 9.5px; font-weight: 700; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-avs .att-av:first-child { margin-left: 0; }
+body.ui26 :is(#attendModal, #movePlansModal) .att-count { font-size: 11px; font-family: var(--ui-num); }
 
 /* ---------- 蓋好章的那一刻：底部面板，沒有標題 ---------- */
 body.ui26 #stampViewerModal .modal-sheet { position: relative; }
@@ -6381,11 +6403,33 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     </div>
   </div>
 
+  <!-- 移到共享：同一天有兩段共享時選一段 -->
+  <div class="modal-backdrop" id="pickSharedModal">
+    <div class="modal-sheet" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title">移到哪一段共享？</div>
+        <button class="pill-btn" onclick="pickSharedDone()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="pickSharedList"></div>
+    </div>
+  </div>
+
+  <!-- 段落選單「把我的行程放進共享」：勾選後一起移 -->
+  <div class="modal-backdrop" id="movePlansModal">
+    <div class="modal-sheet" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title">把我的行程放進共享</div>
+        <button class="pill-btn" onclick="closeModalBackdrop('movePlansModal')" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="movePlansBody"></div>
+    </div>
+  </div>
+
   <!-- 機場戳章 -->
   <div class="modal-backdrop" id="attendModal">
     <div class="modal-sheet" style="max-width: 440px;">
       <div class="modal-header">
-        <div class="modal-title">參加日期</div>
+        <div class="modal-title">旅伴與參加日期</div>
         <button class="pill-btn" onclick="closeModalBackdrop('attendModal')" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div id="attendBody"></div>
@@ -10003,7 +10047,8 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         const admin = currentCloudUser && isUserTripAdmin(shLt, currentCloudUser);
         const owner = currentCloudUser && shLt.ownerId === currentCloudUser.id;
         if (admin && shLt.shareCode) out += btn(`sendInviteLinkFor('${shLt.id}')`, "share", "傳邀請連結", "朋友點開，就能放進自己的旅程");
-        if (currentCloudUser) out += btn(`openAttendSheet('${shLt.id}')`, "check", "旅伴與參加日期", "誰參加哪幾天");
+        if (currentCloudUser) out += btn(`openAttendSheet('${shLt.id}')`, "check", "旅伴與參加日期", "誰參加哪幾天、誰能改行程");
+        if (currentCloudUser && shLt.shareCode && !appState.travelLockMode && ownPlansForShared(trip, shLt).length) out += btn(`openMovePlans('${shLt.id}')`, "users", "把我的行程放進共享", "勾選後一起移，不用一張一張按");
         if (owner) out += btn(`stopSharingSegment('${shLt.id}')`, "x", "停止共享，行程搬回我的旅程", "旅伴留一份不再更新的副本", "dm-danger");
         else if (currentCloudUser) out += btn(`leaveSharedSegment('${shLt.id}')`, "x", "退出這段共享", "行程留在你的旅程裡，不再更新", "dm-danger");
       } else if (canShareSection(trip)) {
@@ -10299,6 +10344,23 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       const total = cdCalendarDaysBetween(minD, maxD) + 1;
       return total > 120 ? null : { minD, maxD, grow: total - host.days.length };
     }
+    // 心得、轉機章存在旅程 id 底下：行程換到別趟時跟著搬
+    function moveItemMarks(fromId, toId, ids) {
+      try {
+        const all = reflAll(), p = reflProfile(), src = (all[p] || {})[fromId];
+        if (src) {
+          all[p][toId] = all[p][toId] || {};
+          ids.forEach(id => { if (src[id]) all[p][toId][id] = Object.assign({}, src[id], { d: 1, u: Date.now() }); });
+          reflSaveAll(all); queueReflectionSync();
+        }
+      } catch (e) {}
+      try {
+        ((appState.flightStamps || {})[fromId] || []).filter(x => x && x.sync !== "del" && ids.includes(x.itemId)).forEach(x => {
+          addFlightStamp(toId, { itemId: x.itemId, iata: x.iata, kind: x.kind, t: x.t, seed: x.seed });
+          removeFlightStamp(fromId, x.itemId, x.iata, x.kind);
+        });
+      } catch (e) {}
+    }
     // 把共享段落的行程（連同心情、照片、花費、心得、機場章）搬進 host 的同一個日期，拿掉掛載。回傳搬了幾個
     function moveSegmentPlansHome(host, lt) {
       const rg = segHomeRange(host, lt);
@@ -10315,22 +10377,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         items.forEach(it => { if (!day.items.some(o => o && o.id === it.id)) { day.items.push(it); ids.push(it.id); } });
         sortItemsByTime(host, k, day.items);
       });
-      // 心得跟著搬（存在旅程 id 底下）
-      try {
-        const all = reflAll(), p = reflProfile(), src = (all[p] || {})[lt.id];
-        if (src) {
-          all[p][host.id] = all[p][host.id] || {};
-          ids.forEach(id => { if (src[id]) all[p][host.id][id] = Object.assign({}, src[id], { d: 1, u: Date.now() }); });
-          reflSaveAll(all); queueReflectionSync();
-        }
-      } catch (e) {}
-      // 轉機章跟著搬
-      try {
-        ((appState.flightStamps || {})[lt.id] || []).filter(x => x && x.sync !== "del" && ids.includes(x.itemId)).forEach(x => {
-          addFlightStamp(host.id, { itemId: x.itemId, iata: x.iata, kind: x.kind, t: x.t, seed: x.seed });
-          removeFlightStamp(lt.id, x.itemId, x.iata, x.kind);
-        });
-      } catch (e) {}
+      moveItemMarks(lt.id, host.id, ids);
       setTripLinks(host, tripLinks(host).filter(l => l.tripId !== lt.id));
       // 那幾天還沒有段落：建一個，名字沿用（之後想再分享，點段落就好）
       const a = cdCalendarDaysBetween(host.startDate, lt.startDate), b = a + lt.days.length - 1;
@@ -10782,6 +10829,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           <button type="button"${item.mapUrl ? ' class="u26-on"' : ""} onclick="openExternalGoogleMap('${item.id}')">${u26Ic("pin")}<span>地圖</span></button>
           ${tripStartedNow || isCancel ? `<button type="button"${isCancel ? ' class="u26-on"' : ""} onclick="toggleItemStatus('${item.id}', 'cancelled')">${u26Ic(isCancel ? "undo" : "x")}<span>${isCancel ? "復原" : "未搭乘"}</span></button>` : ""}
           ${!appState.travelLockMode && canMoveItem(item) ? `<button type="button" onclick="openMoveDaySheet('${item.id}')">${u26Ic("cal")}<span>換天</span></button>` : ""}
+          ${!appState.travelLockMode && canMoveToShared(getActiveTrip(), appState.activeDayIndex || 0, item) ? `<button type="button" class="u26-mts" onclick="moveItemToShared('${item.id}')">${u26Ic("users")}<span>移到共享</span></button>` : ""}
           ${!appState.travelLockMode ? `<button type="button" class="u26-del" onclick="deleteItineraryItem('${item.id}')">${u26Ic("trash")}<span>刪除</span></button>` : ""}
         </div></div>`;
       h += `<div class="tc-acts">
@@ -10790,6 +10838,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           <button type="button" class="pill-btn" onclick="openExternalGoogleMap('${item.id}')">地圖</button>
           ${tripStartedNow || isCancel ? `<button type="button" class="pill-btn${isCancel ? " on" : ""}" onclick="toggleItemStatus('${item.id}', 'cancelled')">${isCancel ? "復原" : "未搭乘"}</button>` : ""}
           ${!appState.travelLockMode && canMoveItem(item) ? `<button type="button" class="pill-btn" onclick="openMoveDaySheet('${item.id}')">換天</button>` : ""}
+          ${!appState.travelLockMode && canMoveToShared(getActiveTrip(), appState.activeDayIndex || 0, item) ? `<button type="button" class="pill-btn" onclick="moveItemToShared('${item.id}')">移到共享</button>` : ""}
           ${!appState.travelLockMode ? `<button type="button" class="pill-btn tc-del" onclick="deleteItineraryItem('${item.id}')">刪除</button>` : ""}
         </div>` + u;
       // 下一個行程也是交通：可以合併成一張（地鐵圖的轉乘感）
@@ -10984,6 +11033,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
       pin: '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
       cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+      users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
       trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
       x: '<path d="M5 5l14 14M19 5L5 19"/>',
       undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
@@ -11316,8 +11366,9 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
                 <button class="footer-text-btn share-text" onclick="openShareModal('${item.id}', 0)">分享</button>
                 ${u26 && !sh && (tripStartedNow || isCancel) && !isDone ? `<button class="footer-text-btn u26-cancel-btn${isCancel ? " u26-on" : ""}" onclick="toggleItemStatus('${item.id}', 'cancelled')">${u26Ic(isCancel ? "undo" : "x")}<span>${isCancel ? "復原" : "取消"}</span></button>` : ""}
                 ${!appState.travelLockMode && !sh && canMoveItem(item) ? `<button class="footer-text-btn" onclick="openMoveDaySheet('${item.id}')">${u26Ic("cal")}<span>換天</span></button>` : ""}
+                ${!appState.travelLockMode && !sh && canMoveToShared(trip, tlDayIdx, item) ? `<button class="footer-text-btn u26-mts" onclick="moveItemToShared('${item.id}')">${u26Ic("users")}<span>移到共享</span></button>` : ""}
                 ${!appState.travelLockMode && (!sh || shAdmin) ? `<button class="footer-text-btn delete-text" onclick="deleteItineraryItem('${item.id}')">${u26Ic("trash")}<span>刪除</span></button>` : ""}
-                ${sh && !shAdmin ? `<div class="sh-ro">${ic("lock")}<span>只有建立這段共享的人能改內容</span></div>` : ""}
+                ${sh && !shAdmin ? `<div class="sh-ro">${ic("lock")}<span>只有管理員能改。想一起排，請建立者把你設為共同管理員</span></div>` : ""}
               </div>
             </div>
           `;
@@ -11600,12 +11651,78 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
             <span class="att-avs">${avs}</span>${cnt}</label>`;
       }).join("");
       document.getElementById("attendBody").innerHTML = `
+        <div class="att-h">旅伴</div>
+        <div class="att-mems" id="attendMembers" data-trip="${lt.id}"></div>
+        <div class="att-h">我參加的日子</div>
         <div class="att-hint">勾選你會參加的日子。沒勾的日子不會出現在你自己的旅程，之後隨時可以改。旅伴都看得到誰參加哪幾天。</div>
         ${pendingNames.length ? `<div class="att-pending"><span>還沒選：</span><span data-notr>${escapeHtml(pendingNames.join("、"))}</span></div>` : ""}
         <div class="att-tools"><button type="button" class="mini-btn" onclick="attendSetAll(true)">全選</button><button type="button" class="mini-btn" onclick="attendSetAll(false)">全不選</button></div>
         <div class="att-list" id="attendList">${list}</div>
         <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:10px; margin-top:12px;" onclick="saveAttendSheet('${lt.id}')">儲存</button>`;
+      renderAttendMembers(tripId, !attendanceRows(tripId));
       openModalBackdrop("attendModal");
+      // 剛加入的旅伴可能還不在手機的名單裡：重讀一次，只更新名單，不動勾到一半的日子
+      fetchAttendance(tripId, true).then(() => renderAttendMembers(tripId), () => renderAttendMembers(tripId));
+    }
+    // ---------- 旅伴名單與共同管理員（2026-12-24）：段落共享後不在旅程分頁，從這裡設定 ----------
+    let coAdminBusy = false;
+    function renderAttendMembers(tripId, loading) {
+      const box = document.getElementById("attendMembers");
+      const lt = appState.trips.find(t => t.id === tripId);
+      if (!box || !lt || box.dataset.trip !== tripId) return;
+      const rows = attendanceRows(tripId), uid = myUidNow();
+      if (!rows) { box.innerHTML = `<div class="att-mem-empty"><span>${loading ? "讀取中…" : "讀不到旅伴名單，請稍後再試"}</span></div>`; return; }
+      const cos = Array.isArray(lt.coAdmins) ? lt.coAdmins : [];
+      const meOwner = !!currentCloudUser && lt.ownerId === currentCloudUser.id && !lt.cloudStatus;
+      let h = rows.map((r, i) => {
+        const owner = r.user_id === lt.ownerId, co = !owner && cos.includes(r.user_id);
+        const act = meOwner && !owner && SAFE_ID_RE.test(r.user_id)
+          ? `<button type="button" class="att-mem-act"${coAdminBusy ? " disabled" : ""} onclick="changeCoAdmin('${lt.id}', '${r.user_id}')">${co ? "取消共同管理員" : "設為共同管理員"}</button>` : "";
+        return `<div class="att-mem">${attendAvatar(r, i)}<span class="att-mem-n" data-notr>${escapeHtml(attendName(r, i))}</span>${r.user_id === uid ? `<span class="att-role">（我）</span>` : ""}${owner ? `<span class="att-role">管理員</span>` : (co ? `<span class="att-role">共同管理員</span>` : "")}${act}</div>`;
+      }).join("");
+      if (!rows.some(r => r.user_id !== uid)) h += `<div class="att-mem-empty"><span>還沒有旅伴加入</span>${lt.shareCode && isUserTripAdmin(lt, currentCloudUser) ? `<button type="button" class="att-mem-act" onclick="sendInviteLinkFor('${lt.id}')">傳邀請連結</button>` : ""}</div>`;
+      box.innerHTML = h;
+    }
+    // 雲端上這個人是不是共同管理員：看上次成功上傳的內容（手札沒傳成功時，身分其實已經改好了）
+    function coAdminSaved(tripId, uid) {
+      const b = loadSyncBase(tripId), c = b && b.payload && b.payload.coAdmins;
+      return Array.isArray(c) && c.includes(uid);
+    }
+    function setCoAdminLocal(tripId, uid, on) {
+      const t = appState.trips.find(x => x.id === tripId);   // 等待時雲端可能把旅程物件換新，每次都用 id 找
+      if (!t) return null;
+      const cur = Array.isArray(t.coAdmins) ? t.coAdmins : [];
+      t.coAdmins = on ? [...cur.filter(x => x !== uid), uid] : cur.filter(x => x !== uid);
+      saveAppState();
+      return t;
+    }
+    async function changeCoAdmin(tripId, targetUid) {
+      const lt = appState.trips.find(t => t.id === tripId);
+      if (coAdminBusy || !lt || lt.cloudStatus || !currentCloudUser || lt.ownerId !== currentCloudUser.id) return;
+      const rows = attendanceRows(tripId) || [], i = rows.findIndex(r => r.user_id === targetUid);
+      if (i < 0) return;
+      const en = window.TG_LANG === "en";
+      const who = attendName(rows[i], i), name = segmentShortTitle(lt), on = !(Array.isArray(lt.coAdmins) && lt.coAdmins.includes(targetUid));
+      coAdminBusy = true; renderAttendMembers(tripId);   // 等回答、上傳時不要重複按
+      let ok = false, asked = false;
+      try {
+        asked = await u26Confirm(on
+          ? (en ? { title: `Plan “${name}” together with ${who}?`, body: `${who} can add, change and delete the shared plans, and move their own plans in.\nThey can't see the other days of your trip, stop sharing, or choose admins.`, okText: "Make co-admin", cancelText: "Cancel" }
+            : { title: `讓「${who}」一起排「${name}」？`, body: "對方可以新增、修改、刪除共享的行程，也可以把自己的行程移進來。\n看不到你旅程的其他天，也不能停止共享或設定別人。", okText: "設為共同管理員", cancelText: "取消" })
+          : (en ? { title: `Remove ${who} as co-admin?`, body: "They can still see the shared plans but can't change them. Plans they already changed stay as they are.", okText: "Remove co-admin", cancelText: "Keep" }
+            : { title: `取消「${who}」的共同管理員？`, body: "對方還是看得到共享的行程，但不能再修改。已經改過的行程會留著。", okText: "取消共同管理員", cancelText: "保留" }));
+        const now = asked && appState.trips.find(t => t.id === tripId);
+        if (now && !now.cloudStatus && currentCloudUser && now.ownerId === currentCloudUser.id) {
+          const t = setCoAdminLocal(tripId, targetUid, on);
+          try { await publishActiveTripToCloud(true, t); } catch (e) { console.warn("changeCoAdmin", e); }
+          ok = coAdminSaved(tripId, targetUid) === on;
+          setCoAdminLocal(tripId, targetUid, ok ? on : !on);
+        }
+      } finally { coAdminBusy = false; renderAttendMembers(tripId); }
+      if (!asked) return;
+      if (!ok) return void u26Alert(en ? "Couldn't save the change, so nothing was changed. Check your connection and try again." : "沒有設定成功，身分維持原樣。請確認網路後再試一次。");
+      u26Toast(on ? (en ? `${who} is now a co-admin. It takes effect when they reopen Tabigram.` : `已把「${who}」設為共同管理員，對方重新打開 Tabigram 就會生效`)
+        : (en ? `${who} is no longer a co-admin` : `已取消「${who}」的共同管理員`));
     }
     function attendSetAll(on) { document.querySelectorAll("#attendList input[type=checkbox]").forEach(c => { c.checked = on; }); }
     async function saveAttendSheet(tripId) {
@@ -12455,7 +12572,9 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         const trip = getActiveTrip();
         if (!trip || !Array.isArray(trip.days)) return hide();
         const ds = val("fDayIdx");
-        const di = ds !== "" && trip.days[Number(ds)] ? Number(ds) : appState.activeDayIndex;
+        // 共享卡片的「日期」是共享段落的第幾天，換算回自己旅程的同一個日期再比
+        const shift = editingItemId && itemEditCtx ? (appState.activeDayIndex || 0) - itemEditCtx.dayIdx : 0;
+        const di = ds !== "" && (shift || trip.days[Number(ds)]) ? Number(ds) + shift : appState.activeDayIndex;
         const day = trip.days[di];
         if (!day || !Array.isArray(day.items)) return hide();
         const sh = val("fStartHour"), sm = val("fStartMin"), eh = val("fEndHour"), em = val("fEndMin");
@@ -12889,7 +13008,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
     function fillItemDaySelect(trip, item) {
       const sel = document.getElementById("fDayIdx");
       if (!sel) return;
-      const cur = appState.activeDayIndex || 0;
+      const cur = item && itemEditCtx ? itemEditCtx.dayIdx : (appState.activeDayIndex || 0);   // 共享卡片：用共享段落裡的那一天，兩趟出發日可能不同
       sel.innerHTML = (trip.days || []).map((d, i) =>
         `<option value="${i}"${i === cur ? " selected" : ""}>${escapeHtml(dayLabelText(i) + "・" + getDayFormattedDateString(trip.startDate, i))}</option>`).join("");
       sel.disabled = !!(item && !canMoveItem(item));
@@ -12907,6 +13026,191 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       sel.innerHTML = `<option value="">我的旅程「${escapeHtml(trip.title || "")}」</option>` +
         targets.map(({ lt }) => `<option value="${escapeHtml(lt.id)}">共享段落「${escapeHtml(lt.title || "")}」</option>`).join("");
       sel.value = "";
+    }
+    // ---------- 移到共享（2026-12-24）：把自己的一張行程移進同一天的共享段落 ----------
+    // 還不是管理員也看得到按鈕，按了說明怎麼做（創辦人 M1）
+    function canMoveToShared(trip, dayIdx, item) {
+      const day = trip && trip.days && trip.days[dayIdx];
+      return !!item && !!day && (day.items || []).includes(item) && !item.isPrivate && item.status !== "cancelled" && canMoveItem(item) && linkedTripsOn(trip, dayIdx).some(({ lt }) => !lt.cloudStatus && lt.shareCode);
+    }
+    // 同一天有兩段共享時先選一段；沒選回傳 null
+    let pickSharedResolve = null;
+    function pickSharedTarget(targets) {
+      return new Promise(resolve => {
+        pickSharedResolve = resolve;
+        document.getElementById("pickSharedList").innerHTML = targets.map(({ lt }) => `<button type="button" class="ps-row" onclick="pickSharedDone('${lt.id}')"><span><b data-notr>${escapeHtml(segmentShortTitle(lt))}</b><small>${tripDateRangeText(lt)}</small></span><span class="ps-ar" aria-hidden="true">→</span></button>`).join("");
+        openModalBackdrop("pickSharedModal");
+      });
+    }
+    function pickSharedDone(id) {
+      closeModalBackdrop("pickSharedModal");
+      if (pickSharedResolve) { pickSharedResolve(id || null); pickSharedResolve = null; }
+    }
+    let moveSharedBusy = false;
+    async function moveItemToShared(itemId) {
+      if (moveSharedBusy || appState.travelLockMode) return;
+      const en = window.TG_LANG === "en";
+      const hostId = appState.activeTripId, dayIdx = appState.activeDayIndex || 0;
+      const me = ownPlanAt(hostId, { dayIdx, id: itemId });
+      if (!me || !canMoveToShared(me.trip, dayIdx, me.item)) return;
+      if (!currentCloudUser || !sbClient) return void u26Toast(en ? "Sign in first to share plans." : "要先登入，才能移到共享。");
+      moveSharedBusy = true;
+      try {
+        const live = linkedTripsOn(me.trip, dayIdx).filter(({ lt }) => !lt.cloudStatus && lt.shareCode), can = live.filter(({ lt }) => isUserTripAdmin(lt, currentCloudUser));
+        if (!can.length) {
+          return void sharedAdminOnlyAlert(live[0].lt);
+        }
+        if (isUntimedItem(me.item)) {
+          if (await u26Confirm(en ? { title: "Add a time first", body: "Shared plans need a time, so they fit into everyone's trip.", okText: "Add a time", cancelText: "Cancel" }
+            : { title: "先填時間，才能移到共享", body: "共享的行程要有時間，才排得進每個人的旅程。", okText: "去填時間", cancelText: "取消" })) openItemModal(itemId);
+          return;
+        }
+        const ltId = can.length > 1 ? await pickSharedTarget(can) : can[0].lt.id;
+        if (!ltId) return;
+        const name = segmentShortTitle(appState.trips.find(t => t.id === ltId) || {});
+        const ok = await u26Confirm(moveSharedConfirmText(hostId, [me.item], name));
+        if (!ok) return;
+        await doMoveItemsToShared(hostId, ltId, [{ dayIdx, id: itemId }], name);
+      } finally { moveSharedBusy = false; }
+    }
+    function sharedAdminOnlyAlert(lt) {
+      const en = window.TG_LANG === "en", nm = segmentShortTitle(lt);
+      const o = (attendanceRows(lt.id) || []).find(r => r.user_id === lt.ownerId), who = (o && o.name) || (en ? "whoever shared it" : "建立者");
+      return u26Alert(en ? { title: `Only admins can add plans to “${nm}”`, body: `Ask ${who} to tap the section label, open Travel buddies and days, and make you a co-admin.` }
+        : { title: `「${nm}」只有管理員能加行程`, body: `請${o && o.name ? `「${who}」` : who}點段落標籤，打開「旅伴與參加日期」，把你設為共同管理員。` });
+    }
+    function moveSharedConfirmText(hostId, items, name) {
+      const en = window.TG_LANG === "en", n = items.length, one = n === 1;
+      const seat = items.some(x => x.type === "flight") ? (en ? ", seat" : "、座位") : "";
+      const others = (attendanceRows(hostId) || []).some(r => r.user_id !== currentCloudUser.id);   // 自己這趟也有旅伴：他們那邊會少這些
+      return en
+        ? { title: one ? `Move “${items[0].title || "this plan"}” to “${name}”?` : `Move ${n} plans to “${name}”?`, body: `Travel buddies will see: name, time, place, notes, links${seat} and planned cost.\nOnly you see: personal notes, reflections, mood stamps, photos, check-ins and your own spending.\n${one ? "Its planned cost" : "Their planned costs"} will no longer count toward your budget.${others ? `\nBuddies on this trip who aren't in the shared section will no longer see ${one ? "it" : "them"}.` : ""}`, okText: "Move to shared", cancelText: "Cancel" }
+        : { title: one ? `把「${items[0].title || "這個行程"}」移到共享「${name}」？` : `把 ${n} 個行程移到共享「${name}」？`, body: `旅伴會看到：名稱、時間、地點、備註、連結${seat}、預定費用。\n只有你看得到：個人筆記、心得、心情章、照片、打卡、自己記的消費。\n預定費用之後不算進你的預算。${others ? `\n這趟旅程的旅伴如果沒有加入這段共享，就看不到${one ? "這張" : "這些行程"}了。` : ""}`, okText: "移到共享", cancelText: "取消" };
+    }
+    // ---------- 一次移多張（2026-12-24 S3）：段落選單「把我的行程放進共享」 ----------
+    // 這段共享的日子裡，自己旅程能移的行程：[{ dayIdx, item }]（沒填時間的也列出來，但不能勾）
+    function ownPlansForShared(trip, lt) {
+      const out = [];
+      ((trip && trip.days) || []).forEach((d, dayIdx) => {
+        if (!linkedTripsOn(trip, dayIdx).some(x => x.lt.id === lt.id)) return;
+        ((d && d.items) || []).forEach(item => { if (canMoveToShared(trip, dayIdx, item)) out.push({ dayIdx, item }); });
+      });
+      return out;
+    }
+    let movePlansDraft = null;
+    function openMovePlans(ltId) {
+      const trip = getActiveTrip(), lt = appState.trips.find(t => t.id === ltId);
+      if (!trip || !lt || lt.cloudStatus || !currentCloudUser || appState.travelLockMode) return;
+      if (!isUserTripAdmin(lt, currentCloudUser)) return void sharedAdminOnlyAlert(lt);
+      const rows = ownPlansForShared(trip, lt);
+      if (!rows.length) return;
+      movePlansDraft = { hostId: trip.id, ltId };
+      const en = window.TG_LANG === "en";
+      let last = -1, h = "";
+      rows.forEach(({ dayIdx, item }) => {
+        if (dayIdx !== last) { h += `<div class="att-h">${escapeHtml(getDayFormattedDateString(trip.startDate, dayIdx))}</div>`; last = dayIdx; }
+        const off = isUntimedItem(item), leg = item.type === "transit" && !item.title && Array.isArray(item.transitLegs) && item.transitLegs[0];
+        const name = item.title || (leg ? `${item.transitLegs[0].from || ""} → ${item.transitLegs[item.transitLegs.length - 1].to || ""}` : (en ? "Untitled plan" : "沒有名稱的行程"));
+        h += `<label class="att-row${off ? " mp-off" : ""}"><input type="checkbox" value="${escapeHtml(String(item.id))}" data-day="${dayIdx}"${off ? " disabled" : ""} onchange="movePlansCount()" />
+            <span class="mp-t"><b data-notr>${escapeHtml(name)}</b><small>${off ? (en ? "Add a time first" : "先填時間才能移") : `${escapeHtml(item.startTime || "")}${item.endTime ? ` → ${escapeHtml(item.endTime)}` : ""}`}</small></span></label>`;
+      });
+      document.getElementById("movePlansBody").innerHTML = `
+        <div class="att-hint">${en ? "Choose the plans to share. They stay on the same day and time." : "勾選要給旅伴一起看的行程，日期和時間都不變。"}</div>
+        <div class="att-tools"><button type="button" class="mini-btn" onclick="movePlansAll(true)">全選</button><button type="button" class="mini-btn" onclick="movePlansAll(false)">全不選</button></div>
+        <div class="att-list" id="movePlansList">${h}</div>
+        <button type="button" id="movePlansGo" class="pill-btn primary" style="width:100%; justify-content:center; padding:10px; margin-top:12px;" onclick="confirmMovePlans()"></button>`;
+      movePlansCount();
+      openModalBackdrop("movePlansModal");
+    }
+    function movePlansPicked() { return [...document.querySelectorAll("#movePlansList input:checked")].map(x => ({ dayIdx: +x.dataset.day, id: x.value })); }
+    function movePlansAll(on) { document.querySelectorAll("#movePlansList input:not(:disabled)").forEach(x => { x.checked = on; }); movePlansCount(); }
+    function movePlansCount() {
+      const b = document.getElementById("movePlansGo"), n = movePlansPicked().length;
+      if (!b) return;
+      b.disabled = !n;
+      b.textContent = window.TG_LANG === "en" ? (n ? `Move ${n} to shared` : "Choose plans to move") : (n ? `把 ${n} 個移到共享` : "先勾選行程");
+    }
+    async function confirmMovePlans() {
+      const d = movePlansDraft, picks = movePlansPicked();
+      if (!d || !picks.length || moveSharedBusy || !currentCloudUser || !sbClient) return;
+      moveSharedBusy = true;
+      try {
+        const items = picks.map(p => ownPlanAt(d.hostId, p)).filter(Boolean).map(x => x.item);
+        const name = segmentShortTitle(appState.trips.find(t => t.id === d.ltId) || {});
+        if (items.length === picks.length && !(await u26Confirm(moveSharedConfirmText(d.hostId, items, name)))) return;   // 取消：回到勾選畫面，勾選還在
+        closeModalBackdrop("movePlansModal");
+        movePlansDraft = null;
+        await doMoveItemsToShared(d.hostId, d.ltId, picks, name);
+      } finally { moveSharedBusy = false; }
+    }
+    // 每次都從最新的旅程物件找（雲端載入會換新物件）
+    function ownPlanAt(hostId, { dayIdx, id }) {
+      const trip = appState.trips.find(t => t.id === hostId), day = trip && trip.days[dayIdx];
+      const item = day && (day.items || []).find(x => x && String(x.id) === String(id));
+      return item ? { trip, day, dayIdx, item } : null;
+    }
+    // 先放進共享並上傳成功（主行程和自己的手札都要），才從自己的旅程拿掉；沒成功就把共享那份全部收回，自己的從頭到尾沒動過。
+    // 多張一起移時全部成功才算，不會只移一半
+    async function doMoveItemsToShared(hostId, ltId, picks, name) {
+      const en = window.TG_LANG === "en", n = picks.length;
+      const changed = () => void u26Alert(en ? "Your plans or the shared section just changed, so nothing was moved. Please try again." : "行程或共享段落剛剛有變動，沒有移動，請再試一次。");
+      const jobs = [];
+      for (const p of picks) {
+        const cur = ownPlanAt(hostId, p);
+        const hit = cur && linkedTripsOn(cur.trip, p.dayIdx).find(({ lt }) => lt.id === ltId && !lt.cloudStatus && isUserTripAdmin(lt, currentCloudUser));
+        if (!hit || !canMoveToShared(cur.trip, p.dayIdx, cur.item) || isUntimedItem(cur.item)) return changed();
+        jobs.push({ p, cur, hit, before: JSON.stringify(cur.item) });
+      }
+      if (!jobs.length) return;
+      const lt0 = jobs[0].hit.lt, uid = currentCloudUser.id, itemIds = jobs.map(x => x.cur.item.id), idSet = new Set(itemIds);
+      saveLocalBackup("BEFORE_MOVE_TO_SHARED");
+      jobs.forEach(({ cur, hit, before }) => {
+        const copy = JSON.parse(before);
+        // 沒寫時區的行程照自己旅程的時區算：兩趟的家鄉時區不同時要寫清楚，時間才不會跑掉
+        const tz = cur.trip.homeTz || "Asia/Taipei";
+        if (!copy.startTz && tz !== (lt0.homeTz || "Asia/Taipei")) { copy.startTz = tz; if (!copy.endTz) copy.endTz = tz; }
+        const day = lt0.days[hit.j];
+        day.items = (day.items || []).filter(x => x && x.id !== copy.id);
+        day.items.push(copy);
+        sortItemsByTime(lt0, hit.j, day.items);
+      });
+      appState.movingToShared = { itemIds, ltId };   // 中途關掉網站：下次打開時收回（見 undoUnfinishedShareMove）
+      saveAppState();
+      u26Toast(en ? "Moving to shared…" : "正在移到共享…");
+      let ok = false;
+      try { ok = (await publishActiveTripToCloud(true, lt0)) === true; } catch (e) { console.warn("moveItemsToShared", e); }
+      const b = loadSyncBase(ltId), sent = new Set(((b && b.payload.days) || []).flatMap(d => ((d && d.items) || []).map(x => x && x.id)));
+      ok = ok && itemIds.every(id => sent.has(id));
+      const now = jobs.map(x => ownPlanAt(hostId, x.p)), lt = appState.trips.find(t => t.id === ltId);
+      if (!currentCloudUser || currentCloudUser.id !== uid || !lt) { undoUnfinishedShareMove(); return; }   // 等待時換了帳號
+      // 等待時自己的又改過、或不見了：不要用舊的蓋掉，收回重來
+      if (!ok || now.some((x, i) => !x || JSON.stringify(x.item) !== jobs[i].before)) {
+        undoUnfinishedShareMove(); renderAll();
+        return void u26Alert(en ? `Couldn't move ${n > 1 ? "them. The plans are" : "it. The plan is"} still in your own trip. Check your connection and try again.` : "沒有移成功，行程還在你自己的旅程裡。請確認網路後再試一次。");
+      }
+      const host = now[0].trip;
+      moveItemMarks(host.id, ltId, itemIds);
+      now.forEach(x => { x.day.items = x.day.items.filter(i => i && !idSet.has(i.id)); });
+      delete appState.movingToShared;
+      saveAppState(); syncTripSoon(host); renderAll();
+      track("item_add", "moved_shared");
+      u26Toast(n > 1 ? (en ? `Moved ${n} plans to “${name}”. Your travel buddies can see them too.` : `已把 ${n} 個行程移到共享「${name}」，旅伴也看得到了`)
+        : (en ? `Moved to “${name}”. Your travel buddies can see it too.` : `已移到共享「${name}」，旅伴也看得到了`));
+    }
+    // 移到一半沒完成：把共享那份拿掉（已經傳上去的，下次同步會一起收回）；自己旅程的還在，所以不會不見。
+    // 自己那張如果已經不在（不應該發生），就留著共享那份，不刪
+    function undoUnfinishedShareMove() {
+      const m = appState.movingToShared;
+      if (!m) return;
+      delete appState.movingToShared;
+      const lt = appState.trips.find(t => t.id === m.ltId);
+      const mine = new Set(appState.trips.filter(t => t.id !== m.ltId).flatMap(t => (t.days || []).flatMap(d => ((d && d.items) || []).map(x => x && x.id))));
+      const drop = new Set((m.itemIds || []).filter(id => mine.has(id)));
+      if (lt && drop.size) {
+        lt.days.forEach(d => { if (d && Array.isArray(d.items)) d.items = d.items.filter(x => x && !drop.has(x.id)); });
+        if (currentCloudUser) syncTripSoon(lt);   // 還沒登入（剛打開）：之後拉雲端時會發現和上次不同，自動補傳
+      }
+      saveAppState();
     }
     function dayLabelText(i) { return window.TG_LANG === "en" ? `Day ${i + 1}` : `第 ${i + 1} 天`; }
     // 這張卡片能不能換天／拖曳：旅伴只能動自己的私人行程；航班的時間是固定的，不能拖但可以換天
@@ -13614,7 +13918,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         if (!(await u26Confirm({ title: "確定要刪除這趟共享旅程嗎？", body: "旅伴的筆記、照片和消費紀錄會保留在他們自己那邊，但他們不會再收到行程更新。", okText: "刪除共享旅程", danger: true }))) return;
         const { error } = await sbClient.rpc("delete_trip", { p_trip_id: tripToDelete.id });
         if (error) return u26Alert("刪除失敗，旅程沒有刪除：" + error.message);
-        try { await removeTripPhotosFromCloud(tripToDelete.id); } catch (e) { console.warn("Delete own photos failed:", e); }
+        try { await removeTripPhotosFromCloud(tripToDelete); } catch (e) { console.warn("Delete own photos failed:", e); }
       } else if (isCloud) {
         // 旅伴：「退出旅程」與「從這台裝置移除」是兩件事，都不會刪除筆記、照片與消費紀錄
         if (await u26Confirm({ title: "要退出這趟共享旅程嗎？", body: "退出後不再收到主行程的更新；你的筆記、照片、消費紀錄都會保留，這趟旅程也會留在你的清單裡，可以繼續編輯。", okText: "退出旅程", cancelText: "看其他選項" })) {
@@ -18792,12 +19096,22 @@ function initSupabaseClient() {
       }
     }
 
-    async function removeTripPhotosFromCloud(tripId) {
-      if (!sbClient || !currentCloudUser) return;
-      const folder = `${currentCloudUser.id}/${tripId}`;
-      const { data } = await sbClient.storage.from(PHOTO_BUCKET).list(folder, { limit: 1000 });
-      const paths = (data || []).map(f => `${folder}/${f.name}`);
-      if (paths.length) await sbClient.storage.from(PHOTO_BUCKET).remove(paths);
+    // 刪除旅程時清掉自己的雲端照片。行程可以搬到別趟（分享一段、移到共享、停止共享），照片檔案仍留在原本那趟的資料夾：
+    // 其他旅程還在用的一律不刪；雲端手札讀不到、沒辦法確認時，整批都先不刪（2026-12-24）
+    async function removeTripPhotosFromCloud(trip) {
+      if (!sbClient || !currentCloudUser || !trip) return;
+      const uid = currentCloudUser.id, folder = `${uid}/${trip.id}`;
+      const { data: files, error: listErr } = await sbClient.storage.from(PHOTO_BUCKET).list(folder, { limit: 1000 });
+      if (listErr) throw listErr;
+      const paths = new Set((files || []).map(f => `${folder}/${f.name}`));
+      forEachTripPhoto(trip, p => { if (typeof p.cloudPath === "string" && p.cloudPath.startsWith(uid + "/")) paths.add(p.cloudPath); });   // 從別趟搬進來的照片
+      if (!paths.size) return;
+      const { data: rows, error } = await sbClient.from("user_journals").select("trip_id, journal_data").eq("user_id", uid);
+      if (error || !Array.isArray(rows)) throw error || new Error("journals unavailable");
+      const keep = v => { if (v && typeof v === "object") { if (typeof v.cloudPath === "string") paths.delete(v.cloudPath); Object.values(v).forEach(keep); } };
+      rows.forEach(r => { if (r.trip_id !== trip.id) keep(r.journal_data); });
+      (appState.trips || []).forEach(t => { if (t.id !== trip.id) forEachTripPhoto(t, p => { if (p.cloudPath) paths.delete(p.cloudPath); }); });
+      if (paths.size) await sbClient.storage.from(PHOTO_BUCKET).remove([...paths]);
     }
 
     // Extract Personal Journal Layer from a Trip (Private notes, mood stamps, photos, extraExpenses, status)
@@ -20531,8 +20845,10 @@ function initSupabaseClient() {
       } else {
         trip.coAdmins.push(targetUserId);
       }
+      const want = trip.coAdmins.includes(targetUserId), tripId = trip.id;
       saveAppState();
       await publishActiveTripToCloud();
+      if (coAdminSaved(tripId, targetUserId) !== want) setCoAdminLocal(tripId, targetUserId, !want);   // 沒傳成功：身分還原，不要讓畫面以為設好了
       renderTripAdminMembersList();
     }
 
@@ -20594,6 +20910,7 @@ function initSupabaseClient() {
       loadAppState();
       // 必須在雲端同步之前：把整包備份、同步基準搬進 IndexedDB，騰出 localStorage（登入狀態也放在那裡）
       await initLocalKv();
+      undoUnfinishedShareMove();
       // 必須在雲端同步之前把照片補回，否則同步時會上傳沒有圖片的照片
       await hydratePhotosFromIDB();
       initSupabaseClient();
@@ -27353,7 +27670,7 @@ function openDayTarget(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v153";
+    const APP_VERSION = "v155";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -27961,7 +28278,7 @@ function openDayTarget(today) {
     function sharedReadOnly(itemId) {
       const c = cardCtx(itemId);
       if (!c || !c.shared || canEditSharedTrip(c.trip)) return false;
-      u26Toast(window.TG_LANG === "en" ? "Only the person who shared this section can change its plans." : "只有建立這段共享的人能改內容。");
+      u26Toast(window.TG_LANG === "en" ? "Only admins can change these plans. Ask whoever shared this section to make you a co-admin." : "只有管理員能改。想一起排，請建立者把你設為共同管理員。");
       return true;
     }
     // 同步一段共享：管理員存整段（含自己的手札），其他人只存自己的手札
@@ -29809,9 +30126,10 @@ function openDayTarget(today) {
       return { days, bad, unknown };
     }
     function legFormDate() {
-      const trip = getActiveTrip();
+      const ec = editingItemId ? itemEditCtx : null;   // 共享卡片：日期照共享段落算
+      const trip = ec ? ec.trip : getActiveTrip();
       const ds = (document.getElementById("fDayIdx") || {}).value;
-      const di = ds !== "" && ds != null && trip && trip.days && trip.days[Number(ds)] ? Number(ds) : (appState.activeDayIndex || 0);
+      const di = ds !== "" && ds != null && trip && trip.days && trip.days[Number(ds)] ? Number(ds) : (ec ? ec.dayIdx : (appState.activeDayIndex || 0));
       return (trip && tripDayDateStr(trip, di)) || cdLocalDateStr();
     }
     function legFmtDur(m) { m = Math.round(m); const h = Math.floor(m / 60), mm = m % 60, en = window.TG_LANG === "en"; return en ? (h ? `${h}h${mm ? ` ${mm}m` : ""}` : `${mm}m`) : (h ? `${h} 小時${mm ? ` ${mm} 分` : ""}` : `${mm} 分`); }

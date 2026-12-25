@@ -4407,7 +4407,13 @@ body.ui26 :is(#timelineView, .ld-tl) .u26-ph-pos.off { opacity: 0; }
 /* 時間重疊並排：自己的卡片精簡 */
 body.ui26 .tl-pair > .timeline-card:not(.shared-card) .step-circle { display: none; }
 body.ui26 .tl-pair > .timeline-card:not(.shared-card) .time-text { font-size: 13px; }
-body.ui26 .tl-pair .u26-share { font-size: 17px; width: 32px; height: 32px; margin: -8px -8px -8px 0; }
+/* 並排只有半張寬：分享鈕固定在右上角，家鄉時間和章放不下就換到第二行（創辦人 2026-12-24 回報會重疊；App 同樣做法） */
+body.ui26 #timelineView .tl-pair > .timeline-card .card-top-bar { position: relative; flex-wrap: wrap; justify-content: flex-start; gap: 4px 0; padding-right: 22px; }
+body.ui26 #timelineView .tl-pair > .timeline-card .card-time-group { display: contents; }
+body.ui26 #timelineView .tl-pair > .timeline-card .card-time-group > * { margin-right: 8px; }
+body.ui26 #timelineView .tl-pair > .timeline-card .time-text { white-space: normal; word-break: keep-all; }
+body.ui26 #timelineView .tl-pair > .timeline-card .status-btns { margin-left: 0; }
+body.ui26 .tl-pair .u26-share { position: absolute; top: -6px; right: -8px; font-size: 17px; width: 32px; height: 32px; margin: 0; }
 body.ui26 .tl-pair > .timeline-card:not(.shared-card):not(.u26-open) .card-chip-row { display: none; }
 body.ui26 .u26-own-lbl { display: block; font-size: 11px; color: var(--ui-sub, #5B564F); margin-top: 2px; }
 
@@ -10783,8 +10789,8 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       const isCancel = item.status === "cancelled";
       const en = window.TG_LANG === "en";
       const meta = en
-        ? `${item.startTime || ""} · ${fmtDurMin(mins)} · ${xfers ? `${xfers} transfer${xfers > 1 ? "s" : ""}` : "direct"}`
-        : `${item.startTime || ""}・${fmtDurMin(mins)}・${xfers ? `換 ${xfers} 次` : "直達"}`;
+        ? `${item.startTime || ""}${item.endTime ? ` · ${fmtDurMin(mins)}` : ""} · ${xfers ? `${xfers} transfer${xfers > 1 ? "s" : ""}` : "direct"}`
+        : `${item.startTime || ""}${item.endTime ? `・${fmtDurMin(mins)}` : ""}・${xfers ? `換 ${xfers} 次` : "直達"}`;
       // 2026-12 改版（b2）：路線色紙膠帶串起站牌、右邊純箭頭分享、上下箭頭收合；沒有 body.ui26 時用 CSS 藏起來
       const u26T = u26Tier(getActiveTrip(), appState.activeDayIndex || 0, item);
       const u26Sign = (L, no, l) => sg(L, no) || `<i class="u26-tc-dot" style="background:${u26LegColor(l)}"></i>`;
@@ -10802,8 +10808,8 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
           </div>`;
       }
       // V19：交通卡不放展開／收起箭頭；點上面這一行（時間）收起來
-      let u = `<div class="u26-tco"><button type="button" class="u26-tco-head" onclick="event.stopPropagation(); toggleConnector('${item.id}')" aria-label="收合" aria-expanded="true"><span class="u26-num">${escapeHtml(item.startTime || "")} → ${escapeHtml(item.endTime || "")}・${escapeHtml(fmtDurMin(mins))}</span>${isCancel ? ` <b class="tc-tag">未搭乘</b>` : ""}</button><div class="u26-tco-legs">`;
-      let h = `<div class="tc-head"><span>${escapeHtml(item.startTime || "")} → ${escapeHtml(item.endTime || "")}・${escapeHtml(fmtDurMin(mins))}${isCancel ? ` <b class="tc-tag">未搭乘</b>` : ""}</span><button type="button" class="tc-x" onclick="event.stopPropagation(); toggleConnector('${item.id}')">收起 ▴</button></div>`;
+      let u = `<div class="u26-tco"><button type="button" class="u26-tco-head" onclick="event.stopPropagation(); toggleConnector('${item.id}')" aria-label="收合" aria-expanded="true"><span class="u26-num">${escapeHtml(item.startTime || "")}${item.endTime ? ` → ${escapeHtml(item.endTime)}・${escapeHtml(fmtDurMin(mins))}` : ""}</span>${isCancel ? ` <b class="tc-tag">未搭乘</b>` : ""}</button><div class="u26-tco-legs">`;
+      let h = `<div class="tc-head"><span>${escapeHtml(item.startTime || "")}${item.endTime ? ` → ${escapeHtml(item.endTime)}・${escapeHtml(fmtDurMin(mins))}` : ""}${isCancel ? ` <b class="tc-tag">未搭乘</b>` : ""}</span><button type="button" class="tc-x" onclick="event.stopPropagation(); toggleConnector('${item.id}')">收起 ▴</button></div>`;
       legs.forEach((leg, i) => {
         const L = Ls[i];
         if (i > 0) {
@@ -11313,7 +11319,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
             </div>
           ` : "";
 
-          const timeTextHtml = isUntimedItem(item) ? `<span class="time-text u26-anytime">${window.TG_LANG === "en" ? "Anytime" : "有空去"}</span>` : `<span class="time-text">${item.startTime || "09:00"} → ${item.endTime || "10:00"}${item.endDayOffset > 0 ? " (+" + item.endDayOffset + (window.TG_LANG === "en" ? "d)" : "日)") : (item.endDayOffset < 0 ? " (" + item.endDayOffset + (window.TG_LANG === "en" ? "d)" : "日)") : "")}</span>`;
+          const timeTextHtml = isUntimedItem(item) ? `<span class="time-text u26-anytime">${window.TG_LANG === "en" ? "Anytime" : "有空去"}</span>` : `<span class="time-text">${itemClockText(item)}${item.startTime && !item.endTime ? "" : item.endDayOffset > 0 ? " (+" + item.endDayOffset + (window.TG_LANG === "en" ? "d)" : "日)") : (item.endDayOffset < 0 ? " (" + item.endDayOffset + (window.TG_LANG === "en" ? "d)" : "日)") : "")}</span>`;
           card.innerHTML = `${sh ? sharedBandHtml(sh) : ""}
             <div class="card-top-bar">
               <div class="card-time-group">
@@ -12124,8 +12130,10 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         if (hhmmToMinutes(item.startTime || "09:00") === start && item.startTime) return;
         const dur = itemDurationMin(item), end = start + dur;
         item.startTime = minToHHMM(start);
-        item.endTime = minToHHMM(end);
-        item.endDayOffset = Math.floor(end / 1440);
+        if (!noEndTime(item)) {   // 沒填結束時間的只換開始時間，不幫它補一個
+          item.endTime = minToHHMM(end);
+          item.endDayOffset = Math.floor(end / 1440);
+        }
         changed = true;
       });
       applyDayOrder.timesChanged = changed;
@@ -12734,12 +12742,14 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         tzFormReset(item.startTz || trip.homeTz, item.endTz || item.startTz || trip.homeTz);
 
         const [sh, sm] = (item.startTime || "09:00").split(":");
-        const [eh, em] = (item.endTime || "10:00").split(":");
+        // 沒填結束時間：表單先帶「開始後 1 小時」（以前固定帶 10:00，下午的行程一存就變成隔天結束）
+        const guessEnd = noEndTime(item) && item.startTime ? hhmmToMinutes(item.startTime) + 60 : null;
+        const [eh, em] = (item.endTime || (guessEnd !== null ? minToHHMM(guessEnd) : "10:00")).split(":");
         document.getElementById("fStartHour").value = sh || "09";
         setMinuteSelect("fStartMin", sm || "00");
         document.getElementById("fEndHour").value = eh || "10";
         setMinuteSelect("fEndMin", em || "00");
-        document.getElementById("fEndDayOffset").value = item.endDayOffset !== undefined ? item.endDayOffset : 0;
+        document.getElementById("fEndDayOffset").value = guessEnd !== null ? Math.floor(guessEnd / 1440) : (item.endDayOffset !== undefined ? item.endDayOffset : 0);
         document.getElementById("fNoTime").checked = isUntimedItem(item);
         document.getElementById("fIsPrivate").checked = !!item.isPrivate;
         applyCompanionPrivateLock(item);
@@ -16910,7 +16920,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       ctx.fillStyle = accentColor;
       const crossDayInfo = item.endDayOffset ? ` (+${item.endDayOffset}日)` : "";
       const anyEn = window.TG_LANG === "en";
-      ctx.fillText(isUntimedItem(item) ? (anyEn ? "Anytime" : "有空去") : `${item.startTime} → ${item.endTime}${crossDayInfo}`, mainX + 54, ticketY + timeYOffset);
+      ctx.fillText(isUntimedItem(item) ? (anyEn ? "Anytime" : "有空去") : item.endTime ? `${item.startTime} → ${item.endTime}${crossDayInfo}` : itemClockText(item), mainX + 54, ticketY + timeYOffset);
 
       // Red Stamp - Use actual logged time if done
       const stampTime = item.status === 'done' ? getCurrentTimeHHMMInTz(item.startTz) : (isUntimedItem(item) ? "" : item.startTime);
@@ -21169,7 +21179,7 @@ function initSupabaseClient() {
           const code = o.codes ? `〔${itemAiCode(item.id)}〕` : "";
           lines.push(isUntimedItem(item)
             ? `${idx + 1}. ${code}**（未排時間，照這個順序）**${tzInfo} **${item.title}**${statusTag}`
-            : `${idx + 1}. ${code}**${item.startTime || "09:00"} → ${item.endTime || "10:00"}${crossDay}**${tzInfo} **${item.title}**${statusTag}`);
+            : `${idx + 1}. ${code}**${itemClockText(item)}${crossDay}**${tzInfo} **${item.title}**${statusTag}`);
           if (sub) lines.push(`   - 路線／地點：${sub}`);
           if (item.type === "transit" && Array.isArray(item.transitLegs) && item.transitLegs.length > 0) {
             item.transitLegs.forEach((leg, lIdx) => {
@@ -22314,7 +22324,7 @@ function initSupabaseClient() {
             if (was) {
               const o = was.item, diff = [];
               if (was.dayIdx + 1 !== e.day) diff.push(tr(`第 ${was.dayIdx + 1} 天`));
-              if ((o.startTime || "") !== (it.startTime || "") || (o.endTime || "") !== (it.endTime || "")) diff.push(isUntimedItem(o) ? tr("沒排時間") : `${o.startTime}–${o.endTime}`);
+              if ((o.startTime || "") !== (it.startTime || "") || (o.endTime || "") !== (it.endTime || "")) diff.push(isUntimedItem(o) ? tr("沒排時間") : o.endTime ? `${o.startTime}–${o.endTime}` : itemClockText(o));
               if (String(o.title || "").trim() !== String(it.title || "").trim()) diff.push(o.title);
               if (diff.length) detail = tr("原本：") + diff.join(" ") + (detail ? "・" + detail : "");
             }
@@ -22584,11 +22594,16 @@ function initSupabaseClient() {
     // 一個行程的開始、結束（毫秒）。開始依 startTz、結束依 endTz，日期＝那一天＋endDayOffset
     // 不排時間的行程（2026-12，P 人模式）：只有景點類可以；照拖曳順序放、不算「進行中」，按「我到了」就算結束
     function isUntimedItem(it) { return !!(it && it.noTime === true && it.type !== "flight" && it.type !== "transit" && it.type !== "roadtrip"); }
+    // 沒填結束時間（航班除外：抵達時間不能用猜的）
+    function noEndTime(it) { return !!(it && !it.endTime && it.type !== "flight"); }
+    // 「15:00 → 16:00」；有開始、沒填結束時間的只寫開始，不要湊一個結束時間
+    function itemClockText(it) { return it.startTime && !it.endTime ? it.startTime : `${it.startTime || "09:00"} → ${it.endTime || "10:00"}`; }
     function itemAbsSpan(trip, dayIdx, it) {
       if (isUntimedItem(it)) return { start: NaN, end: NaN };
       const home = (trip && trip.homeTz) || "Asia/Taipei";
       const sTz = it.startTz || home, eTz = it.endTz || sTz;
       const start = zonedTimeToEpoch(trip && trip.startDate, dayIdx || 0, it.startTime || "09:00", sTz);
+      if (noEndTime(it)) return { start, end: start + 3600000 };   // 沒填結束時間：當成 1 小時（創辦人 2026-12-24）
       let end = zonedTimeToEpoch(trip && trip.startDate, (dayIdx || 0) + (Number(it.endDayOffset) || 0), it.endTime || it.startTime || "10:00", eTz);
       if (!(end > start)) end += 86400000;           // 結束早於開始又沒標隔天 → 當作隔天
       if (!(end > start)) end = start + 3600000;
@@ -22677,6 +22692,7 @@ function initSupabaseClient() {
         const start = zonedTimeToEpoch(trip.startDate, dIdx, it.startTime || "09:00", sTz);
         let end = zonedTimeToEpoch(trip.startDate, dIdx + (it.endDayOffset || 0), it.endTime || it.startTime || "10:00", eTz);
         if (!isFinite(start)) return;
+        if (noEndTime(it)) end = start + 3600000;      // 沒填結束時間：當成 1 小時（和 itemAbsSpan 一樣）
         if (!(end > start)) end += 86400000;           // 結束早於開始又沒標隔天 → 當作隔天
         if (!(end > start)) end = start + 3600000;
         list.push({ item: it, dayIdx: dIdx, start, end });
@@ -22887,7 +22903,7 @@ function initSupabaseClient() {
       el.style.display = "block";
       if (el.dataset.sig === sig) return;
       el.dataset.sig = sig;
-      el.innerHTML = `<div class="np-head"><span class="now-badge" data-notr>● NOW</span><span class="np-time">${escapeHtml(item.startTime || "")} → ${escapeHtml(item.endTime || "")}</span></div>
+      el.innerHTML = `<div class="np-head"><span class="now-badge" data-notr>● NOW</span><span class="np-time">${escapeHtml(item.startTime || "")}${item.endTime ? ` → ${escapeHtml(item.endTime)}` : ""}</span></div>
         <div class="np-title">${escapeHtml(item.title || "未命名行程")}</div>
         ${sub ? `<div class="np-sub"${itemLangAttr(item)}>${escapeHtml(sub)}</div>` : ""}
         <div class="np-btns">
@@ -27670,7 +27686,7 @@ function openDayTarget(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v155";
+    const APP_VERSION = "v157";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

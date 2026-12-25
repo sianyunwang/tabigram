@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=6a1a5d4f"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=3f3e7dc0"><\/script>');
     })();
   </script>
   <script>
@@ -4200,7 +4200,7 @@ body.ui26 .modal-backdrop { background: rgba(42, 39, 36, .42); backdrop-filter: 
 @media (max-width: 899px) {
   body.ui26 .app-header { padding-top: max(calc(env(safe-area-inset-top, 20px) + 22px), 52px); padding-bottom: 6px; }
   body.ui26 .app-header > div:first-child { margin-bottom: 0 !important; }
-  body.ui26 .app-header .trip-tabs-bar { margin-top: 14px; padding-bottom: 0; }
+  body.ui26 .app-header .trip-tabs-bar { margin-top: 14px; margin-bottom: -4px; padding-bottom: 4px; }
 }
 
 /* 頂部圖示：鎖定、選單開啟時也不加底色塊 */
@@ -5333,6 +5333,115 @@ body.ui26 .u26-ms:active { transform: scale(.98); }
 /* 打字時（鍵盤開著）先藏起底部列，收起鍵盤後再放回 */
 html.kb-open .bottom-bar-wrapper { visibility: hidden; }
 </style>
+<style id="ui26-shelf">
+/* ===== 「所有旅行」書架（v158，2026-12-25）：和 App 6a 同一套設計 =====
+   規則 docs/web-shelf-release-2026-12-25.md；書的顏色像印出來的東西，不跟著風格換，深色模式只把整本調暗一點 */
+.trip-name-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; min-height: 36px; padding: 4px; margin: -4px 0 -4px -4px; border: 0; background: none; color: var(--ink); font: 700 17px/1.3 var(--sans); text-align: left; cursor: pointer; }
+.trip-name-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trip-name-btn > svg { flex: none; width: .72em; height: .72em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.trip-name-btn.sub { flex: none; font-size: 13.5px; font-weight: 400; }
+#tripTabsBar .viewing-memory { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:is(.trip-name-btn, .bk-open, .bk-more, .bk-new, .shelf-x, #bookModal button):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#tripTabsBar .trip-name-btn:focus-visible { outline-width: 2px; outline-offset: -4px; border-radius: 8px; }
+#bookSheet:focus, #bookSheet:focus-visible { outline: none; }
+
+html.shelf-open, html.shelf-open body { overflow: hidden; }
+.shelf { position: fixed; inset: 0; z-index: 2100; display: none; background: var(--ui-bg, var(--bg)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none; }
+html.shelf-open .shelf { display: block; }
+.shelf-in { max-width: 592px; margin: 0 auto; padding: 0 16px max(calc(env(safe-area-inset-bottom, 0px) + 24px), 40px); }
+.shelf-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: max(calc(env(safe-area-inset-top, 0px) + 8px), 12px) 16px 6px; background: var(--ui-bg, var(--bg)); }
+.shelf-head h2 { margin: 0; font: 700 20px/1.3 var(--sans); color: var(--ink); }
+.shelf-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -11px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.shelf-x .ic { width: 22px; height: 22px; stroke-width: 1.9; }
+.shelf-now { display: grid; gap: 12px; }
+.shelf-sec { display: flex; align-items: baseline; gap: 10px; margin: 20px 0 12px; font: 400 13px/1.4 var(--sans); color: var(--sub); }
+.shelf-sec h3 { margin: 0; font: inherit; }
+.shelf-sec small { font-size: 13px; color: var(--ui-mute, var(--sub)); }
+.shelf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.shelf-rest > .shelf-grid:first-child { margin-top: 12px; }
+
+.bk { position: relative; min-width: 0; }
+.bk-open { position: relative; display: flex; flex-direction: column; width: 100%; aspect-ratio: 185 / 246; padding: 0; border: 0; border-radius: 2px; overflow: hidden; background: #F9F8F3; color: #26221E; text-align: left; cursor: pointer; box-shadow: 1px 1.5px 1px rgba(0,0,0,.18); font: 400 12px/1.4 var(--sans); }
+.bk-open.text { background: #26221E; color: #F4F1EA; }
+.bk.big .bk-open.text { aspect-ratio: 382 / 267; }
+.bk.big .bk-open.pic { aspect-ratio: auto; }
+.bk-ht { position: relative; display: block; flex: 1; min-height: 0; background: #F4F1EA; overflow: hidden; }
+.bk.big .bk-ht { flex: none; aspect-ratio: 382 / 197; }
+.bk-ht canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bk-cap { flex: none; display: grid; gap: 3px; padding: 9px 10px; }
+.bk.big .bk-cap { gap: 6px; padding: 12px 10px; }
+.bk-cap b { font: 900 16px/1.3 'Noto Serif TC', 'Noto Serif KR', 'Songti TC', serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk.big .bk-cap b { font-size: 25px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bk-meta { color: #5B564F; font-family: var(--ui-num, var(--sans)); font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bk-meta i { font-style: normal; } .bk-meta i + i { margin-left: 1em; }
+@media (max-width: 359px) { .bk:not(.big) .bk-meta { font-size: 10.5px; letter-spacing: -.02em; } .bk:not(.big) .bk-meta i + i { margin-left: .6em; } }
+.bk-mark { color: #5B564F; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* 文字封面：中日韓直排、英文橫排 */
+.bk-v { position: absolute; top: 46px; bottom: 14px; right: 14px; left: 47%; writing-mode: vertical-rl; font: 900 27px/1.28 'Noto Serif TC', 'Noto Serif KR', 'Songti TC', serif; overflow: hidden; overflow-wrap: anywhere; }
+.bk.big .bk-v { left: 36%; font-size: 38px; }
+.bk-h { position: absolute; top: 46px; left: 12px; right: 12px; padding-bottom: 4px; font: 900 22px/1.24 'Noto Serif TC', Georgia, serif; overflow: hidden; overflow-wrap: anywhere; }
+.bk.big .bk-h { font-size: 34px; }
+.bk-lines { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; gap: 2px; font: 400 11.5px/1.4 var(--ui-num, var(--sans)); font-variant-numeric: tabular-nums; color: rgba(244,241,234,.86); }
+.bk-lines > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bk-badges { position: absolute; top: 10px; left: 10px; display: flex; gap: 5px; pointer-events: none; }
+.bk-badges span { height: 24px; padding: 0 8px; border-radius: 3px; font: 700 12px/24px var(--sans); white-space: nowrap; background: #F4F1EA; color: #26221E; }
+.bk-badges .now { background: var(--ui-accent, #FF4F00); color: #fff; }
+html body.ui26.theme-lilac .bk-badges .now { background: var(--ui-charcoal); }
+.bk-more { position: absolute; top: 0; right: 0; width: 46px; height: 44px; padding: 9px; border: 0; background: none; cursor: pointer; }
+.bk-more span { display: flex; align-items: center; justify-content: center; width: 28px; height: 26px; border-radius: 4px; background: #F9F8F3; color: #26221E; }
+.bk-more .ic { width: 16px; height: 16px; stroke-width: 2.6; }
+.bk-new { aspect-ratio: 185 / 246; width: 100%; border: 1px dashed var(--ui-mute, var(--sub)); border-radius: 0; background: none; color: var(--sub); font: 700 14px/1.4 var(--sans); cursor: pointer; }
+html[data-mode="dark"] .bk-open.text { background: #3D3731; }
+html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk-ht::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.14); pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .bk-open { transition: transform .16s ease, box-shadow .16s ease; }
+  .bk-open:hover { transform: translateY(-2px); box-shadow: 1px 4px 8px rgba(0,0,0,.2); }
+  .bk-new:hover { color: var(--ink); border-color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) { .bk-open { transition: none; } .bk-open:hover { transform: none; } }
+/* 電腦、平板橫放：進行中留在左邊，其他排在右邊；沒有進行中的就整排展開 */
+@media (min-width: 900px) {
+  .shelf-in { max-width: 1160px; padding: 0 32px 56px; }
+  .shelf-head { margin: 0 -32px; padding: 20px 32px 10px; }
+  .shelf-head h2 { font-size: 24px; }
+  .shelf-grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; }
+  .shelf-cols.two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
+  .shelf-now { gap: 16px; }
+  .shelf-cols.two .shelf-now.one { position: sticky; top: 74px; }
+  .shelf-cols.two .shelf-rest > .shelf-sec:first-child, .shelf-cols:not(.two) .shelf-rest > .shelf-sec:first-child { margin-top: 0; }
+  .shelf-cols.two .shelf-rest > .shelf-grid:first-child { margin-top: 0; }
+}
+
+/* 封面角落的「…」 */
+#bookModal { z-index: 2205; }
+#bookModal .modal-sheet { max-width: 440px; background: var(--ui-card, var(--card)); }
+.bs-head { display: flex; align-items: flex-start; gap: 8px; }
+.bs-head > div { flex: 1; min-width: 0; padding-top: 9px; }
+.bs-head h2 { margin: 0; font: 700 17px/1.4 var(--sans); color: var(--ink); overflow-wrap: anywhere; }
+.bs-head p { margin: 3px 0 0; font-size: 12px; color: var(--sub); }
+.bs-head .shelf-x { flex: none; }
+.bs-row { display: grid; gap: 3px; align-content: center; width: 100%; min-height: 58px; padding: 8px 0; border: 0; border-top: 1px solid var(--ui-line, var(--border)); background: none; color: var(--ink); font: 400 16px/1.4 var(--sans); text-align: left; cursor: pointer; }
+.bs-row small { font-size: 12px; color: var(--sub); }
+.bs-rows { margin-top: 12px; }
+.bs-note { margin: 14px 0 0; font-size: 12px; line-height: 1.6; color: var(--ui-mute, var(--sub)); }
+.bs-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.bs-photos button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--ui-radius, 7px); overflow: hidden; background: var(--ui-line, var(--border)); color: var(--ink); font: 700 12px/1.4 var(--sans); cursor: pointer; }
+.bs-photos button.on { box-shadow: 0 0 0 3px var(--accent); }
+.bs-photos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bs-photos .bs-pick { display: grid; justify-items: center; align-content: center; gap: 6px; }
+.bs-photos .bs-pick .ic { width: 22px; height: 22px; }
+.bs-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.bs-style { display: grid; gap: 8px; justify-items: stretch; padding: 0; border: 0; background: none; color: var(--sub); font: 400 14px/1.4 var(--sans); text-align: center; cursor: pointer; }
+.bs-style .bk-ht { aspect-ratio: 185 / 190; margin: 4px; border-radius: 2px; }
+.bs-style[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+.bs-style[aria-pressed="true"] .bk-ht { box-shadow: 0 0 0 1px var(--ui-card, #fff), 0 0 0 4px var(--accent); overflow: visible; }
+@media (max-width: 640px) {
+  #bookModal { padding: 0; align-items: flex-end; }
+  body #bookModal > .modal-sheet { width: 100%; max-width: none; height: auto; max-height: 92vh; max-height: 92dvh; border-radius: 14px 14px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); animation: u26SheetUp .26s cubic-bezier(.2,.8,.2,1); }
+  #bookModal > .modal-sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--ui-grey, #DDD5C8); margin: 0 auto 6px; }
+}
+@media (prefers-reduced-motion: reduce) { #bookModal > .modal-sheet { animation: none !important; } }
+</style>
 </head>
 <body>
   <!-- ui26：Paper 主題先加上 class，避免畫面先閃一下舊樣式（之後由 setUiMaterialTheme 維護） -->
@@ -5498,6 +5607,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
 
             <div class="hd-sec">旅程</div>
             <div class="u26-hd-card">
+            <button class="dropdown-item" id="menuShelfBtn" onclick="toggleHeaderDropdown(); openShelf(event);">所有旅行</button>
             <button class="dropdown-item" id="u26TripSettingsBtn" onclick="u26OpenTripSettingsFromMenu(); toggleHeaderDropdown();">旅行設定</button>
             <button class="dropdown-item" onclick="openMemories(); toggleHeaderDropdown();">旅程回憶 <span class="hd-soon">戳章・卡帶</span></button>
             <button class="dropdown-item" onclick="openArchiveModalWithEmail(); toggleHeaderDropdown();">果醬派對 <span class="hd-soon">新貼紙</span></button>
@@ -5620,6 +5730,20 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       </div>
       <div id="memoriesBody"></div>
     </div>
+  </div>
+
+  <!-- 所有旅行（書架）：頂部旅程名稱、選單「所有旅行」都開這裡 -->
+  <div class="shelf" id="shelfView" role="dialog" aria-modal="true" aria-labelledby="shelfTitle" tabindex="-1">
+    <div class="shelf-in">
+      <div class="shelf-head">
+        <h2 id="shelfTitle">所有旅行</h2>
+        <button type="button" class="shelf-x" onclick="closeShelf()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="shelfBody" data-notr></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="bookModal">
+    <div class="modal-sheet" id="bookSheet" role="dialog" aria-modal="true" aria-labelledby="bookSheetTitle" tabindex="-1" data-notr></div>
   </div>
 
   <div class="modal-backdrop" id="memoryDetailModal">
@@ -5747,7 +5871,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         <h3>三步驟開始</h3>
         <p>不用登入也能用，資料會先存在這台裝置。想跟旅伴共用或換手機時，再登入就好。</p>
         <ol class="guide-steps">
-          <li><div><b>建立旅程</b><small>上方「＋ 新增旅行」，點旅程名稱可以改名字和出發日期。</small></div></li>
+          <li><div><b>建立旅程</b><small>點上方的旅程名稱打開「所有旅行」，按「＋ 新增旅行」。改名字和日期：封面角落的「…」→ 旅行設定。</small></div></li>
           <li><div><b>加入行程</b><small>按右下角黑色的「＋」，選類型（交通、景點、餐廳…），填時間和地點。交通可以按「點選車站」，不用打字。</small></div></li>
           <li><div><b>出發後</b><small>打開 App 就會顯示現在在哪個行程、下一站幾點。到了可以按定位圖示打卡。</small></div></li>
         </ol>
@@ -8340,6 +8464,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
             });
             toWrite.forEach(([k]) => photoPidsInDb.add(k));
             toDelete.forEach(k => photoPidsInDb.delete(k));
+            if (toDelete.length) coverPhotosGone(toDelete);
           }
         } while (photoFlushAgain);
       } catch (e) {
@@ -9743,6 +9868,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         renderBudgetAndChecklist();
       }
       try { refreshAttendanceFor(getActiveTrip()); } catch (e) {}
+      try { renderShelf(); if (bookLayer && !findTripById(bookTripId)) closeBookSheet(); } catch (e) {}
     }
 
     function renderHeaderAndTabs() {
@@ -9775,32 +9901,19 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
         vb.onclick = () => openMemories();
         bar.appendChild(vb);
       }
-      appState.trips.filter(t => !isTripArchived(t) && !isMountedSegment(t)).forEach(trip => {
-        const btn = document.createElement("button");
-        btn.className = "trip-tab" + (trip.id === appState.activeTripId ? " active" : "");
-        btn.textContent = trip.title;
-        btn.onclick = () => {
-          viewingMemoryTripId = "";
-          if (appState.activeTripId === trip.id) {
-            openTripManager();
-          } else {
-            appState.activeTripId = trip.id;
-            appState.activeDayIndex = switchDayIndex(trip, cdLocalDateStr());   // 正在走的旅程停在今天
-            saveAppState();
-            renderAll();
-            refreshRealtimeWeather(false);
-          }
-        };
-        bar.appendChild(btn);
-      });
+      // v158：分頁列換成一行「目前旅程名稱 ⌄」，點了打開「所有旅行」書架
+      const cur = getActiveTrip(), nb = document.createElement("button"), nt = document.createElement("span");
+      nb.type = "button";
+      nb.className = "trip-name-btn" + (viewing ? " sub" : "");
+      if (!viewing) nt.setAttribute("data-notr", "");
+      nt.textContent = viewing || !cur ? "所有旅行" : shelfTripTitle(cur);
+      nb.appendChild(nt);
+      nb.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9 9 9-9"/></svg>');
+      nb.title = "打開所有旅行";
+      nb.setAttribute("aria-haspopup", "dialog");
+      nb.onclick = openShelf;
+      bar.appendChild(nb);
 
-      if (!appState.travelLockMode) {
-        const addBtn = document.createElement("button");
-        addBtn.className = "trip-tab dashed";
-        addBtn.textContent = "＋ 新增旅行";
-        addBtn.onclick = () => { viewingMemoryTripId = ""; openNewTripSheet(); };
-        bar.appendChild(addBtn);
-      }
       // 2026-12 改版：旅程回憶從分頁列移到頂部的蓋章圖示（#u26MemBtn），分頁列只放旅程
       const archivedCount = appState.trips.filter(isTripArchived).length;
       const memBtn = document.getElementById("u26MemBtn");
@@ -10510,7 +10623,7 @@ html.kb-open .bottom-bar-wrapper { visibility: hidden; }
       renderAll();
       refreshRealtimeWeather(false);
       const en = window.TG_LANG === "en";
-      showToast(en ? `Now in “${lt.title}”. Tap your trip at the top to go back.` : `已切到「${lt.title}」，點上方你的旅程就能回去`);
+      showToast(en ? `Now in “${lt.title}”. Tap the trip name at the top and pick your trip to go back.` : `已切到「${lt.title}」，點上方的旅程名稱，選你的旅程就能回去`);
       if (itemId) requestAnimationFrame(() => { const c = document.getElementById(`card_${itemId}`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); });
     }
     function segmentOfDay(trip, idx) { return tripSegments(trip).find(s => idx >= s.startDay && idx <= s.endDay) || null; }
@@ -19766,6 +19879,7 @@ function initSupabaseClient() {
         if (!/^trip_[a-z0-9]{8,}/i.test(trip.id) || /^trip_\d{1,4}$/.test(trip.id)) {
           const newTripId = "trip_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
           if (appState.activeTripId === trip.id) { appState.activeTripId = newTripId; openTodayAutoMoved(); }
+          renameCover(trip.id, newTripId);
           trip.id = newTripId;
         }
         trip.shareCode = generateSixCharShareCode();
@@ -23542,7 +23656,7 @@ function initSupabaseClient() {
       appState.activeTripId = carry.length ? carry[0].id : (next ? next.activeTripId : "");
       appState.activeDayIndex = carry.length ? 0 : (next ? next.activeDayIndex : 0);
       appState.profileId = nextKey;
-      if (carry.length) moveReflectionsBetweenProfiles(cur, nextKey, [...carriedIds]);
+      if (carry.length) { moveReflectionsBetweenProfiles(cur, nextKey, [...carriedIds]); moveCovers(cur, nextKey, [...carriedIds]); }
       if (nextKey === "guest") openTodayTouched(); else { openTodayLater = null; openTodayArm(); }   // 旅程換了一批：從現在的位置重新記
       saveAppState();
       renderAll();
@@ -24032,6 +24146,539 @@ function openDayTarget(today) {
       openMemoryDetail(memoryDetailTripId);
       renderMemories();
     }
+
+    // =====================================================================
+    // 「所有旅行」書架（v158，2026-12-25）。App 6a 的網站版，說明見 docs/web-shelf-release-2026-12-25.md
+    // 下面兩個函式是網站和 App 共用的規則原文，要和 tools/ios/crosscheck/shelf_rules.js 一字不差，不要在這裡單獨改，也不縮排
+    // =====================================================================
+// 已經掛進自己某一趟的共享段落不多出一本。掛著它的那趟自己也沒列出來時照樣列，不然會找不到
+function shelfHides(t) {
+  return tripsLinking(t.id).some(h => !tripsLinking(h.id).length);
+}
+// 書架四區，每區是旅程 id。today＝裝置日期 YYYY-MM-DD
+function tripShelf(today) {
+  const s = { now: [], soon: [], undated: [], past: [] };
+  for (const t of appState.trips || []) {
+    if (shelfHides(t)) continue;
+    const end = tripEndDateStr(t);
+    s[!end ? "undated" : end < today ? "past" : t.startDate > today ? "soon" : "now"].push(t);
+  }
+  const by = f => (a, b) => { const x = f(a), y = f(b); return x < y ? -1 : x > y ? 1 : 0; };
+  const start = by(t => t.startDate), end = by(t => tripEndDateStr(t));
+  // 進行中：有行程的先，再出發日晚的先（和打開時跳到今天選的那趟一樣）
+  s.now.sort((a, b) => tripsHaveContent([b]) - tripsHaveContent([a]) || start(b, a));
+  s.soon.sort(start);
+  s.past.sort((a, b) => end(b, a));
+  for (const k in s) s[k] = s[k].map(t => t.id);
+  return s;
+}
+    // ---- 封面：只存在這個瀏覽器 ----
+    // 自己一個 IndexedDB，不放進 appState：旅程資料、雲端同步、備份檔都碰不到它。
+    // key＝「身分|旅程 id」；值＝{ img: JPEG dataURL, photo: 旅程照片的編號（從相簿挑的沒有）, style: "tri"／"full"（黑白不寫）, gone: 那張旅程照片已經從這台裝置刪掉 }
+    const COVER_DB = "TABIGRAM_COVERS", COVER_STORE = "covers";
+    let coverDbPromise = null, coverMap = new Map(), coverProfile = null;
+    function openCoverDb() {
+      if (!coverDbPromise) {
+        coverDbPromise = new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+          const req = indexedDB.open(COVER_DB, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(COVER_STORE);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+          req.onblocked = () => reject(new Error("IndexedDB blocked"));
+        }).catch(e => { coverDbPromise = null; throw e; });
+      }
+      return coverDbPromise;
+    }
+    function shelfProfile() { return appState.profileId || "guest"; }
+    const coverKey = (profile, tripId) => profile + "|" + tripId;
+    // 在同一個交易裡讀、改、寫；fn(store, 全部的 key → 值)。失敗會丟錯
+    async function coverTx(fn, prefix = "") {
+      const db = await openCoverDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(COVER_STORE, "readwrite"), st = tx.objectStore(COVER_STORE), all = new Map();
+        const cur = st.openCursor(prefix ? IDBKeyRange.bound(prefix, prefix + "\uffff") : null);
+        cur.onsuccess = () => {
+          const c = cur.result;
+          if (c) { all.set(String(c.key), c.value); c.continue(); } else fn(st, all);
+        };
+        tx.oncomplete = () => resolve(all);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+    function shelfPhotoKeys() {
+      const keys = new Set(), add = p => { if (p && p.pid) keys.add(p.pid); if (p && p.cloudPath) keys.add(p.cloudPath); };
+      (appState.trips || []).forEach(t => forEachTripPhoto(t, add));
+      Object.values(appState.memoryPhotos || {}).forEach(l => (Array.isArray(l) ? l : []).forEach(add));
+      return keys;
+    }
+    // 讀出目前這個身分的封面；順便清掉「旅程已刪除」「照片已從這台裝置刪除」的（只是還沒從雲端拉回來的不動）
+    async function loadCovers() {
+      const profile = shelfProfile(), pre = coverKey(profile, "");
+      const ids = new Set((appState.trips || []).map(t => t.id)), gone = new Set((appState.deletedTripIds || []).map(String)), keys = shelfPhotoKeys();
+      const next = new Map();
+      try {
+        const all = await coverTx((st, all) => {
+          all.forEach((c, k) => {
+            const id = k.slice(pre.length);
+            if ((gone.has(id) && !ids.has(id)) || (c.gone && c.photo && !keys.has(c.photo))) { st.delete(k); all.delete(k); }
+          });
+        }, pre);
+        all.forEach((c, k) => { if (c && isSafeImageDataUrl(c.img)) next.set(k.slice(pre.length), c); });
+      } catch (e) {}
+      if (profile !== shelfProfile()) return;
+      coverMap = next; coverProfile = profile;
+    }
+    async function putCover(profile, tripId, c) {
+      try { await coverTx(st => { st.put(c, coverKey(profile, tripId)); }, coverKey(profile, tripId)); }
+      catch (e) { showToast(tr("照片存不進這個瀏覽器，可能是空間不夠"), 4200); return false; }
+      if (profile === shelfProfile()) coverMap.set(tripId, c);
+      return true;
+    }
+    async function clearCover(tripId) {
+      const k = coverKey(shelfProfile(), tripId);
+      try { await coverTx(st => { st.delete(k); }, k); } catch (e) { return; }
+      coverMap.delete(tripId);
+    }
+    // 訪客的旅程帶進帳號：封面跟著走；帳號那邊同一趟已經有封面就留帳號的
+    function moveCovers(from, to, tripIds) {
+      return coverTx((st, all) => tripIds.forEach(id => {
+        const a = coverKey(from, id), b = coverKey(to, id);
+        if (!all.has(a)) return;
+        if (!all.has(b)) st.put(all.get(a), b);
+        st.delete(a);
+      })).then(coversChanged).catch(() => {});
+    }
+    // 第一次上傳換了旅程 id
+    function renameCover(from, to) {
+      const p = shelfProfile();
+      return coverTx((st, all) => { const a = coverKey(p, from); if (all.has(a)) { st.put(all.get(a), coverKey(p, to)); st.delete(a); } }).then(coversChanged).catch(() => {});
+    }
+    // 帳號刪掉了
+    function forgetCovers(profile) {
+      const pre = coverKey(profile, "");
+      return coverTx((st, all) => { all.forEach((c, k) => st.delete(k)); }, pre).catch(() => {});
+    }
+    // 旅程照片的檔案從這台裝置刪掉了：先記下來，下次打開書架再清（照片如果又從雲端回來就留著）
+    function coverPhotosGone(pids) {
+      const s = new Set(pids);
+      return coverTx((st, all) => { all.forEach((c, k) => { if (c.photo && s.has(c.photo) && !c.gone) st.put(Object.assign({}, c, { gone: true }), k); }); }).catch(() => {});
+    }
+    async function coversChanged() { if (shelfIsOpen()) { await loadCovers(); renderShelf(); } }
+    const COVER_STYLES = [["mono", "黑白"], ["tri", "三色"], ["full", "全彩"]];
+    function coverStyle(c) { return c && (c.style === "tri" || c.style === "full") ? c.style : "mono"; }
+    // 書架上看得到的圖片封面；選的那張旅程照片已經不在了，就回到文字封面
+    function shownCover(tripId, keys) {
+      const c = coverProfile === shelfProfile() ? coverMap.get(tripId) : null;
+      return c && (!c.photo || keys.has(c.photo)) ? c : null;
+    }
+
+    // ---- 網點印刷（App UI/Shelf/ShelfArt.swift 的 Halftone，墨色與分色照同一套）----
+    const HT_PAPER = [0xF4, 0xF1, 0xEA], HT_INK = [0x26, 0x22, 0x1E], HT_PITCH = 3.4;
+    const HT_ORANGE = [0xFF, 0x4F, 0x00], HT_BLUE = [0x3E, 0x8C, 0xC4], HT_CYAN = [0x00, 0x9B, 0xD8], HT_MAGENTA = [0xE2, 0x1E, 0x79], HT_YELLOW = [0xFF, 0xDD, 0x00];
+    // 最亮、最暗各 2% 的位置
+    function htRange(hist, total) {
+      const at = p => { let n = Math.floor(total * p); for (let i = 0; i < 256; i++) { n -= hist[i]; if (n < 0) return i; } return 255; };
+      return [at(0.02), at(0.98)];
+    }
+    // d：RGBA，直接改成印出來的樣子
+    function halftone(d, w, h, pitch, style) {
+      const hist = new Uint32Array(256), total = w * h, TAU = 2 * Math.PI, cos = Math.cos, sin = Math.sin;
+      if (style === "mono") {
+        const g = new Uint8Array(total);
+        for (let i = 0, j = 0; i < total; i++, j += 4) { const v = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8; g[i] = v; hist[v]++; }
+        // 最亮、最暗拉滿，灰灰的照片印出來才有對比；整張幾乎同色的不硬拉
+        let [lo, hi] = htRange(hist, total);
+        if (hi - lo < 60) { const m = (hi + lo) / 2; lo = m - 30; hi = m + 30; }
+        // 45 度的網：兩個方向的波相乘就是交錯的點，暗到一半以上自然變成黑底白點
+        const period = pitch * Math.SQRT2, soft = period / 3, cx = new Float32Array(w), cy = new Float32Array(h);
+        for (let x = 0; x < w; x++) cx[x] = cos(TAU * x / period);
+        for (let y = 0; y < h; y++) cy[y] = cos(TAU * y / period);
+        for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+          const dark = 1 - Math.min(1, Math.max(0, (g[i] - lo) / (hi - lo)));
+          const a = Math.min(1, Math.max(0, (0.04 + dark * 0.92 - 0.5 - 0.5 * cx[x] * cy[y]) * soft + 0.5)), j = i * 4;
+          d[j] = HT_PAPER[0] + (HT_INK[0] - HT_PAPER[0]) * a;
+          d[j + 1] = HT_PAPER[1] + (HT_INK[1] - HT_PAPER[1]) * a;
+          d[j + 2] = HT_PAPER[2] + (HT_INK[2] - HT_PAPER[2]) * a;
+          d[j + 3] = 255;
+        }
+        return;
+      }
+      const full = style === "full";
+      let counted = 0;   // 只看亮暗分布，每 7 點取一點就夠
+      for (let i = 0; i < total; i += 7) { const j = i * 4; hist[(d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8]++; counted++; }
+      // 三個色一起拉，色相不變；多出來的範圍照原本亮暗的位置分到兩邊，夜景要留著暗
+      let [lo, hi] = htRange(hist, counted);
+      const span = hi - lo;
+      if (span < 110) { const extra = 110 - span, below = extra * lo / (255 - span); lo -= below; hi += extra - below; }
+      // 一塊版：墨色蓋滿時紙色剩幾成，和轉了角度的網（和差化積，每個像素只要查表、乘加）
+      const plate = (c, angle) => {
+        const k = TAU / pitch, t = angle * Math.PI / 180, px = cos(t) * k, py = sin(t) * k;
+        const table = (n, u, v) => { const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = cos(u * i); a[i * 4 + 1] = sin(u * i); a[i * 4 + 2] = cos(v * i); a[i * 4 + 3] = sin(v * i); } return a; };
+        return { r: Math.min(1, c[0] / HT_PAPER[0]), g: Math.min(1, c[1] / HT_PAPER[1]), b: Math.min(1, c[2] / HT_PAPER[2]), ax: table(w, px, -py), ay: table(h, py, px) };
+      };
+      // 各版的角度錯開至少 15 度，黃色最不明顯放 0 度
+      const plates = full ? [plate(HT_CYAN, 15), plate(HT_MAGENTA, 75), plate(HT_YELLOW, 0), plate(HT_INK, 45)] : [plate(HT_ORANGE, 75), plate(HT_BLUE, 15), plate(HT_INK, 45)];
+      const luma = p => p.r * 0.299 + p.g * 0.587 + p.b * 0.114, lumOrange = luma(plates[0]), lumBlue = luma(plates[1]);
+      const soft = pitch * Math.SQRT2 / 3, gain = 1 / (hi - lo), amt = new Float32Array(4), np = plates.length;
+      const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+      for (let y = 0, j = 0; y < h; y++) for (let x = 0; x < w; x++, j += 4) {
+        const r = c01((d[j] - lo) * gain), g = c01((d[j + 1] - lo) * gain), b = c01((d[j + 2] - lo) * gain), mx = Math.max(r, g, b);
+        if (full) {
+          // 三個色共有的灰換成黑墨（抽掉部分底色），暗部才乾淨
+          const k = Math.max(0, (1 - mx - 0.15) / 0.85) * 0.9;
+          amt[0] = c01(1 - r / (1 - k)); amt[1] = c01(1 - g / (1 - k)); amt[2] = c01(1 - b / (1 - k)); amt[3] = k;
+        } else {
+          // 綠色沒有自己的墨：橘減少、加藍；最多印到九成二，大片橘色才看得到網點
+          const green = Math.max(0, g - Math.max(r, b)), deep = 1 + (1 - mx) * 1.2;
+          const o = Math.min(0.92, Math.max(0, (r - b) * 1.1 * deep * (1 - Math.min(1, green * 3.5))));
+          const u = Math.min(0.92, Math.max(0, (b - r) * 1.3 * deep + Math.max(0, g - r) * 0.5 + green * 1.8));
+          // 橘、藍印上去已經暗了一些，黑版只補還不夠暗的
+          const lit = (1 - o * (1 - lumOrange)) * (1 - u * (1 - lumBlue));
+          amt[0] = o; amt[1] = u; amt[2] = Math.max(0, 1 - (r * 0.299 + g * 0.587 + b * 0.114) / lit);
+        }
+        let vr = HT_PAPER[0], vg = HT_PAPER[1], vb = HT_PAPER[2];
+        for (let n = 0; n < np; n++) {
+          const q = amt[n];
+          if (q <= 0.01) continue;
+          const p = plates[n], X = p.ax, Y = p.ay, xi = x * 4, yi = y * 4;
+          const wave = 0.5 * (X[xi] * Y[yi] - X[xi + 1] * Y[yi + 1] + X[xi + 2] * Y[yi + 2] - X[xi + 3] * Y[yi + 3]);
+          const a = c01((q * (1 + 1 / soft) - 0.5 / soft - 0.5 - 0.5 * wave) * soft + 0.5);
+          vr *= 1 - a * (1 - p.r); vg *= 1 - a * (1 - p.g); vb *= 1 - a * (1 - p.b);
+        }
+        d[j] = vr; d[j + 1] = vg; d[j + 2] = vb; d[j + 3] = 255;
+      }
+    }
+    // 讀不了的圖會丟錯（compressImageFile 遇到讀不了的檔案不會結束，這裡不能用）
+    function loadCoverImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => img.naturalWidth ? resolve(img) : reject(new Error("empty image"));
+        img.onerror = () => reject(new Error("unreadable image"));
+        img.src = src;
+      });
+    }
+    const htCache = new Map();   // 算好的網點圖，最多留 40 張
+    let htQueue = [], htBusy = false, htSeen = null;
+    // 把 .bk-ht 裡的照片印出來：看得到的才算，一張一張來，不卡畫面
+    function printCovers(root) {
+      if (!htSeen && window.IntersectionObserver) htSeen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { htSeen.unobserve(e.target); htPush(e.target); } }), { rootMargin: "240px" });
+      root.querySelectorAll(".bk-ht").forEach(el => {
+        const hit = htCache.get(htKey(el));
+        if (hit) el.replaceChildren(hit); else if (htSeen) htSeen.observe(el); else htPush(el);
+      });
+    }
+    function htKey(el) { const c = el._cover; return c ? [c.cid || (c.cid = Math.random().toString(36).slice(2)), el.dataset.style, el.clientWidth, el.clientHeight, el.dataset.pitch || ""].join("|") : ""; }
+    function htPush(el) { if (!htQueue.includes(el)) htQueue.push(el); htRun(); }
+    async function htRun() {
+      if (htBusy) return;
+      htBusy = true;
+      while (htQueue.length) {
+        const el = htQueue.shift(), key = htKey(el), w = el.clientWidth, h = el.clientHeight;
+        if (!key || !el.isConnected || !w || !h) continue;
+        try {
+          const img = await loadCoverImage(el._cover.img);
+          const k = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));   // 一般螢幕也用兩倍算再縮小，點才是圓的
+          const cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+          const g = cv.getContext("2d", { willReadFrequently: true }), s = Math.max(cv.width / img.naturalWidth, cv.height / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+          g.imageSmoothingQuality = "high";
+          g.drawImage(img, (cv.width - iw) / 2, (cv.height - ih) / 2, iw, ih);
+          const px = g.getImageData(0, 0, cv.width, cv.height);
+          halftone(px.data, cv.width, cv.height, HT_PITCH * (parseFloat(el.dataset.pitch) || 1) * k, el.dataset.style);
+          g.putImageData(px, 0, 0);
+          htCache.set(key, cv);
+          if (htCache.size > 40) htCache.delete(htCache.keys().next().value);
+          if (el.isConnected && htKey(el) === key) el.replaceChildren(cv);
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, 0));
+      }
+      htBusy = false;
+    }
+
+    // ---- 書架畫面 ----
+    let shelfLayer = null, shelfOpener = null, bookLayer = null, bookTripId = "", bookStep = "menu", bookBusy = false;
+    function shelfIsOpen() { return document.documentElement.classList.contains("shelf-open"); }
+    // Esc、手機返回鍵＝關掉，Tab 留在面板裡：和 u26Dialog 共用同一套堆疊
+    function pushLayer(box, onClose) {
+      const e = { box, cancelValue: undefined, close(v, fromPop) {
+        const i = u26DlgStack.indexOf(e);
+        if (i < 0) return;
+        u26DlgStack.splice(i, 1);
+        if (!fromPop) u26HistPop();
+        onClose();
+      } };
+      u26DlgStack.push(e);
+      u26HistPush();
+      return e;
+    }
+    // 使用者取的名字照原文；程式自動取的才翻譯
+    function shelfTripTitle(t) {
+      const s = (t && t.title) || defaultTripTitle();
+      return s === "我的旅程" ? defaultTripTitle() : ["新的旅程", "未命名旅行", "我的下一趟旅程"].includes(s) ? tr(s) : s;
+    }
+    function shelfVertical(s) { return /[\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\u{20000}-\u{3FFFF}]/u.test(s); }
+    // 書名用的明體，打開書架才下載；有韓文才多下載韓文
+    function ensureShelfFont(titles) {
+      const add = (id, fam) => {
+        if (document.getElementById(id)) return Promise.resolve();
+        const l = document.createElement("link");
+        l.id = id; l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${fam}:wght@900&display=swap`;
+        const ready = new Promise(r => { l.onload = r; l.onerror = () => { l.remove(); r(); }; });
+        document.head.appendChild(l);
+        return ready;
+      };
+      const all = titles.join(""), jobs = [add("shelfFont", "Noto+Serif+TC")];
+      if (/[\uAC00-\uD7AF]/.test(all)) jobs.push(add("shelfFontKr", "Noto+Serif+KR"));
+      return Promise.all(jobs).then(() => document.fonts.load("900 27px 'Noto Serif TC', 'Noto Serif KR'", all + "…")).catch(() => {});
+    }
+    function bookHTML(t, kind, today, keys, marksActive) {
+      const id = t.id, title = shelfTripTitle(t), big = kind === "now", active = id === appState.activeTripId, cover = shownCover(id, keys);
+      const day = n => tr(`第 ${n} 天`);
+      const meta = kind === "now" ? [formatMemoryRange(t), day(cdCalendarDaysBetween(t.startDate, today) + 1)]
+        : kind === "soon" ? [t.startDate.replace(/-/g, "."), window.TG_LANG === "en" && cdCalendarDaysBetween(today, t.startDate) === 1 ? "tomorrow" : tr(`還有 ${cdCalendarDaysBetween(today, t.startDate)} 天`)]
+        : kind === "undated" ? [window.TG_LANG === "en" && (t.days || []).length === 1 ? "1 day" : tr(`${Math.max(1, (t.days || []).length)} 天`)] : [formatMemoryRange(t)];
+      // 停止共享、已退出的個人副本；別人開的共享旅程
+      const mark = t.cloudStatus ? segCopyLabel(t) : tripCloudLabel(t) === "共享旅程（旅伴）" ? tr("共享旅程") : "";
+      const seen = active && marksActive;
+      const label = [title, big ? tr("進行中") : "", ...meta, mark].filter(Boolean).join(window.TG_LANG === "en" ? ", " : "，");
+      const e = escapeHtml, badges = (big ? `<span class="now">${e(tr("進行中"))}</span>` : "") + (seen ? `<span>${e(tr("正在看"))}</span>` : "");
+      const inner = cover
+        ? `<span class="bk-ht" data-trip="${e(id)}" data-style="${coverStyle(cover)}"></span><span class="bk-cap"><b>${e(title)}</b><span class="bk-meta">${meta.map(m => `<i>${e(m)}</i>`).join("")}</span>${mark ? `<span class="bk-mark">${e(mark)}</span>` : ""}</span>`
+        : `<span class="${shelfVertical(title) ? "bk-v" : "bk-h"}" data-t="${e(title)}"><span>${e(title)}</span></span><span class="bk-lines">${meta.flatMap(m => m.split(" – ").map((x, i) => i ? "– " + x : x)).concat(mark || []).map(l => `<span>${e(l)}</span>`).join("")}</span>`;
+      return `<div class="bk${big ? " big" : ""}"><button type="button" class="bk-open ${cover ? "pic" : "text"}" data-id="${e(id)}" aria-label="${e(label)}"${active ? ' aria-current="true"' : ""} onclick="shelfPick('${e(id)}')">${inner}</button>${badges ? `<div class="bk-badges" aria-hidden="true">${badges}</div>` : ""}<button type="button" class="bk-more" data-more="${e(id)}" aria-label="${e(window.TG_LANG === "en" ? `Cover and settings for ${title}` : `${title} 的封面與設定`)}" onclick="openBookSheet('${e(id)}')"><span><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></span></button></div>`;
+    }
+    let shelfDrawn = "";
+    function renderShelf(force) {
+      if (!shelfIsOpen()) return;
+      if (coverProfile !== null && coverProfile !== shelfProfile()) { coverProfile = null; loadCovers().then(() => renderShelf()); }   // 開著的時候換了帳號
+      const body = document.getElementById("shelfBody"), today = cdLocalDateStr(), s = tripShelf(today), keys = shelfPhotoKeys();
+      const book = (id, k, m) => bookHTML(findTripById(id), k, today, keys, m);
+      const rest = ["soon", "undated", "past"].filter(k => s[k].length);
+      // 旅途中鎖定時不能新增（和原本的分頁列一樣）
+      const add = appState.travelLockMode ? "" : `<button type="button" class="bk-new" onclick="shelfNewTrip()">${escapeHtml(tr("＋ 新增旅行"))}</button>`;
+      const name = { soon: "即將出發", undated: "還沒排日期", past: "走過的" };
+      const restHTML = rest.map((k, i) => `<div class="shelf-sec"><h3>${escapeHtml(tr(name[k]))}</h3>${k === "past" ? `<small>${escapeHtml(tr("點了進旅程回憶"))}</small>` : ""}</div><div class="shelf-grid">${s[k].map(id => book(id, k, true)).join("")}${i === rest.length - 1 ? add : ""}</div>`).join("")
+        || (add ? `<div class="shelf-grid">${add}</div>` : "");
+      const html = `<div class="shelf-cols${s.now.length && restHTML ? " two" : ""}">${s.now.length ? `<div class="shelf-now${s.now.length === 1 ? " one" : ""}">${s.now.map(id => book(id, "now", s.now.length > 1)).join("")}</div>` : ""}${restHTML ? `<div class="shelf-rest">${restHTML}</div>` : ""}</div>`;
+      if (html !== shelfDrawn || force || !body.firstChild) {
+        // 重畫時焦點留在原本那個按鈕
+        const a = document.activeElement, at = a && body.contains(a) ? (a.dataset.id ? `[data-id="${a.dataset.id}"]` : a.dataset.more ? `[data-more="${a.dataset.more}"]` : ".bk-new") : "";
+        body.innerHTML = shelfDrawn = html;
+        const back = at && body.querySelector(at);
+        if (back) back.focus({ preventScroll: true });
+      }
+      body.querySelectorAll(".bk-ht").forEach(el => { el._cover = coverMap.get(el.dataset.trip); });
+      printCovers(body);
+      fitBookTitles(body);
+    }
+    // 書名：放不下先縮小，縮到底還放不下就在最後加「…」；直排最後一欄只剩一個字、稍微縮小就能少一欄時也縮小
+    function fitBookTitles(root) {
+      root.querySelectorAll(".bk-v, .bk-h").forEach(box => {
+        const v = box.classList.contains("bk-v"), span = box.firstElementChild, raw = box.dataset.t;
+        box.style.fontSize = ""; span.textContent = raw;
+        if (!v) { const lines = box.parentNode.querySelector(".bk-lines"); box.style.maxHeight = Math.max(30, box.parentNode.clientHeight - 46 - lines.offsetHeight - 18) + "px"; }
+        const max = parseFloat(getComputedStyle(box).fontSize);
+        const fits = () => v ? span.offsetWidth <= box.clientWidth + 1 : box.scrollHeight <= box.clientHeight + 1;
+        const cols = () => [...span.getClientRects()].filter(r => r.height > 0.5);
+        let f = max;
+        const set = x => { f = x; box.style.fontSize = x + "px"; };
+        while (!fits() && f > max * 0.62) set(f - 1);
+        if (v && fits()) {
+          const c = cols();
+          if (c.length > 1 && c[c.length - 1].height < f * 1.5) {
+            const keep = f;
+            while (f > max * 0.72 && cols().length >= c.length) set(f - 1);
+            if (cols().length >= c.length) set(keep);
+          }
+        }
+        if (!fits()) {
+          const ch = Array.from(raw).slice(0, 200);
+          while (ch.length && !fits()) { ch.pop(); span.textContent = ch.join("") + "…"; }
+        }
+      });
+    }
+    async function openShelf(ev) {
+      if (shelfIsOpen()) return;
+      track("shelf_open");
+      shelfOpener = document.activeElement;
+      const byKey = !!ev && ev.detail === 0;   // 鍵盤或讀屏打開的：直接到正在看的那一本，連續切換不用每次從頭找
+      const v = document.getElementById("shelfView");
+      document.documentElement.classList.add("shelf-open");
+      shelfLayer = pushLayer(v, () => {
+        shelfLayer = null;
+        document.documentElement.classList.remove("shelf-open");
+        document.getElementById("shelfBody").innerHTML = shelfDrawn = "";
+        const bar = document.querySelector("#tripTabsBar .trip-name-btn"), vis = el => el && el.isConnected && el.getClientRects().length;
+        const to = [shelfOpener, bar, document.getElementById("menuToggleBtn")].find(vis);
+        if (to) to.focus({ preventScroll: true });
+      });
+      v.scrollTop = 0;
+      renderShelf();
+      const cur = byKey && v.querySelector('[aria-current="true"]');
+      if (cur) cur.focus(); else v.focus({ preventScroll: true });
+      ensureShelfFont((appState.trips || []).map(shelfTripTitle)).then(() => { if (shelfIsOpen()) fitBookTitles(document.getElementById("shelfBody")); });
+      await loadCovers();
+      renderShelf();
+    }
+    function closeShelf() { closeBookSheet(); if (shelfLayer) shelfLayer.close(); }
+    // 收起書架後回到畫面最上面。關書架會讓瀏覽器「上一頁」一次，它會還原舊的捲動位置，所以之後再捲一次
+    function shelfToTop() {
+      const top = () => window.scrollTo({ top: 0 }), again = () => requestAnimationFrame(top);
+      top();
+      window.addEventListener("popstate", again);
+      setTimeout(() => window.removeEventListener("popstate", again), 600);
+    }
+    // 換到那一趟：進行中停在今天，其他第 1 天；已經在看的（不是進行中）留在原本那天
+    function shelfSwitch(t, evenIfActive) {
+      if (t.id === appState.activeTripId && !evenIfActive) return;
+      appState.activeTripId = t.id;
+      appState.activeDayIndex = switchDayIndex(t, cdLocalDateStr());
+      saveAppState();
+    }
+    function shelfPick(id) {
+      const t = findTripById(id);
+      if (!t) return renderShelf(true);
+      if (isTripArchived(t)) { closeShelf(); openMemories(); openMemoryDetail(id); return; }
+      shelfSwitch(t, tripTodayIndex(t, cdLocalDateStr()) >= 0);
+      viewingMemoryTripId = "";
+      closeShelf();
+      openTodayLater = null;
+      switchMainView("timeline");   // 「想去」「清單/預算」看不到旅程名稱，留在那裡容易記到別趟
+      renderAll();
+      refreshRealtimeWeather(false);
+      shelfToTop();
+      const b = document.querySelector("#tripTabsBar .trip-name-btn");
+      if (b) b.focus({ preventScroll: true });
+    }
+    function shelfNewTrip() { closeShelf(); viewingMemoryTripId = ""; openNewTripSheet(); }
+
+    // ---- 封面角落的「…」：換封面、印刷樣式、改成文字封面、旅行設定 ----
+    function openBookSheet(id) {
+      if (!findTripById(id)) return renderShelf(true);
+      bookTripId = id; bookStep = "menu";
+      renderBookSheet();
+      openModalBackdrop("bookModal");
+      bookLayer = pushLayer(document.getElementById("bookSheet"), () => {
+        bookLayer = null;
+        closeModalBackdrop("bookModal");
+        const b = [...document.querySelectorAll("#shelfBody .bk-more")].find(x => x.dataset.more === bookTripId);
+        if (b) b.focus({ preventScroll: true });
+      });
+      document.getElementById("bookSheet").focus({ preventScroll: true });
+    }
+    function closeBookSheet() { if (bookLayer) bookLayer.close(); }
+    function bookGo(step) { bookStep = step; renderBookSheet(); document.getElementById("bookSheet").focus({ preventScroll: true }); }
+    function bookLabel(t) {
+      const s = tripCloudLabel(t), code = s.match(/^邀請碼：(.+)$/);
+      return code && window.TG_LANG === "en" ? "Invite code: " + code[1] : tr(s);
+    }
+    function renderBookSheet() {
+      const box = document.getElementById("bookSheet"), t = findTripById(bookTripId), e = s => escapeHtml(tr(s));
+      if (!t) { closeBookSheet(); return; }   // 開著的時候旅程被別的裝置刪掉
+      const cover = shownCover(t.id, shelfPhotoKeys()), pc = u26FinePointer();
+      if (bookStep === "style" && !cover) bookStep = "menu";
+      const head = (title, sub) => `<div class="bs-head"><div><h2 id="bookSheetTitle">${title}</h2>${sub ? `<p>${sub}</p>` : ""}</div><button type="button" class="shelf-x" onclick="closeBookSheet()" aria-label="${e("關閉")}">${ic("x")}</button></div>`;
+      const note = `<p class="bs-note">${e("封面只存在這個瀏覽器。換裝置不會跟著，清除瀏覽器資料就會不見，旅伴也看不到。")}</p>`;
+      if (bookStep === "menu") {
+        const row = (fn, title, sub) => `<button type="button" class="bs-row" onclick="${fn}">${e(title)}${sub ? `<small>${e(sub)}</small>` : ""}</button>`;
+        box.innerHTML = head(escapeHtml(shelfTripTitle(t)), escapeHtml(bookLabel(t))) + `<div class="bs-rows">`
+          + row("bookPhotos()", "換封面", pc ? "從這趟的照片挑，或從電腦挑" : "從這趟的照片挑，或從手機相簿挑")
+          + (cover ? row("bookGo('style')", "印刷樣式", COVER_STYLES.find(x => x[0] === coverStyle(cover))[1]) + row("bookTextCover()", "不用圖片，改成文字封面") : "")
+          + row("bookSettings()", "旅行設定", "名稱、日期、段落、旅伴") + `</div>` + note;
+      } else if (bookStep === "photos") {
+        const list = listTripPhotos(t), now = (coverMap.get(t.id) || {}).photo;
+        box.innerHTML = head(e("換封面")) + `<div class="bs-photos"><button type="button" class="bs-pick" onclick="bookPickFile()">${ic("image")}<span>${e(pc ? "從電腦選照片" : "手機相簿")}</span></button>`
+          + list.map((p, i) => `<button type="button" class="${p.key === now ? "on" : ""}" aria-pressed="${p.key === now}" aria-label="${escapeHtml(p.caption || tr("照片"))}" data-i="${i}"><img src="${safeImgSrc(p.src)}" alt="" loading="lazy"></button>`).join("") + `</div>`
+          + (list.length ? "" : `<p class="bs-note">${e(pc ? "這趟還沒有照片，可以從電腦選。" : "這趟還沒有照片，可以從手機相簿挑。")}</p>`) + note;
+        box.querySelectorAll("[data-i]").forEach(b => { b.onclick = () => useCover(list[+b.dataset.i].src, list[+b.dataset.i].key); });
+      } else {
+        box.innerHTML = head(e("印刷樣式")) + `<div class="bs-styles" role="group" aria-labelledby="bookSheetTitle">`
+          + COVER_STYLES.map(([k, n]) => `<button type="button" class="bs-style" aria-pressed="${k === coverStyle(cover)}" data-k="${k}" onclick="bookStyle('${k}')"><span class="bk-ht" data-style="${k}" data-pitch="0.66"></span>${e(n)}</button>`).join("")
+          + `</div><p class="bs-note" style="color:var(--sub)">${e("點一下就換，書架上這本會跟著變。")}</p>` + note;
+        box.querySelectorAll(".bk-ht").forEach(el => { el._cover = cover; });
+        requestAnimationFrame(() => printCovers(box));   // 面板打開後才量得到大小
+      }
+    }
+    function bookPhotos() {
+      bookGo("photos");
+      // 換了裝置時，照片可能只在雲端：抓回來再重畫一次
+      if (currentCloudUser) resolveMissingCloudPhotos().then(() => { if (bookLayer && bookStep === "photos" && !bookBusy) renderBookSheet(); }).catch(() => {});
+    }
+    function bookPickFile() {
+      let inp = document.getElementById("shelfCoverInput");
+      if (!inp) {
+        inp = document.createElement("input");
+        inp.type = "file"; inp.accept = "image/*"; inp.id = "shelfCoverInput"; inp.tabIndex = -1;
+        inp.setAttribute("aria-hidden", "true");
+        inp.style.cssText = "position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0;";
+        document.body.appendChild(inp);
+      }
+      inp.value = "";
+      inp.onchange = () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => useCover(r.result, "");
+        r.onerror = () => showToast(tr("這張照片讀不到，換一張試試。"), 4200);
+        r.readAsDataURL(f);
+      };
+      inp.click();
+    }
+    // 先存起來（沿用這本原本的樣式），再讓使用者挑印法；這時關掉也不會白選
+    async function useCover(src, photo) {
+      if (bookBusy) return;
+      bookBusy = true;
+      const id = bookTripId, profile = shelfProfile();
+      showLogoLoader("處理照片中…");
+      try {
+        let jpg;
+        try {
+          const img = await loadCoverImage(src), k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+          const cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+          const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+          jpg = cv.toDataURL("image/jpeg", 0.85);
+          if (!isSafeImageDataUrl(jpg)) throw new Error("encode failed");
+        } catch (e) { showToast(tr("這張照片讀不到，換一張試試。"), 4200); return; }
+        // 處理的時候換了帳號、旅程被刪掉：不存
+        if (profile !== shelfProfile() || !findTripById(id)) return;
+        const c = { img: jpg }, old = coverMap.get(id);
+        if (photo) c.photo = photo;
+        if (old && old.style) c.style = old.style;
+        if (!(await putCover(profile, id, c))) return;
+        renderShelf(true);
+        if (bookLayer && bookTripId === id) bookGo("style");
+      } finally { bookBusy = false; hideLogoLoader(); }
+    }
+    async function bookStyle(k) {
+      const old = coverMap.get(bookTripId);
+      if (!old || coverStyle(old) === k) return;
+      const c = Object.assign({}, old);   // cid 一起留著：同一張照片，算過的印法不用重算
+      if (k === "mono") delete c.style; else c.style = k;
+      if (!(await putCover(shelfProfile(), bookTripId, c))) return;
+      document.querySelectorAll("#bookSheet .bs-style").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
+      renderShelf();
+    }
+    async function bookTextCover() { await clearCover(bookTripId); closeBookSheet(); renderShelf(); }
+    // 旅行設定改的是正在看的那趟，所以先切過去；走過的當成從回憶打開來看，不會被自動換走
+    function bookSettings() {
+      const t = findTripById(bookTripId);
+      closeShelf();
+      if (!t) return;
+      const changed = t.id !== appState.activeTripId;
+      viewingMemoryTripId = isTripArchived(t) ? t.id : "";
+      if (changed) { shelfSwitch(t); switchMainView("timeline"); }
+      renderAll();
+      if (changed) { refreshRealtimeWeather(false); shelfToTop(); }
+      openTripManager();
+    }
+    // 視窗大小改了：封面跟著重排（網點要照新的大小重算）
+    let shelfResizeT = 0;
+    window.addEventListener("resize", () => {
+      if (!shelfIsOpen()) return;
+      clearTimeout(shelfResizeT);
+      shelfResizeT = setTimeout(() => { if (shelfIsOpen()) { const b = document.getElementById("shelfBody"); printCovers(b); fitBookTitles(b); } }, 200);
+    });
 
     // ---------- 匯出 ----------
     function downloadTextFile(name, text, type) {
@@ -27664,6 +28311,7 @@ function openDayTarget(today) {
         [...syncBaseMem.keys()].forEach(k => { if (k.startsWith(`J:${uid}:`)) dropSyncBase(k); });   // 手札的同步基準有筆記、花費、位置，不留在裝置上
         // 3. 這台裝置上，這個帳號的旅程收起來（不刪本機資料，回到訪客模式）
         const key = "u_" + uid;
+        forgetCovers(key);
         if (appState.profileId === key) {
           appState.profileStash = appState.profileStash || {};
           appState.profileStash[key] = { trips: appState.trips, activeTripId: appState.activeTripId, activeDayIndex: appState.activeDayIndex };
@@ -27686,7 +28334,7 @@ function openDayTarget(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v157";
+    const APP_VERSION = "v158";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

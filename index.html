@@ -26834,6 +26834,7 @@ function tripShelf(today) {
     }
     function minsToHHMM(m) { m = Math.max(0, Math.min(23 * 60 + 59, Math.round(m))); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
     // 排進某一天：接在那天最後一個行程後面（至少 10:00），每個地方 1.5 小時，中間留 30 分鐘移動
+    // 旅伴不能改共用行程：存成自己的私人行程，不然下次同步會被雲端版本蓋掉（v159，和 App 一樣）
     function wishToItems(trip, di, wishes, untimed) {
       const day = trip.days[di]; if (!day) return;
       const its = day.items || [];
@@ -26852,7 +26853,7 @@ function tripShelf(today) {
         its.push({ id: "item_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: "spot", title: w.title, subtitle: "", mood: "", startTz: wtz, endTz: wtz, autoTz: true,
           startTime: minsToHHMM(start), endTime: minsToHHMM(end), currency: "", cost: "", costLabel: "", extraExpenses: [], note: w.note || "", url: "", urlLabel: "",
           mapUrl: w.mapUrl || (isFinite(w.lat) ? `https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.title)}`),
-          photos: [], status: "normal", endDayOffset: 0, isPrivate: false, createdBy: currentCloudUser ? currentCloudUser.id : "",
+          photos: [], status: "normal", endDayOffset: 0, isPrivate: isTripCompanionView(trip), createdBy: currentCloudUser ? currentCloudUser.id : "",
           ...(untimed ? { noTime: true, startTime: "", endTime: "" } : {}) });   // 手動排進某天：先不排時間（2026-12），想排再點卡片補
         t = end + 30;
       });
@@ -28334,7 +28335,7 @@ function tripShelf(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v158";
+    const APP_VERSION = "v159";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

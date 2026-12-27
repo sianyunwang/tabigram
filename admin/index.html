@@ -519,7 +519,7 @@ function renderList() {
     </article>`).join("");
   $("app").innerHTML = `
     <h1>貼紙包</h1>
-    <p class="lead">${me.admin ? "上架的貼紙包會出現在果醬派對，使用者按「收藏」後才會出現在分享卡的「貼圖」裡。<b>本季精選</b>（建議最多 3 組）排在最前面，其他收在「看全部」。" : "你的貼紙包：存成草稿、送出審核，管理員上架後就會出現在 TabigrAm 的果醬派對。"}</p>
+    <p class="lead">${me.admin ? "上架的貼紙包會出現在果醬派對，使用者按「收藏」後才會出現在分享卡的「貼紙」裡。<b>本季精選</b>（建議最多 3 組）排在最前面，其他收在「看全部」。" : "你的貼紙包：存成草稿、送出審核，管理員上架後就會出現在 TabigrAm 的果醬派對。"}</p>
     ${specCard("stickers")}
     <div class="bar"><span class="kicker">${packs.length} 包 · ${packs.filter(p => p.status === "published").length} 包上架中</span><button class="btn go" type="button" id="newBtn">＋ 新增貼紙包</button></div>
     <div class="list">${rows || `<section class="card center"><div class="kicker">還沒有 · EMPTY</div><h2 style="margin-top:6px;">還沒有貼紙包</h2><p>按「新增貼紙包」上傳第一包。</p></section>`}</div>
@@ -570,7 +570,7 @@ function fileToImage(file) {
     img.src = url;
   });
 }
-const MAX_STICKERS = 8;   // 一包最多 8 張：App 的果醬派對、分享卡貼圖列都照這個數字排版
+const MAX_STICKERS = 8;   // 一包最多 8 張：App 的果醬派對、分享卡貼紙列都照這個數字排版
 async function prepImage(file) {
   if (!/^image\//.test(file.type)) throw new Error(`${file.name} 不是圖片`);
   const { img, url } = await fileToImage(file);
@@ -695,7 +695,7 @@ function renderPreview() {
   $("preview").innerHTML = `<div class="phone">
       <div class="phone-cap">App 裡的樣子</div>
       <div class="p-sheet">
-        <div class="p-label">分享卡編輯器 · 貼圖</div>
+        <div class="p-label">分享卡編輯器 · 貼紙</div>
         <div class="p-row"><span class="p-cover"><span>${cover ? `<img src="${esc(cover)}" alt="">` : ""}</span><small>${esc(name)}</small></span><span style="width:1px; height:36px; background:var(--line); flex:none;"></span><span class="p-emo"></span><span class="p-emo"></span><span class="p-emo"></span><span class="p-emo"></span></div>
       </div>
       <div class="p-jam">

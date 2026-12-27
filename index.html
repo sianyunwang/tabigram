@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=3f3e7dc0"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=adae8176"><\/script>');
     })();
   </script>
   <script>
@@ -1325,7 +1325,12 @@
     .tzp-note { margin: 6px 2px; font-size: 13px; line-height: 1.6; color: var(--sub); } .tzp-src { font-size: 11px; color: var(--sub); }
     .tz-field { text-align: left; cursor: pointer; min-height: 44px; } #fEndTzBox[hidden], .tz-split[hidden] { display: none; }
     .tz-split { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: var(--ink); cursor: pointer; } .tz-split input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--ui-accent, #FF4F00); }
-    .move-day-sheet { max-width: 420px; }
+    .move-day-sheet, .join-code-sheet { max-width: 420px; }
+    .join-code-sheet .form-input::placeholder { letter-spacing: normal; }
+    .join-code-sheet .form-input { font-family: var(--mono); letter-spacing: 2px; }
+    .join-code-sheet .google-signin-btn, .join-code-sheet .pill-btn.primary { width: 100%; justify-content: center; min-height: 46px; margin-top: 12px; }
+    .join-code-hint { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.6; color: var(--sub); }
+    .join-code-hint a { color: var(--ink); font-weight: 800; }
     .mood-sheet { max-width: 440px; }
     .mood-for { font-size: 14px; font-weight: 800; color: var(--sub); margin: 0 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mood-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
@@ -1848,8 +1853,6 @@
       box-shadow: 0 1px 2px rgba(0,0,0,0.06);
     }
     .google-signin-btn:disabled { opacity: 0.6; cursor: default; }
-    .auth-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; font-size: 12px; color: var(--sub); }
-    .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 
     /* iPhone / iPad 的日期欄位有自己的最小寬度，會撐出外框；強制跟其他欄位一樣寬 */
     input[type="date"].form-input {
@@ -2050,7 +2053,6 @@
     .ts-link { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--accent); font-family: var(--sans); font-weight: 900; font-size: 14px; cursor: pointer; padding: 6px; }
 
     /* ---------- 旅程回憶（集章冊）---------- */
-    .trip-tab.memories-tab { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
     .trip-tab.viewing-memory { background: var(--accent); border-color: var(--accent); color: #fff; }
     html.memories-open, html.memories-open body { overflow: hidden; }
     .memories { position: fixed; inset: 0; z-index: 2100; background: var(--bg); overflow-y: auto; overflow-x: hidden; display: none; -webkit-overflow-scrolling: touch; }
@@ -2132,9 +2134,6 @@
     .weather-strip > div:first-child { flex: 1 1 260px; min-width: 0; }
 
     /* ---------- 我到了（打卡）---------- */
-    .status-btn.pin-btn { padding: 0; width: 30px; justify-content: center; }
-    .status-btn.pin-btn svg { width: 15px; height: 15px; }
-    .status-btn.pin-btn.checked { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
     .sheet-backdrop { position: fixed; inset: 0; z-index: 2300; background: rgba(20,20,19,.45); display: none; align-items: flex-end; justify-content: center; }
     .sheet-backdrop.open { display: flex; }
     .bottom-sheet { width: min(520px, 100%); background: #fff; border-radius: 24px 24px 0 0; padding: 20px 18px max(env(safe-area-inset-bottom, 0px), 20px); box-shadow: 0 -10px 30px rgba(0,0,0,.15); }
@@ -2255,7 +2254,6 @@
     .inapp-steps-title { font-size: 12.5px; font-weight: 800; color: var(--sub); margin: 6px 0 10px; }
     .inapp-stay { display: block; margin: 6px auto 4px; background: none; border: 0; color: var(--sub); font: 700 13px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px; }
     .inapp-stay-note { font-size: 11.5px; color: var(--sub); text-align: center; line-height: 1.5; }
-    .a2hs-toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 16px); transform: translateX(-50%); z-index: 2400; background: var(--ink); color: #fff; border-radius: 999px; padding: 10px 18px; font-weight: 900; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 
     /* =====================================================================
        深色模式：html[data-mode="dark"]（跟隨手機，或在選單手動切換）
@@ -2526,12 +2524,10 @@
     .more-toggle.open i { transform: rotate(180deg); }
     #fMoreBox { padding-top: 4px; }
 
-    /* ---------- 右上角：編輯鎖、選單 ---------- */
+    /* ---------- 右上角：憑證、選單 ---------- */
     .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; flex: none; transition: background .15s ease, border-color .15s ease, color .15s ease; }
     .icon-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .icon-btn:active { transform: scale(.94); }
-    .lock-btn { color: var(--sub); }
-    .lock-btn.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
     .menu-anchor { position: relative; display: flex; align-items: center; }
     .menu-btn svg.menu-lines { width: 20px; height: 20px; stroke-width: 2.2; }
     .menu-btn.open { background: var(--ink); border-color: var(--ink); color: var(--bg); }
@@ -3112,7 +3108,7 @@
     body.ui26 .timeline-card.cancelled-card { background: var(--ui-soft); }
     body.ui26 .modal-sheet { background: var(--ui-bg); border: 0; border-radius: var(--ui-radius); box-shadow: none; }
     body.ui26 .bottom-sheet { border-radius: var(--ui-radius) var(--ui-radius) 0 0; }
-    body.ui26 :is(.app-toast, .a2hs-toast, .a2hs-card) { border-radius: var(--ui-radius); box-shadow: none; }
+    body.ui26 :is(.app-toast, .a2hs-card) { border-radius: var(--ui-radius); box-shadow: none; }
     body.ui26 .a2hs-card { background: var(--ui-charcoal); }
     body.ui26 .a2hs-actions button { border-radius: var(--ui-radius-sm); }
     body.ui26 :is(#timelineView, .ld-tl) > .dragging { box-shadow: none; }
@@ -3140,7 +3136,7 @@
     body.ui26 :is(.pill-btn, .mini-btn, .ld-btn, .sheet-main, .ts-btn):disabled { opacity: .45; }
     /* 頂部圖示：純線條，沒有底色塊 */
     body.ui26 .icon-btn { background: transparent; border: 0; box-shadow: none; border-radius: var(--ui-radius); }
-    body.ui26 :is(.menu-btn.open, .lock-btn.on) { background: var(--ui-charcoal); color: #fff; }
+    body.ui26 .menu-btn.open { background: var(--ui-charcoal); color: #fff; }
     /* 小標籤（5–6px）、展開列 */
     body.ui26 .card-chip { border: 0; border-radius: var(--ui-radius-sm); background: var(--ui-line); color: var(--ui-ink); }
     body.ui26 .more-toggle { border: 0; border-radius: var(--ui-radius); background: var(--ui-card); }
@@ -3150,7 +3146,6 @@
     body.ui26 .trip-tab { border: 0; border-radius: var(--ui-radius-sm); background: transparent; color: var(--ui-sub); }
     body.ui26 .trip-tab.active { background: var(--ui-charcoal); color: #fff; }
     body.ui26 .trip-tab.dashed { color: var(--ui-peach-ink); }
-    body.ui26 .trip-tab.memories-tab { background: var(--ui-peach); color: var(--ui-peach-ink); }
     body.ui26 .trip-tab.viewing-memory { background: var(--ui-accent); color: #fff; }
     body.ui26 :is(.fb-cat.on, .guide-tab.on, .rp-regions button.on) { background: var(--ui-charcoal); color: #fff; }
     body.ui26 .seg-view-toggle { border: 0; border-radius: var(--ui-radius); background: var(--ui-line); }
@@ -3192,8 +3187,7 @@
     html[data-mode="dark"] body.ui26 .pill-btn.travel-mode-on { background: var(--ui-charcoal) !important; color: #fff !important; }
     html[data-mode="dark"] body.ui26 .trip-tab { background: transparent !important; color: var(--ui-sub); }
     html[data-mode="dark"] body.ui26 .trip-tab.active,
-    html[data-mode="dark"] body.ui26 :is(.fb-cat.on, .guide-tab.on, .rp-regions button.on, .menu-btn.open, .lock-btn.on) { background: var(--ui-charcoal) !important; color: #fff !important; }
-    html[data-mode="dark"] body.ui26 .trip-tab.memories-tab { background: var(--ui-peach) !important; color: var(--ui-peach-ink); }
+    html[data-mode="dark"] body.ui26 :is(.fb-cat.on, .guide-tab.on, .rp-regions button.on, .menu-btn.open) { background: var(--ui-charcoal) !important; color: #fff !important; }
     html[data-mode="dark"] body.ui26 .trip-tab.viewing-memory { background: var(--ui-accent) !important; color: #fff; }
     html[data-mode="dark"] body.ui26 .dock-tab.active { background: var(--ui-bg) !important; color: var(--ui-ink) !important; }
     html[data-mode="dark"] body.ui26 .floating-add-circle { background: var(--ui-accent) !important; color: #fff !important; }
@@ -3727,17 +3721,15 @@
 /* 新增的元素：沒有 ui26 時不顯示，Silver／Lilac 照舊 */
 .u26-share, .u26-left, .u26-tc, .u26-tco, .u26-tt-band, .u26-tt-sh,
 .footer-text-btn .u26-ic, .footer-text-btn .u26-n { display: none; }
-/* 旅程回憶的蓋章圖示：所有風格都顯示（分頁列已經不放「旅程回憶」） */
-.u26-mem-btn svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .u26-ar { width: 1em; height: 1em; fill: currentColor; flex: none; }
 
 /* ---------- 頂部：純圖示，沒有底色塊 ---------- */
 body.ui26 .app-header .icon-btn { width: 36px; height: 36px; border: 0; background: transparent; color: var(--ui-ink, #2A2724); border-radius: var(--ui-radius, 7px); }
 body.ui26 .app-header .icon-btn svg { width: 22px; height: 22px; stroke-width: 1.9; }
-body.ui26 .app-header .lock-btn.on, body.ui26 .app-header .menu-btn.open { background: var(--ui-charcoal, #6B6661); color: #fff; }
+body.ui26 .app-header .icon-btn.lock-on { background: var(--ui-charcoal, #6B6661); color: #fff; }
+body.ui26 .app-header .menu-btn.open { background: var(--ui-charcoal, #6B6661); color: #fff; }
 body.ui26 .app-header .menu-btn.has-avatar { width: auto; }
 body.ui26 .app-header .vault-badge { top: 0; right: -2px; min-width: 15px; height: 15px; font: 700 9.5px/15px var(--sans); border-radius: 8px; }
-body.ui26 .u26-mem-btn svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- 旅程分頁：選中＝炭灰色塊白字，其他只有字 ---------- */
 body.ui26 .trip-tabs-bar { gap: 16px; align-items: center; padding: 2px 4px 4px; }
@@ -4744,7 +4736,7 @@ body.ui26 #shareModal .ed-size { justify-content: center; gap: 12px; padding: 14
 body.ui26 #shareModal .ed-size span { font-weight: 400; color: var(--ui-sub, #5B564F); margin-right: 0; }
 body.ui26 #shareModal .ed-size button { min-height: 30px; padding: 3px 9px; margin: 0 -4px; border: 0; border-radius: 6px; background: none; color: var(--ui-sub, #5B564F); font-weight: 400; }
 body.ui26 #shareModal .ed-size button.on { background: var(--ui-charcoal, #6B6661); color: #fff; font-weight: 700; }
-/* 配色、內容、貼圖分頁：色塊，不加框線 */
+/* 配色、內容、貼紙分頁：色塊，不加框線 */
 body.ui26 #shareModal .ed-seg { border: 0; border-radius: 6px; background: var(--ui-line, #ECE9E3); padding: 2px; }
 body.ui26 #shareModal .ed-seg button { border-radius: 5px; font-weight: 400; color: var(--ui-sub, #5B564F); }
 body.ui26 #shareModal .ed-seg button.on { background: var(--ui-charcoal, #6B6661); color: #fff; font-weight: 700; }
@@ -5587,12 +5579,11 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         
       </div>
 
-      <!-- 右側：編輯鎖、快速儲存鈕、漢堡選單 (等高垂直置中對齊) -->
+      <!-- 右側：同步字樣、旅行憑證、漢堡選單（鎖定行程、旅程回憶在選單裡；鎖住時才出現小鎖，點了解鎖，和 App 一樣，v160） (等高垂直置中對齊) -->
       <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
         <span id="cloudSyncStatusBadge" style="font-size:11.5px; font-weight:800; color:var(--sub); padding:0 4px; display:none; align-items:center; gap:4px;"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg> <span id="syncText">已同步</span></span>
         <button type="button" class="icon-btn vault-btn" id="vaultBtn" onclick="openVault()" aria-label="旅行憑證" title="旅行憑證：登機證、QR Code、簽證"><svg class="ic" aria-hidden="true"><use href="#i-pass"/></svg><span class="vault-badge" id="vaultBadge" style="display:none;"></span></button>
-        <button type="button" class="icon-btn u26-mem-btn" id="u26MemBtn" onclick="openMemories()" aria-label="旅程回憶" title="旅程回憶"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" stroke-dasharray="2 1.6"/></svg></button>
-        <button type="button" class="icon-btn lock-btn" id="travelModeBtn" onclick="toggleTravelLockMode()" aria-label="編輯中，點一下鎖定" title="編輯中，點一下鎖定"></button>
+        <button type="button" class="icon-btn lock-on" id="headerLockBtn" onclick="toggleTravelLockMode()" aria-label="已鎖定（旅途中防誤觸），點一下解鎖" title="已鎖定（旅途中防誤觸），點一下解鎖" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.4"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button>
 
         <!-- 右上角選單 -->
         <div class="menu-anchor">
@@ -5609,14 +5600,14 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
             <div class="u26-hd-card">
             <button class="dropdown-item" id="menuShelfBtn" onclick="toggleHeaderDropdown(); openShelf(event);">所有旅行</button>
             <button class="dropdown-item" id="u26TripSettingsBtn" onclick="u26OpenTripSettingsFromMenu(); toggleHeaderDropdown();">旅行設定</button>
+            <button class="dropdown-item" id="menuLockBtn" onclick="toggleTravelLockMode(); toggleHeaderDropdown();"></button>
             <button class="dropdown-item" onclick="openMemories(); toggleHeaderDropdown();">旅程回憶 <span class="hd-soon">戳章・卡帶</span></button>
             <button class="dropdown-item" onclick="openArchiveModalWithEmail(); toggleHeaderDropdown();">果醬派對 <span class="hd-soon">新貼紙</span></button>
             </div>
 
             <div class="hd-sec">工具</div>
             <div class="u26-hd-card">
-            <button class="dropdown-item" onclick="toggleHeaderDropdown(); openAiHelp();">請 AI 幫忙排行程</button>
-            <button class="dropdown-item" onclick="toggleHeaderDropdown(); pasteAiReply();">貼上 AI 回覆</button>
+            <button class="dropdown-item" onclick="toggleHeaderDropdown(); openAiHelp();">請 AI 幫忙排行程 <span class="hd-soon">也在這裡貼回覆</span></button>
             <button class="dropdown-item a2hs-menu-item" onclick="openA2hsGuide(); toggleHeaderDropdown();">加到主畫面</button>
             <!-- 匯入、備份、還原收在第二層，選單不會一長串 -->
             <details class="hd-group">
@@ -5756,7 +5747,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       <div id="memoryDetailCard"></div>
       <div class="mem-actions">
         <button type="button" class="pill-btn primary wide" onclick="viewMemoryTrip()"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg> 回顧完整行程</button>
-        <button type="button" class="pill-btn" onclick="openMemoryShare()"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg> 分享完成卡</button>
+        <button type="button" class="pill-btn" onclick="openMemoryShare()"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg> 完成分享卡</button>
         <button type="button" class="pill-btn" onclick="openMemoryPhotoPicker()"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> 精選照片</button>
         <button type="button" class="pill-btn" onclick="exportMemoryMarkdown()"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg> 匯出文字行程</button>
         <button type="button" class="pill-btn" onclick="exportMemoryBackup()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> 匯出備份檔</button>
@@ -5863,7 +5854,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         <button type="button" class="guide-tab" data-g="backup" onclick="openGuide('backup')">備份資料</button>
         <button type="button" class="guide-tab" data-g="ai" onclick="openGuide('ai')">請 AI 幫忙</button>
         <button type="button" class="guide-tab" data-g="desktop" onclick="openGuide('desktop')">電腦版</button>
-        <button type="button" class="guide-tab" data-g="share" onclick="openGuide('share')">旅伴與分享</button>
+        <button type="button" class="guide-tab" data-g="share" onclick="openGuide('share')">旅伴與分享卡</button>
         <button type="button" class="guide-tab" data-g="home" onclick="openGuide('home')">加到主畫面</button>
       </div>
 
@@ -5927,7 +5918,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         <ol class="guide-steps">
           <li><div><b>複製</b><small>選單 →「請 AI 幫忙排行程」，寫一句想要什麼，按「複製給 AI 的內容」。</small></div></li>
           <li><div><b>貼給 AI</b><small>ChatGPT、Claude 或 Gemini 都可以，網頁版或 App 都行。</small></div></li>
-          <li><div><b>貼回來</b><small>複製 AI 的整段回覆，按「貼上 AI 回覆」，看過一遍再加進行程。</small></div></li>
+          <li><div><b>貼回來</b><small>複製 AI 的整段回覆，回到「請 AI 幫忙排行程」，按最下面的「貼上 AI 回覆」，看過一遍再加進行程。</small></div></li>
         </ol>
         <div class="guide-prompt" id="aiPromptText">請幫我檢查這份旅行行程：
 1. 每段轉乘、交通的時間夠不夠？
@@ -5952,12 +5943,12 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       </section>
 
       <section class="guide-panel" data-g="share">
-        <h3>和旅伴一起編、分享路線圖</h3>
+        <h3>邀請旅伴一起排、做分享卡</h3>
         <ol class="guide-steps">
-          <li><div><b>邀請旅伴</b><small>登入後，選單 →「管理旅行」→「發佈」，會得到一組邀請碼，傳給旅伴。</small></div></li>
-          <li><div><b>旅伴加入</b><small>旅伴登入後，在帳號視窗輸入邀請碼，就能看到同一份行程。私人筆記和照片不會共用。</small></div></li>
-          <li><div><b>分享路線圖卡</b><small>交通行程的卡片按「分享」，會做成地鐵路線圖卡片，可以直接存圖或發限動。</small></div></li>
-          <li><div><b>倒數和完成卡</b><small>出發前的倒數卡片、旅程結束的完成卡，也都可以分享。</small></div></li>
+          <li><div><b>邀請旅伴</b><small>先登入，再打開選單 →「旅行設定」→「旅伴」，複製邀請碼傳給旅伴。還沒看到邀請碼，就按那一頁最下面的「發佈 / 更新共用行程」。</small></div></li>
+          <li><div><b>旅伴怎麼加入</b><small>旅伴在首頁按「我有旅程邀請碼」；已經在用的人，到選單 →「旅行設定」→「旅行資料」→「用邀請碼加入旅伴的行程」。登入後就能看到同一份行程，私人筆記和照片不會共用。</small></div></li>
+          <li><div><b>路線圖分享卡</b><small>按交通行程右邊的斜箭頭，會做成地鐵路線圖卡片，可以直接存圖或發限動。</small></div></li>
+          <li><div><b>倒數和完成分享卡</b><small>出發前的倒數、旅程結束的完成章，也都能做成分享卡。</small></div></li>
         </ol>
       </section>
 
@@ -6074,6 +6065,22 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       <label class="form-label" for="moodText">寫一句心得 <small>只有你看得到，會出現在分享卡底部</small></label>
       <textarea class="form-input mood-text" id="moodText" rows="3" maxlength="140" placeholder="例如：排隊 40 分鐘，但湯頭值得。" oninput="moodCount()"></textarea>
       <div class="mood-foot"><span id="moodCnt">0 / 140</span><button type="button" class="mini-btn" onclick="moodClear()">清除</button><button type="button" class="pill-btn primary" onclick="saveMoodSheet()">完成</button></div>
+    </div>
+  </div>
+
+  <!-- 用邀請碼加入（v160）：沒登入也能先輸入，碼會留著，登入後自動接著加入 -->
+  <div class="modal-backdrop" id="joinCodeModal" onclick="if (event.target === this) closeJoinCodeSheet()">
+    <div class="modal-sheet join-code-sheet">
+      <div class="modal-header">
+        <div class="modal-title">加入旅伴的行程</div>
+        <button class="pill-btn" onclick="closeJoinCodeSheet()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <label class="form-label" for="joinCodeInput">邀請碼</label>
+      <input type="text" class="form-input" id="joinCodeInput" placeholder="輸入邀請碼，或貼上邀請連結" maxlength="300" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); submitJoinCode(); }" />
+      <p class="join-code-hint" id="joinCodeLoginHint">要先登入才能加入。輸入的邀請碼會留著，登入後自動接著加入。</p>
+      <button type="button" class="google-signin-btn" id="joinCodeLoginBtn" onclick="submitJoinCode()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>使用 Google 帳號登入</span></button>
+      <p class="join-code-hint" id="joinCodeTerms">登入即表示你同意 <a href="terms.html" target="_blank" rel="noopener">服務條款</a> 與 <a href="privacy.html" target="_blank" rel="noopener">隱私權政策</a></p>
+      <button type="button" class="pill-btn primary" id="joinCodeGoBtn" onclick="submitJoinCode()">加入行程</button>
     </div>
   </div>
 
@@ -6371,9 +6378,9 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       <!-- 分頁一：旅伴（原「管理旅行」：邀請碼、成員與權限、參加日期、發佈共用行程） -->
       <div class="u26-ts-pane" id="u26TsPane-members" role="tabpanel" aria-labelledby="u26TsTab-members" hidden>
         <div class="form-card u26-ss-card" id="tmShareSectionCard" style="display:none;">
-          <div class="ss-card-t">只分享一段日子</div>
+          <div class="ss-card-t">只邀請其中幾天</div>
           <div class="ss-card-s">朋友只會看到你選的那幾天，並放進他自己的旅程。</div>
-          <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:10px;" onclick="openShareSection()"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> 分享一段日子給旅伴</button>
+          <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:10px;" onclick="openShareSection()"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> 邀請旅伴加入其中幾天</button>
         </div>
         <div class="form-card u26-codecard">
           <div style="font-size:13.5px; font-weight:900; margin-bottom:6px;" id="adminActiveTripTitle">目前專案</div>
@@ -6491,7 +6498,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           <label class="form-label" style="margin:0;">共享段落（選填）</label>
           <div style="font-size:11.5px; color:var(--sub); margin:4px 0 8px;">把和旅伴共享的那趟旅程掛進來，同一天的共享行程會一起顯示在這趟旅程裡。</div>
           <div id="tmLinksList"></div>
-          <button type="button" id="tmShareSectionBtn" class="pill-btn" style="width:100%; justify-content:center; margin-top:8px; border-style:dashed;" onclick="openShareSection()"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> 分享一段日子給旅伴</button>
+          <button type="button" id="tmShareSectionBtn" class="pill-btn" style="width:100%; justify-content:center; margin-top:8px; border-style:dashed;" onclick="openShareSection()"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> 邀請旅伴加入其中幾天</button>
         </div>
         <button class="pill-btn primary" style="width:100%; justify-content:center; padding:10px; margin-top:4px;" onclick="saveCurrentTripMeta()">儲存修改</button>
       </div>
@@ -6579,7 +6586,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
   <div class="modal-backdrop" id="shareSectionModal">
     <div class="modal-sheet" style="max-width: 440px;">
       <div class="modal-header">
-        <div class="modal-title">分享一段日子給旅伴</div>
+        <div class="modal-title">邀請旅伴加入其中幾天</div>
         <button class="pill-btn" onclick="closeModalBackdrop('shareSectionModal')" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div id="shareSectionBody"></div>
@@ -6683,7 +6690,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       </div>
       <div class="a2hs-note" style="margin-bottom:10px;">這張卡片上可能有：</div>
       <ul id="shareWarnList" style="margin:0 0 10px; padding-left:20px; font-size:13.5px; line-height:1.7;"></ul>
-      <div style="font-size:12.5px; color:var(--sub); line-height:1.6; margin-bottom:12px;">公開發文前，可以用貼圖蓋住、換一個卡片樣式，或等回家再發。</div>
+      <div style="font-size:12.5px; color:var(--sub); line-height:1.6; margin-bottom:12px;">公開發文前，可以用貼紙蓋住、換一個卡片樣式，或等回家再發。</div>
       <label class="sheet-check" style="font-size:12.5px; margin-bottom:12px;"><input type="checkbox" id="shareWarnOff" /> 以後不要再提醒</label>
       <div style="display:flex; gap:8px;">
         <button type="button" class="pill-btn" style="flex:1; justify-content:center; padding:11px;" onclick="closeShareWarn(false)">回去修改</button>
@@ -6698,7 +6705,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         <button type="button" class="ed-save" onclick="shareOrSaveStoryImage()">儲存／分享<svg class="u26-only u26-save-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10.1h13.3l-5.6-5.6 2.7-2.7L22.6 12 12.4 22.2l-2.7-2.7 5.6-5.6H2z" transform="rotate(-45 12 12)"/></svg></button>
       </div>
       <div class="modal-header" style="margin-bottom:8px;">
-        <div class="modal-title">分享旅程</div>
+        <div class="modal-title">行程分享卡</div>
         <button class="pill-btn" onclick="closeShareModal()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
 
@@ -6752,7 +6759,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         <!-- Row 3: Collapsible Tool Drawer Tabs -->
         <div class="share-tool-tabs">
           <button type="button" class="share-tool-tab" id="drawerTab-design" onclick="toggleShareDrawer('design')">路線設計調整</button>
-          <button type="button" class="share-tool-tab" id="drawerTab-stickers" onclick="toggleShareDrawer('stickers')">相片與貼圖</button>
+          <button type="button" class="share-tool-tab" id="drawerTab-stickers" onclick="toggleShareDrawer('stickers')">相片與貼紙</button>
           <button type="button" class="share-tool-tab" id="drawerTab-themes" onclick="toggleShareDrawer('themes')">主題包</button>
         </div>
         <div class="share-drawer-panel" id="shareDrawer-themes">
@@ -6851,9 +6858,9 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
 
           <input type="text" class="form-input" id="sharePolaroidCaption" placeholder="拍立得白邊短註" oninput="onPolaroidCaptionInput(this.value)" style="padding:6px 9px; font-size:12.5px; margin-bottom:8px;" />
 
-          <div style="font-size:11.5px; font-weight:800; margin-top:8px; margin-bottom:4px;">近期常用貼圖</div>
+          <div style="font-size:11.5px; font-weight:800; margin-top:8px; margin-bottom:4px;">近期常用貼紙</div>
           <div id="recentEmojisContainer" style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:10px;"></div>
-          <div style="font-size:11.5px; font-weight:800; margin-bottom:4px;">預設貼圖</div>
+          <div style="font-size:11.5px; font-weight:800; margin-bottom:4px;">預設貼紙</div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="emoji-opt" onclick="addEmojiStickerToStory('☕')">☕</button>
             <button type="button" class="emoji-opt" onclick="addEmojiStickerToStory('🚃')">🚃</button>
@@ -6876,7 +6883,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           <button type="button" class="ed-tab" data-t="tpl" onclick="edSetTab('tpl')"><i><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg></i>版型</button>
           <button type="button" class="ed-tab" data-t="color" onclick="edSetTab('color')"><i><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/></svg></i>配色</button>
           <button type="button" class="ed-tab" data-t="content" onclick="edSetTab('content')"><i><b>Aa</b></i>內容</button>
-          <button type="button" class="ed-tab" data-t="sticker" onclick="edSetTab('sticker')"><i><svg viewBox="0 0 20 20"><path d="M10 2.5l1.9 5.6 5.6 1.9-5.6 1.9L10 17.5l-1.9-5.6L2.5 10l5.6-1.9z"/></svg></i>貼圖</button>
+          <button type="button" class="ed-tab" data-t="sticker" onclick="edSetTab('sticker')"><i><svg viewBox="0 0 20 20"><path d="M10 2.5l1.9 5.6 5.6 1.9-5.6 1.9L10 17.5l-1.9-5.6L2.5 10l5.6-1.9z"/></svg></i>貼紙</button>
         </div>
       </div>
     </div>
@@ -6933,7 +6940,6 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           <div style="flex:1; min-width:0;">
             <div id="u26IdName" class="u26-id-name" style="font-size:16px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" data-notr></div>
             <div style="font-size:12px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="profileAccountEmailText">未登入雲端</div>
-            <div id="cloudUserEmailLabel" style="display:none;"></div>
           </div>
           <div id="cloudLoggedInBox" style="display:none; flex:none;">
             <button type="button" class="mini-btn delete-btn u26-logout" onclick="signOutCloud()">登出</button>
@@ -7146,7 +7152,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
   <div class="modal-backdrop" id="dayRecapShareModal">
     <div class="modal-sheet" style="max-width: 420px;">
       <div class="modal-header">
-        <div class="modal-title">分享今天</div>
+        <div class="modal-title">今天的分享卡</div>
         <button class="pill-btn" onclick="closeModalBackdrop('dayRecapShareModal')" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="ed-seg" id="dayRecapTplSeg" style="display:flex; justify-content:center; margin:0 auto 12px; width:max-content;">
@@ -7166,7 +7172,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
   <div class="modal-backdrop" id="countdownShareModal">
     <div class="modal-sheet" style="max-width: 420px;">
       <div class="modal-header">
-        <div class="modal-title" id="countdownShareTitle">分享倒數</div>
+        <div class="modal-title" id="countdownShareTitle">倒數分享卡</div>
         <button class="pill-btn" onclick="closeModalBackdrop('countdownShareModal')" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div style="text-align:center;">
@@ -8720,6 +8726,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       appState.travelLockMode = !appState.travelLockMode;
       saveAppState();
       renderAll();
+      showToast(appState.travelLockMode ? "行程已鎖定，要改的時候點右上角的鎖" : "已解鎖，可以改行程了");
     }
 
     function syncStickyHeaderOffset() {
@@ -9872,23 +9879,12 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
     }
 
     function renderHeaderAndTabs() {
-      const tripForMenu = getActiveTrip();
-      const adminMenuBtn = document.getElementById("dropdownTripAdminBtn");
-      if (adminMenuBtn) {
-        adminMenuBtn.style.display = (tripForMenu && tripForMenu.shareCode) ? "block" : "none";
-      }
-
       // 旅途中鎖定：用不到切換旅程，上方的旅程列表收起來，畫面多留給行程（2026-12）
       document.body.classList.toggle("travel-locked", !!appState.travelLockMode);
-      const tmBtn = document.getElementById("travelModeBtn");
-      if (tmBtn) {
-        const locked = !!appState.travelLockMode;
-        tmBtn.className = "icon-btn lock-btn" + (locked ? " on" : "");
-        tmBtn.innerHTML = locked ? LOCK_ICON_CLOSED : LOCK_ICON_OPEN;
-        const tip = locked ? "已鎖定（旅途中防誤觸），點一下解鎖" : "編輯中，點一下鎖定";
-        tmBtn.title = tip;
-        tmBtn.setAttribute("aria-label", tip);
-      }
+      const lockBtn = document.getElementById("menuLockBtn");
+      if (lockBtn) lockBtn.innerHTML = appState.travelLockMode ? '解鎖行程 <span class="hd-soon">鎖定中</span>' : '鎖定行程 <span class="hd-soon">防誤觸</span>';
+      const headLock = document.getElementById("headerLockBtn");
+      if (headLock) headLock.style.display = appState.travelLockMode ? "" : "none";
 
       const bar = document.getElementById("tripTabsBar");
       bar.innerHTML = "";
@@ -9913,15 +9909,6 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       nb.setAttribute("aria-haspopup", "dialog");
       nb.onclick = openShelf;
       bar.appendChild(nb);
-
-      // 2026-12 改版：旅程回憶從分頁列移到頂部的蓋章圖示（#u26MemBtn），分頁列只放旅程
-      const archivedCount = appState.trips.filter(isTripArchived).length;
-      const memBtn = document.getElementById("u26MemBtn");
-      if (memBtn) {
-        const memTip = archivedCount > 0 ? `旅程回憶 ${archivedCount}` : "旅程回憶";
-        memBtn.title = memTip;
-        memBtn.setAttribute("aria-label", memTip);
-      }
 
       const floatBtn = document.getElementById("floatingAddBtn");
       if (floatBtn) {
@@ -9971,7 +9958,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           lb.className = "seg-label" + (shLt ? " is-shared" : "");
           lb.innerHTML = `<span data-notr>${escapeHtml(seg.title)}</span>${shLt ? `<span class="seg-sh" title="${segCopyLabel(shLt) || "共享中"}">${ic("users")}</span>` : ""}<i class="seg-caret" aria-hidden="true">▾</i>`;
           lb.setAttribute("aria-haspopup", "menu");
-          lb.setAttribute("aria-label", window.TG_LANG === "en" ? `Section “${seg.title}”${shLt ? ` (${segCopyLabel(shLt) || "shared"})` : ""}: share, rename, remove` : `段落「${seg.title}」${shLt ? `（${segCopyLabel(shLt) || "共享中"}）` : ""}：分享、改名、移除`);
+          lb.setAttribute("aria-label", window.TG_LANG === "en" ? `Section “${seg.title}”${shLt ? ` (${segCopyLabel(shLt) || "shared"})` : ""}: invite, rename, remove` : `段落「${seg.title}」${shLt ? `（${segCopyLabel(shLt) || "共享中"}）` : ""}：邀請、改名、移除`);
           lb.onclick = (ev) => { ev.stopPropagation(); openSegmentMenu(lb); };
           pillsBar.appendChild(lb);
         }
@@ -10031,8 +10018,8 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         // 有段落：週次（W1、W2…）改成段落切換；快速跳天依段落分組
         jumpBar.style.display = "flex";
         document.getElementById("weekTabsContainer").innerHTML = segsAll.map(s => `
-            <button type="button" class="mini-btn seg-jump ${curSeg && curSeg.id === s.id ? 'share-highlight' : ''}" style="padding:3px 8px; font-size:11px; white-space:nowrap;"${curSeg && curSeg.id === s.id && segmentMenuHtml(trip, s) ? ` aria-haspopup="menu" aria-label="${escapeHtml(s.title)}：分享、改名、移除"` : ""} onclick="segJumpTap(event, this, '${s.id}', ${s.startDay})"><span data-notr>${escapeHtml(s.title)}</span>${sharedTripOfSegment(trip, s) ? `<span class="seg-sh" title="共享中">${ic("users")}</span>` : ""}${curSeg && curSeg.id === s.id && segmentMenuHtml(trip, s) ? `<i class="seg-caret" aria-hidden="true">▾</i>` : ""}</button>`).join("");
-        const opt = dIdx => `<option value="${dIdx}" ${dIdx === appState.activeDayIndex ? "selected" : ""}>第 ${dIdx + 1} 天 · ${getDayFormattedDateString(trip.startDate, dIdx)}</option>`;
+            <button type="button" class="mini-btn seg-jump ${curSeg && curSeg.id === s.id ? 'share-highlight' : ''}" style="padding:3px 8px; font-size:11px; white-space:nowrap;"${curSeg && curSeg.id === s.id && segmentMenuHtml(trip, s) ? ` aria-haspopup="menu" aria-label="${escapeHtml(s.title)}：邀請、改名、移除"` : ""} onclick="segJumpTap(event, this, '${s.id}', ${s.startDay})"><span data-notr>${escapeHtml(s.title)}</span>${sharedTripOfSegment(trip, s) ? `<span class="seg-sh" title="共享中">${ic("users")}</span>` : ""}${curSeg && curSeg.id === s.id && segmentMenuHtml(trip, s) ? `<i class="seg-caret" aria-hidden="true">▾</i>` : ""}</button>`).join("");
+        const opt = dIdx => `<option value="${dIdx}" ${dIdx === appState.activeDayIndex ? "selected" : ""}>第 ${dIdx + 1} 天${trip.startDate ? ` · ${getDayFormattedDateString(trip.startDate, dIdx)}` : ""}</option>`;
         let html = "";
         for (let dIdx = 0; dIdx < trip.days.length; dIdx++) {
           const s = segmentOfDay(trip, dIdx);
@@ -10057,7 +10044,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           const qSel = document.getElementById("quickDayJumpSelect");
           qSel.innerHTML = trip.days.map((_, dIdx) => `
             <option value="${dIdx}" ${dIdx === appState.activeDayIndex ? "selected" : ""}>
-              第 ${dIdx + 1} 天 · ${getDayFormattedDateString(trip.startDate, dIdx)}
+              第 ${dIdx + 1} 天${trip.startDate ? ` · ${getDayFormattedDateString(trip.startDate, dIdx)}` : ""}
             </option>
           `).join("");
         } else {
@@ -10136,7 +10123,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const di = appState.activeDayIndex || 0;
       const seg = segmentOfDay(trip, di);
       // 2026-12-17 W1：段落的分享、改名、移除都在段落標籤；這裡留一個「段落…」入口，從日期找也找得到
-      const segMenuBtn = seg && segmentMenuHtml(trip, seg) ? `<button type="button" role="menuitem" onclick="closeDayMenu(); setTimeout(() => openSegmentMenu(document.querySelector('#dayPillsBar .seg-label') || null), 0)">${ic("flag")}<span>${`段落「${escapeHtml(seg.title)}」`}<small>分享給旅伴、改名、移除</small></span></button>` : "";
+      const segMenuBtn = seg && segmentMenuHtml(trip, seg) ? `<button type="button" role="menuitem" onclick="closeDayMenu(); setTimeout(() => openSegmentMenu(document.querySelector('#dayPillsBar .seg-label') || null), 0)">${ic("flag")}<span>${`段落「${escapeHtml(seg.title)}」`}<small>邀請旅伴、改名、移除</small></span></button>` : "";
       const segBtns = !canEditSegments(trip) || (seg && seg.startDay === di) ? ""
           : `<button type="button" role="menuitem" onclick="closeDayMenu(); startSegmentHere()">${ic("flag")}<span>從這天開始新段落<small>${seg ? `把「${escapeHtml(seg.title)}」從這天切開` : "長途旅行分成幾段，比較好找"}</small></span></button>`;
       m.innerHTML = `<button type="button" role="menuitem" onclick="closeDayMenu(); openAddDaySheet()"><b class="dm-plus" aria-hidden="true">＋</b><span>加一天<small>加在這天前面或後面</small></span></button>
@@ -10171,7 +10158,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         if (owner) out += btn(`stopSharingSegment('${shLt.id}')`, "x", "停止共享，行程搬回我的旅程", "旅伴留一份不再更新的副本", "dm-danger");
         else if (currentCloudUser) out += btn(`leaveSharedSegment('${shLt.id}')`, "x", "退出這段共享", "行程留在你的旅程裡，不再更新", "dm-danger");
       } else if (canShareSection(trip)) {
-        out += btn(`openShareSection(${seg.startDay}, ${seg.endDay})`, "users", "分享這一段給旅伴", `朋友只會看到這 ${n} 天`);
+        out += btn(`openShareSection(${seg.startDay}, ${seg.endDay})`, "users", "邀請旅伴加入這一段", `朋友只會看到這 ${n} 天`);
       }
       if (canEditSegments(trip)) {
         out += btn("renameSegmentHere()", "flag", "改段落名稱", `第 ${seg.startDay + 1}～${seg.endDay + 1} 天`);
@@ -10527,8 +10514,8 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const n = segPlanCount(lt), name = segmentShortTitle(lt, host), rg = segHomeRange(host, lt), md = d => d.slice(5).replace("-", "/");
       const grow = rg.grow > 0 ? (en ? `\nYour trip will be extended to ${md(rg.minD)}–${md(rg.maxD)} to fit them.` : `\n你的旅程會延長到 ${md(rg.minD)}～${md(rg.maxD)}，才放得下。`) : "";
       const ok = await u26Confirm(en
-        ? { title: `Stop sharing “${name}”?`, body: `${n} plan${n === 1 ? "" : "s"} will move back into your trip “${host.title}”.${grow}\nYour travel buddies keep a copy that no longer updates. Their mood stamps, photos and notes are not deleted.\nYou can share again any time.`, okText: "Stop sharing and move back", cancelText: "Cancel", danger: true }
-        : { title: `停止共享「${name}」？`, body: `${n} 個行程會搬回你的旅程「${host.title}」。${grow}\n旅伴會留一份不再更新的副本，他們的心情章、照片、筆記都不會刪除。\n之後想再一起排，可以重新分享。`, okText: "停止共享並搬回", cancelText: "取消", danger: true });
+        ? { title: `Stop sharing “${name}”?`, body: `${n} plan${n === 1 ? "" : "s"} will move back into your trip “${host.title}”.${grow}\nYour travel buddies keep a copy that no longer updates. Their mood stamps, photos and notes are not deleted.\nYou can invite them again any time.`, okText: "Stop sharing and move back", cancelText: "Cancel", danger: true }
+        : { title: `停止共享「${name}」？`, body: `${n} 個行程會搬回你的旅程「${host.title}」。${grow}\n旅伴會留一份不再更新的副本，他們的心情章、照片、筆記都不會刪除。\n之後想再一起排，可以重新邀請。`, okText: "停止共享並搬回", cancelText: "取消", danger: true });
       if (!ok) return;
       {
         // 確認視窗開著時雲端可能剛載入完，旅程物件會換新：用 id 重新找（12/18 實測 B1：原本會靜靜結束、什麼都沒發生）
@@ -10613,19 +10600,6 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
     // 每天看「全部／只看自己／只看共享」：只存在這台裝置，不同步
     let linkedViewMode = "all";
     function setLinkedViewMode(m) { linkedViewMode = m; renderTimelineCards(); }
-    // 跳到共享段落的那一天（在那邊打卡、蓋心情章，紀錄存在自己在那趟的手札）
-    function openLinkedSegmentDay(tripId, j, itemId) {
-      const lt = appState.trips.find(t => t.id === tripId);
-      if (!lt) return;
-      appState.activeTripId = lt.id;
-      appState.activeDayIndex = Math.max(0, Math.min(lt.days.length - 1, j));
-      saveAppState();
-      renderAll();
-      refreshRealtimeWeather(false);
-      const en = window.TG_LANG === "en";
-      showToast(en ? `Now in “${lt.title}”. Tap the trip name at the top and pick your trip to go back.` : `已切到「${lt.title}」，點上方的旅程名稱，選你的旅程就能回去`);
-      if (itemId) requestAnimationFrame(() => { const c = document.getElementById(`card_${itemId}`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); });
-    }
     function segmentOfDay(trip, idx) { return tripSegments(trip).find(s => idx >= s.startDay && idx <= s.endDay) || null; }
     function canEditSegments(trip) { return !appState.travelLockMode && !isTripCompanionView(trip); }
     // 在 at 插入一天（ref＝原本選中的那天）：新的一天歸到 ref 所在的段落；後面的段落整段往後一天
@@ -10944,7 +10918,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       u += `<span class="u26-tco-sign">${u26Sign(Ls[Ls.length - 1], last.toNo, last)}</span><b class="u26-tco-st">${nm(last.to, last.railRegion)}</b></div>`;
       u += `<div class="u26-tray">
           ${!appState.travelLockMode ? `<button type="button" onclick="openItemModal('${item.id}')">${u26Ic("edit")}<span>編輯</span></button>` : ""}
-          <button type="button" class="u26-tray-sh" onclick="openShareModal('${item.id}', 0)">${u26Ar(-45)}<span>分享</span></button>
+          <button type="button" class="u26-tray-sh" onclick="openShareModal('${item.id}', 0)">${u26Ar(-45)}<span>分享卡</span></button>
           <button type="button"${item.mapUrl ? ' class="u26-on"' : ""} onclick="openExternalGoogleMap('${item.id}')">${u26Ic("pin")}<span>地圖</span></button>
           ${tripStartedNow || isCancel ? `<button type="button"${isCancel ? ' class="u26-on"' : ""} onclick="toggleItemStatus('${item.id}', 'cancelled')">${u26Ic(isCancel ? "undo" : "x")}<span>${isCancel ? "復原" : "未搭乘"}</span></button>` : ""}
           ${!appState.travelLockMode && canMoveItem(item) ? `<button type="button" onclick="openMoveDaySheet('${item.id}')">${u26Ic("cal")}<span>換天</span></button>` : ""}
@@ -10953,7 +10927,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         </div></div>`;
       h += `<div class="tc-acts">
           ${!appState.travelLockMode ? `<button type="button" class="pill-btn" onclick="openItemModal('${item.id}')">編輯</button>` : ""}
-          <button type="button" class="pill-btn" onclick="openShareModal('${item.id}', 0)">分享</button>
+          <button type="button" class="pill-btn" onclick="openShareModal('${item.id}', 0)">分享卡</button>
           <button type="button" class="pill-btn" onclick="openExternalGoogleMap('${item.id}')">地圖</button>
           ${tripStartedNow || isCancel ? `<button type="button" class="pill-btn${isCancel ? " on" : ""}" onclick="toggleItemStatus('${item.id}', 'cancelled')">${isCancel ? "復原" : "未搭乘"}</button>` : ""}
           ${!appState.travelLockMode && canMoveItem(item) ? `<button type="button" class="pill-btn" onclick="openMoveDaySheet('${item.id}')">換天</button>` : ""}
@@ -11168,7 +11142,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       return "next";
     }
     function u26ShareBtn(tier, onclick) {
-      return `<button type="button" class="u26-share u26-sh-${tier}" onclick="${onclick}" aria-label="分享" title="分享">${u26Ar(-45)}</button>`;
+      return `<button type="button" class="u26-share u26-sh-${tier}" onclick="${onclick}" aria-label="分享卡" title="分享卡">${u26Ar(-45)}</button>`;
     }
     function u26LegColor(l) { const L = connLegLine(l); return (L && L.c) || l.customColor || "#B9B3A8"; }
     function u26ConnStripe(item) {
@@ -11276,7 +11250,6 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
             <div class="u26-empty-d" style="font-size:13px;">點擊底部「＋」加入新行程</div>
             <div class="u26-empty-acts" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:14px;">
               <button type="button" class="mini-btn u26-lnk" onclick="openAiHelp()"><span>請 AI 幫忙排</span>${u26Ar(0)}</button>
-              <button type="button" class="mini-btn u26-lnk" onclick="pasteAiReply()"><span>貼上 AI 回覆</span>${u26Ar(0)}</button>
               <button type="button" class="mini-btn u26-lnk" onclick="openCsvImportModal()"><span>用試算表一次匯入</span>${u26Ar(0)}</button>
               <button type="button" class="mini-btn u26-lnk u26-lnk-ink" onclick="openGuide('csv')"><span>看使用教學</span>${u26Ar(0)}</button>
             </div>
@@ -11294,11 +11267,11 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       if (recapHtml) container.insertAdjacentHTML("beforeend", recapHtml);
       const tripStartedNow = tripHasStarted(trip);   // 完成／取消：出發後才出現
       const nums = spotNumbers(day.items || []);         // 編號只算景點，交通細條不算
-      // V19：「全部／只看自己／只看共享」放進當日資訊卡；Timetable 的「分享成卡片 ↗」放在時刻表最後
+      // V19：「全部／只看自己／只看共享」放進當日資訊卡；Timetable 的「做成分享卡 ↗」放在時刻表最後
       const u26 = u26On();
       if (sharedAll.length && !(u26 && u26SyncDayView(linkedViewToggleHtml(viewMode)))) container.insertAdjacentHTML("beforeend", linkedViewToggleHtml(viewMode));
       if (!sharedAll.length) u26SyncDayView("");
-      const ttShareHtml = `<button type="button" class="pill-btn tt-share" onclick="openDayListShare()">${u26 ? `<span>分享成卡片</span>${u26Ar(-45)}` : `${ic("upload")} 分享成卡片`}</button>`;
+      const ttShareHtml = `<button type="button" class="pill-btn tt-share" onclick="openDayListShare()">${u26 ? `<span>做成分享卡</span>${u26Ar(-45)}` : `${ic("upload")} 做成分享卡`}</button>`;
       if (isTimetableCompactMode && !u26) container.insertAdjacentHTML("beforeend", ttShareHtml);
 
       // 兩張行程卡之間還沒有交通：放一個低調的「＋ 交通」（2026-12，景點先決定、交通之後再補）
@@ -11360,7 +11333,6 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
 
           const baseCost = Number(item.cost) || 0;
           const extras = Array.isArray(item.extraExpenses) ? item.extraExpenses : [];
-          const extraSum = extras.reduce((acc, ex) => acc + (Number(ex.amount) || 0), 0);
           const cur = item.currency || "NT$";
 
           let financeHtml = "";
@@ -11482,7 +11454,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
                 <button class="footer-text-btn${u26PhotoN ? " u26-on" : ""}" onclick="triggerQuickPhotoUpload('${item.id}', false)">${u26Ic("photo")}<span>照片</span>${u26PhotoN ? `<i class="u26-n" data-notr>${u26PhotoN}</i>` : ""}</button>
                 <button class="footer-text-btn${baseCost > 0 || extras.length > 0 ? " u26-on" : ""}" onclick="toggleQuickExpenseDrawer('${item.id}')">${u26Ic("wallet")}<span>消費</span></button>
                 <button class="footer-text-btn ${item.mapUrl ? "map-set" : ""}" onclick="openExternalGoogleMap('${item.id}')" title="${item.mapUrl ? "打開已儲存的地點，要導航在地圖裡按「路線」" : "用行程名稱搜尋地點，要導航在地圖裡按「路線」"}" aria-label="${item.mapUrl ? "地圖（已設定地點）" : "地圖"}">${u26Ic("pin")}<span>地圖</span></button>
-                <button class="footer-text-btn share-text" onclick="openShareModal('${item.id}', 0)">分享</button>
+                <button class="footer-text-btn share-text" onclick="openShareModal('${item.id}', 0)">分享卡</button>
                 ${u26 && !sh && (tripStartedNow || isCancel) && !isDone ? `<button class="footer-text-btn u26-cancel-btn${isCancel ? " u26-on" : ""}" onclick="toggleItemStatus('${item.id}', 'cancelled')">${u26Ic(isCancel ? "undo" : "x")}<span>${isCancel ? "復原" : "取消"}</span></button>` : ""}
                 ${!appState.travelLockMode && !sh && canMoveItem(item) ? `<button class="footer-text-btn" onclick="openMoveDaySheet('${item.id}')">${u26Ic("cal")}<span>換天</span></button>` : ""}
                 ${!appState.travelLockMode && !sh && canMoveToShared(trip, tlDayIdx, item) ? `<button class="footer-text-btn u26-mts" onclick="moveItemToShared('${item.id}')">${u26Ic("users")}<span>移到共享</span></button>` : ""}
@@ -11602,7 +11574,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       if (d.done) {
         box.innerHTML = `<div class="ss-done">
             <span class="u26-ss-ic u26-only" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span>
-            <p data-notr>${en ? `Shared <b>“${escapeHtml(d.done.title)}”</b>. Send the link to your friends: they can put these ${d.done.days} days into their own trip.` : `已分享<b>「${escapeHtml(d.done.title)}」</b>。把連結傳給旅伴，他點開就能把這 ${d.done.days} 天放進自己的旅程。`}</p>
+            <p data-notr>${en ? `<b>“${escapeHtml(d.done.title)}”</b> is ready. Send the link to your friends: they can put these ${d.done.days} days into their own trip.` : `<b>「${escapeHtml(d.done.title)}」</b>準備好了。把邀請連結傳給旅伴，他點開就能把這 ${d.done.days} 天放進自己的旅程。`}</p>
             <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:12px;" onclick="sendInviteLink(shareSectionDraft && shareSectionDraft.done && shareSectionDraft.done.code, shareSectionDraft && shareSectionDraft.done && shareSectionDraft.done.title)"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg> 傳邀請連結</button>
             ${document.body.classList.contains("ui26")
               ? `<div class="u26-stub big"><div><small>旅伴邀請碼</small><b data-notr>${escapeHtml(d.done.code)}</b></div><button type="button" onclick="copyShareSectionCode()">複製</button></div>`
@@ -11615,16 +11587,16 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const opt = (sel) => trip.days.map((_, i) => `<option value="${i}"${i === sel ? " selected" : ""}>${u26 ? "" : `${en ? `Day ${i + 1}` : `第 ${i + 1} 天`} · `}${getDayFormattedDateString(trip.startDate, i)}</option>`).join("");
       const c = shareSectionCounts(trip, d.a, d.b);
       const loggedIn = !!currentCloudUser;
-      box.innerHTML = `<p class="ss-hint">這幾天的行程會分享給旅伴，仍然留在你的旅程裡。朋友只看得到這幾天，並放進他自己的旅程。</p>
+      box.innerHTML = `<p class="ss-hint">這幾天的行程會和旅伴共享，仍然留在你的旅程裡。朋友只看得到這幾天，並放進他自己的旅程。</p>
         <label class="form-label">名稱（旅伴看得到）</label>
         <input id="ssName" class="form-input" type="text" maxlength="60" value="${escapeHtml(d.name)}" data-notr />
         <div class="ss-range">
           <div><label class="form-label">從</label><select id="ssFrom" class="form-input" onchange="shareSectionRange()">${opt(d.a)}</select></div>
           <div><label class="form-label">到</label><select id="ssTo" class="form-input" onchange="shareSectionRange()">${opt(d.b)}</select></div>
         </div>
-        <div class="ss-sum" data-notr>${en ? `${d.b - d.a + 1} days · ${c.move} plan${c.move === 1 ? "" : "s"} shared${c.keep ? ` · ${c.keep} private plan${c.keep === 1 ? "" : "s"} not shared` : ""}` : `共 <b>${d.b - d.a + 1}</b> 天 · 分享 <b>${c.move}</b> 個行程${c.keep ? ` · <b>${c.keep}</b> 個私人行程不分享` : ""}`}</div>
-        ${loggedIn ? "" : `<div class="ss-warn">要先登入才能分享。</div>`}
-        <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:11px; margin-top:10px;" onclick="${loggedIn ? "createSharedSection()" : "closeModalBackdrop('shareSectionModal'); openCloudModal()"}">${loggedIn ? "分享並取得邀請連結" : "先登入"}</button>`;
+        <div class="ss-sum" data-notr>${en ? `${d.b - d.a + 1} days · ${c.move} plan${c.move === 1 ? "" : "s"} shared${c.keep ? ` · ${c.keep} private plan${c.keep === 1 ? "" : "s"} not shared` : ""}` : `共 <b>${d.b - d.a + 1}</b> 天 · 共享 <b>${c.move}</b> 個行程${c.keep ? ` · <b>${c.keep}</b> 個私人行程不共享` : ""}`}</div>
+        ${loggedIn ? "" : `<div class="ss-warn">要先登入才能邀請旅伴。</div>`}
+        <button type="button" class="pill-btn primary" style="width:100%; justify-content:center; padding:11px; margin-top:10px;" onclick="${loggedIn ? "createSharedSection()" : "closeModalBackdrop('shareSectionModal'); openCloudModal()"}">${loggedIn ? "取得邀請連結" : "先登入"}</button>`;
     }
     function shareSectionRange() {
       const d = shareSectionDraft; if (!d) return;
@@ -11643,13 +11615,13 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const en = window.TG_LANG === "en";
       d.asking = true;   // 等回答的時候不要重複按
       const go = await u26Confirm(en
-        ? `Share days ${a + 1}–${b + 1} (${fmt(a)}–${fmt(b)}) with friends?\n\n・${c.move} plan${c.move === 1 ? "" : "s"} will be shared and stay in your trip, marked “Shared”\n${c.keep ? `・${c.keep} private plan${c.keep === 1 ? "" : "s"} won’t be shared\n` : ""}・Friends who join only see these ${n} days`
-        : `把第 ${a + 1}～${b + 1} 天（${fmt(a)}～${fmt(b)}）分享給旅伴？\n\n・${c.move} 個行程會分享給旅伴，仍然留在你的旅程裡，標上「共享」\n${c.keep ? `・${c.keep} 個私人行程不分享\n` : ""}・朋友加入後只看得到這 ${n} 天`);
+        ? `Invite travel buddies to days ${a + 1}–${b + 1} (${fmt(a)}–${fmt(b)})?\n\n・${c.move} plan${c.move === 1 ? "" : "s"} will be shared with them and stay in your trip, marked “Shared”\n${c.keep ? `・${c.keep} private plan${c.keep === 1 ? "" : "s"} won’t be shared\n` : ""}・Buddies who join only see these ${n} days`
+        : `邀請旅伴加入第 ${a + 1}～${b + 1} 天（${fmt(a)}～${fmt(b)}）？\n\n・${c.move} 個行程會和旅伴共享，仍然留在你的旅程裡，標上「共享」\n${c.keep ? `・${c.keep} 個私人行程不共享\n` : ""}・朋友加入後只看得到這 ${n} 天`);
       d.asking = false;
       if (!go || shareSectionDraft !== d) return;
       // 12/18 實測 B5：確認時雲端可能剛載入完、旅程物件換新；用舊物件搬會讓連結掉在舊物件上，變成單獨一趟「· 段落」
       trip = appState.trips.find(t => t.id === d.tripId);
-      if (!trip || !canShareSection(trip) || b >= trip.days.length) return void u26Alert(window.TG_LANG === "en" ? "Your trip changed while you were deciding. Nothing was shared. Please try again." : "旅程剛剛有變動，沒有分享出去，請再試一次。");
+      if (!trip || !canShareSection(trip) || b >= trip.days.length) return void u26Alert(window.TG_LANG === "en" ? "Your trip changed while you were deciding. Nothing was shared. Please try again." : "旅程剛剛有變動，還沒邀請成功，請再試一次。");
       d.busy = true;
       // 搬動前先存一份本機備份
       saveLocalBackup("BEFORE_SHARE_SECTION");   // 不等它寫完：快照是當下同步取的；這裡多等一下，雲端可能剛好把旅程物件換新
@@ -12194,7 +12166,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       document.getElementById("moveDayList").innerHTML = (trip.days || []).map((d, i) => {
         const n = (d.items || []).length;
         return `<button type="button" class="move-day-opt${i === cur ? " cur" : ""}" ${i === cur ? "disabled" : ""} onclick="moveItemToDay(${i})">
-          <b>${escapeHtml(dayLabelText(i))}</b><span>${escapeHtml(getDayFormattedDateString(trip.startDate, i))}</span>
+          <b>${escapeHtml(dayLabelText(i))}</b><span>${trip.startDate ? escapeHtml(getDayFormattedDateString(trip.startDate, i)) : ""}</span>
           <small>${i === cur ? (window.TG_LANG === "en" ? "Now" : "目前") : (window.TG_LANG === "en" ? `${n} plan${n === 1 ? "" : "s"}` : `${n} 個行程`)}</small></button>`;
       }).join("");
       openModalBackdrop("moveDayModal");
@@ -13133,7 +13105,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       if (!sel) return;
       const cur = item && itemEditCtx ? itemEditCtx.dayIdx : (appState.activeDayIndex || 0);   // 共享卡片：用共享段落裡的那一天，兩趟出發日可能不同
       sel.innerHTML = (trip.days || []).map((d, i) =>
-        `<option value="${i}"${i === cur ? " selected" : ""}>${escapeHtml(dayLabelText(i) + "・" + getDayFormattedDateString(trip.startDate, i))}</option>`).join("");
+        `<option value="${i}"${i === cur ? " selected" : ""}>${escapeHtml(dayLabelText(i) + (trip.startDate ? "・" + getDayFormattedDateString(trip.startDate, i) : ""))}</option>`).join("");
       sel.disabled = !!(item && !canMoveItem(item));
     }
     // 新增行程時「加到」：預設自己的旅程；這天有共享段落而且自己是那趟的管理員，可以改成加到共享段落（P5）
@@ -13750,7 +13722,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       });
       linked.forEach(id => rows.push(`<label class="tm-link-row missing"><input type="checkbox" value="${escapeHtml(id)}" checked /><span><b>${en ? "Shared trip not found" : "找不到這趟共享旅程"}</b><small>${en ? "You may have left it. Untick to remove." : "可能已經退出或被移出，取消勾選就會移除"}</small></span></label>`));
       document.getElementById("tmLinksList").innerHTML = rows.length ? rows.join("")
-        : `<div class="tm-link-empty">${en ? "No shared trips overlap these dates yet. Create one for the days with your travel buddies and share it, or join theirs with an invite code." : "還沒有日期重疊的共享旅程。可以另外建立和旅伴同行那幾天的旅程並分享，或用邀請碼加入旅伴的旅程。"}</div>`;
+        : `<div class="tm-link-empty">${en ? "No shared trips overlap these dates yet. Create one for the days with your travel buddies and invite them, or join theirs with an invite code." : "還沒有日期重疊的共享旅程。可以另外建立和旅伴同行那幾天的旅程再邀請他們，或用邀請碼加入旅伴的旅程。"}</div>`;
     }
     function tmReadLinks() {
       const box = document.getElementById("tmLinksBox");
@@ -13787,7 +13759,9 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const segProblem = segRows ? tmSegmentsProblem(segRows) : "";
       if (segProblem) { u26Toast(segProblem); return; }
       trip.title = document.getElementById("tmTitleInput").value.trim() || "未命名旅行";
-      trip.startDate = document.getElementById("tmStartDateInput").value;
+      const startV = document.getElementById("tmStartDateInput").value;
+      if (startV && startV !== trip.startDate) noteDatePicked(trip.id);
+      trip.startDate = startV;
       const bAmt = Math.max(0, Number(document.getElementById("tmBudgetInput").value) || 0);
       if (bAmt) trip.budget = { amount: bAmt, currency: document.getElementById("tmBudgetCur").value };
       else delete trip.budget;
@@ -14019,6 +13993,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           items: []
         }))
       });
+      if (opts.startDate) noteDatePicked(newId);
       appState.activeTripId = newId;
       appState.activeDayIndex = 0;
       saveAppState();
@@ -14179,8 +14154,8 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           try { do { again = false; await orig.apply(this, args); } while (again); }
           finally {
             running = null;
-            // 點到圖上的貼圖時，面板不會自己展開、也不會自己換分頁（會擋住畫面、影響編輯）。
-            // 只有使用者已經打開「貼圖」分頁時，才更新「已選取貼圖」那一列。
+            // 點到圖上的貼紙時，面板不會自己展開、也不會自己換分頁（會擋住畫面、影響編輯）。
+            // 只有使用者已經打開「貼紙」分頁時，才更新「已選取貼紙」那一列。
             if (typeof edRender === "function" && activeStickerId !== edLastSticker) { if (edTab === "sticker") edRender(); else edLastSticker = activeStickerId; }
           }
         })();
@@ -14569,7 +14544,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         const top = isPol
           ? `<div class="ed-stkbar"><span>已選取拍立得</span><button type="button" class="ed-chip on" onclick="openPolaroidEditor('sticker')">編輯照片</button><button type="button" class="ed-chip" onclick="bringSelectedStickerToFront()">移到最前</button><button type="button" class="ed-chip" onclick="sendSelectedStickerToBack()">移到最後</button><button type="button" class="ed-chip danger" onclick="removeSelectedStorySticker();edRender()">刪除</button></div>`
           : activeStickerId
-          ? `<div class="ed-stkbar"><span>已選取貼圖</span><button type="button" class="ed-chip" onclick="bringSelectedStickerToFront()">移到最前</button><button type="button" class="ed-chip" onclick="sendSelectedStickerToBack()">移到最後</button><button type="button" class="ed-chip danger" onclick="removeSelectedStorySticker();edRender()">刪除</button></div>`
+          ? `<div class="ed-stkbar"><span>已選取貼紙</span><button type="button" class="ed-chip" onclick="bringSelectedStickerToFront()">移到最前</button><button type="button" class="ed-chip" onclick="sendSelectedStickerToBack()">移到最後</button><button type="button" class="ed-chip danger" onclick="removeSelectedStorySticker();edRender()">刪除</button></div>`
           : pk
             ? `<div class="ed-stkbar"><b>${escapeHtml(en ? pk.nameEn : pk.name)}</b><span class="ed-free">免費</span><span class="ed-pack-by" data-notr>${en ? "by " : "插畫："}${escapeHtml(en ? pk.artistEn : pk.artist)}${pk.url ? ` · <a href="${pk.url}" target="_blank" rel="noopener">${en ? "More work" : "看更多作品"}</a>` : ""}</span></div>`
             : `<div class="ed-stkbar"><span class="ed-stkhint">點貼紙包看全部貼紙</span></div>`;
@@ -14680,7 +14655,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         type: "polaroid",
         img: imgEl,
         dataUrl: p.dataUrl,
-        caption: "",   // 每張拍立得的短註各自分開（2026-12）：新貼圖從空白開始
+        caption: "",   // 每張拍立得的短註各自分開（2026-12）：新貼紙從空白開始
         x: 340 + (storyStickerLayers.length * 60) % 400,
         y: 1020 + (storyStickerLayers.length * 45) % 240,
         scale: 0.9,
@@ -14716,7 +14691,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       });
     }
 
-    // 大張拍立得（版型）的短註：存在照片上。拍立得貼圖的短註各自存在貼圖上，在浮動編輯框裡改（2026-12）
+    // 大張拍立得（版型）的短註：存在照片上。拍立得貼紙的短註各自存在貼紙上，在浮動編輯框裡改（2026-12）
     function onPolaroidCaptionInput(val) {
       if (currentShareItem && currentShareItem.photos && currentShareItem.photos[selectedSharePhotoIndex]) {
         currentShareItem.photos[selectedSharePhotoIndex].caption = val;
@@ -14742,7 +14717,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       },
     ];
     let STICKER_PACKS = BUILTIN_STICKER_PACKS.slice();
-    // 收藏的貼紙包：在果醬派對按「收藏」才會出現在分享卡編輯器的「貼圖」裡（插畫家變多時編輯器不會塞滿）
+    // 收藏的貼紙包：在果醬派對按「收藏」才會出現在分享卡編輯器的「貼紙」裡（插畫家變多時編輯器不會塞滿）
     // 蛋白人這包是預設，每個人一開始就有；至少要保留一組
     const DEFAULT_STICKER_PACKS = ["naobao"];
     function collectedPackIds() {
@@ -14757,11 +14732,11 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       if (i >= 0) {
         if (ids.length <= 1) return showToast("至少要保留一組貼紙");
         ids.splice(i, 1);
-        showToast("已從貼圖移除");
+        showToast("已從貼紙移除");
       } else {
         ids.push(id);
         track("sticker_collect", id);
-        showToast("收藏好了。做分享卡時按「貼圖」就找得到");
+        showToast("收藏好了。做分享卡時按「貼紙」就找得到");
       }
       appState.stickerCollection = ids;
       if (edStickerPack && !ids.includes(edStickerPack)) edStickerPack = null;
@@ -17054,9 +17029,9 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       ctx.fillText(`${stampTime} ${stampStatus}`.trim(), 0, 26);
       ctx.restore();
 
-      ctx.restore(); // 結束安全區縮放（貼圖維持畫布座標）
+      ctx.restore(); // 結束安全區縮放（貼紙維持畫布座標）
 
-      // 4b. 底部的日期與網址：畫在最底層（主題裝飾、使用者貼的照片和貼圖都蓋在它上面，2026-12-11 修正浮在照片上）
+      // 4b. 底部的日期與網址：畫在最底層（主題裝飾、使用者貼的照片和貼紙都蓋在它上面，2026-12-11 修正浮在照片上）
       ctx.save();
       ctx.translate(storyLay.tx, storyLay.ty);
       ctx.scale(storyLay.s, storyLay.s);
@@ -17075,7 +17050,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       ctx.globalAlpha = 1;
       ctx.restore();
 
-      // 主題的裝飾層：在卡片之上、使用者貼的貼圖之下
+      // 主題的裝飾層：在卡片之上、使用者貼的貼紙之下
       if (theme && theme.overlay) drawImageCover(ctx, theme.overlay, 0, 0, W, H);
 
       // 5. Render All Free Multi-Polaroid & Emoji Stickers on Top
@@ -18405,6 +18380,26 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       else st.err = String(err || (navigator.onLine ? "連線失敗" : "目前離線")).slice(0, 120);
       updateCloudSyncLine();
     }
+    // 從雲端讀資料失敗也留紀錄（v160）：只存在這台裝置，只記時間、哪一步、錯誤代碼，不記旅程內容，也不另外送出。
+    // 帳號設定的同步狀態看得到；使用者按「意見回饋」時，會列在「會一起送出的資訊」裡
+    function noteCloudPullError(step, err) {
+      const st = appState.cloudSync = appState.cloudSync || {}, msg = String((err && err.message) || "");
+      const code = !navigator.onLine ? "offline" : /fetch|network|load failed|timed? ?out/i.test(msg) ? "network"
+        : String((err && (err.code || err.status || err.name)) || "error").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 24) || "error";
+      console.warn("[Tabigram] cloud pull failed:", step, code);
+      st.pullLog = [...(Array.isArray(st.pullLog) ? st.pullLog : []), { t: Date.now(), step, code }].slice(-5);
+      st.pullErr = code;
+      saveAppState();
+      updateCloudSyncLine();
+    }
+    function cloudPullLogText() {
+      const log = (appState.cloudSync && appState.cloudSync.pullLog) || [], en = window.TG_LANG === "en";
+      const steps = { journals: "手札", trips: "旅程", shared: "共享旅程", merge: "合併" };
+      const recent = (Array.isArray(log) ? log : []).filter(x => x && Date.now() - x.t < 7 * 86400000);
+      if (!recent.length) return "";
+      const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+      return (en ? "Recent cloud loading problems: " : "最近讀取雲端失敗：") + recent.map(x => `${when(x.t)} ${en ? x.step : steps[x.step] || x.step} (${x.code})`).join(en ? "; " : "、");
+    }
     function showCloudSyncBadge(ok) {
       const badge = document.getElementById("cloudSyncStatusBadge"), text = document.getElementById("syncText");
       if (!badge || !text) return;
@@ -18434,6 +18429,10 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       if (st.err) {
         el.className = "sync-line bad";
         el.textContent = `上次同步沒有成功（${st.err}）。行程還在這台裝置上，連上網路或下次修改時會自動再試。`;
+      } else if (st.pullErr) {
+        el.className = "sync-line bad";
+        const why = st.pullErr === "network" ? "連線失敗" : st.pullErr === "offline" ? "目前離線" : st.pullErr;
+        el.textContent = `上次讀取雲端沒有成功（${why}）。行程還在這台裝置上，下次打開會自動再試。`;
       } else if (st.at) {
         el.className = "sync-line ok";
         el.textContent = `已同步到雲端・${fmtSyncTime(st.at)}。換手機、電腦登入同一個帳號就看得到。`;
@@ -18591,10 +18590,6 @@ function initSupabaseClient() {
       openProfileModal();
       const sheet = document.querySelector("#profileModal .modal-sheet");
       if (sheet) sheet.scrollTop = 0;
-    }
-
-    function closeCloudModal() {
-      closeProfileModal();
     }
 
     // 成員清單：優先用資料庫函式 get_trip_members（只回傳名稱/Email，不外洩私人手札）；尚未建立函式時退回舊查詢
@@ -18921,7 +18916,6 @@ function initSupabaseClient() {
       outBox.style.display = "none";
       inBox.style.display = "block";
       updateCloudSyncLine();
-      document.getElementById("cloudUserEmailLabel").textContent = currentCloudUser.email || "已登入旅人";
       u26RenderIdCard();
     }
 
@@ -18929,18 +18923,12 @@ function initSupabaseClient() {
       if (!sbClient || !currentCloudUser) return;
       const trip = getActiveTrip();
       
-      // Update both cloud modal & admin modal elements if they exist
-      const countEl1 = document.getElementById("cloudCompanionCountText");
-      const listEl1 = document.getElementById("cloudCompanionListText");
       const countEl2 = document.getElementById("adminCompanionCountText");
       const listEl2 = document.getElementById("adminCompanionListText");
 
-      if (countEl1) countEl1.textContent = "統計中...";
       if (countEl2) countEl2.textContent = "統計中...";
 
       if (!trip.shareCode) {
-        if (countEl1) countEl1.textContent = "尚未發佈";
-        if (listEl1) listEl1.textContent = "";
         if (countEl2) countEl2.textContent = "尚未發佈";
         if (listEl2) listEl2.textContent = "";
         return;
@@ -18949,8 +18937,6 @@ function initSupabaseClient() {
       const { data, error } = await fetchTripMembers(trip.id);
 
       if (error || !data) {
-        if (countEl1) countEl1.textContent = "尚未讀取到旅伴資料";
-        if (listEl1) listEl1.textContent = "";
         if (countEl2) countEl2.textContent = "尚未讀取到旅伴資料";
         if (listEl2) listEl2.textContent = "";
         return;
@@ -18969,97 +18955,8 @@ function initSupabaseClient() {
         return `• ${escapeHtml(label)}${roleBadge}`;
       }).join("<br/>");
 
-      if (countEl1) countEl1.textContent = statsStr;
-      if (listEl1) listEl1.innerHTML = listStr;
       if (countEl2) countEl2.textContent = statsStr;
       if (listEl2) listEl2.innerHTML = listStr;
-    }
-
-    // === Email + 密碼登入（全程留在目前視窗，桌面 App 也適用，不需寄信）===
-    function readCloudCredentials() {
-      initSupabaseClient();
-      const email = (document.getElementById("cloudEmailInput").value || "").trim();
-      const password = document.getElementById("cloudPasswordInput").value || "";
-      if (!sbClient) { u26Toast("雲端服務尚未載入，請確認網路連線後再試。"); return null; }
-      if (!email) { u26Toast("請輸入 Email 信箱"); return null; }
-      if (password.length < 8) { u26Toast("密碼至少需要 8 碼"); return null; }
-      return { email, password };
-    }
-
-    function setPasswordButtonsBusy(busy) {
-      const si = document.getElementById("pwSignInBtn");
-      const su = document.getElementById("pwSignUpBtn");
-      if (si) { si.disabled = busy; si.style.opacity = busy ? "0.6" : "1"; }
-      if (su) { su.disabled = busy; su.style.opacity = busy ? "0.6" : "1"; }
-    }
-
-    function finishCloudLogin(session) {
-      currentCloudUser = session.user;
-      // 已經登入的人不用再看入口頁（2026-12-10 重測發現：用密碼登入後入口頁還蓋在上面）
-      if (document.documentElement.classList.contains("landing-open")) hideLanding();
-      const pw = document.getElementById("cloudPasswordInput");
-      if (pw) pw.value = "";
-      updateCloudButtonBadge();
-      renderCloudModalUI();
-    }
-
-    async function cloudSignInWithPassword() {
-      const cred = readCloudCredentials();
-      if (!cred) return;
-      setPasswordButtonsBusy(true);
-      try {
-        const { data, error } = await sbClient.auth.signInWithPassword(cred);
-        if (error) {
-          const msg = (error.message || "").toLowerCase();
-          if (msg.includes("invalid login credentials")) {
-            u26Alert("登入失敗：Email 或密碼不正確。\n第一次使用請改用「使用 Google 帳號登入」。");
-          } else if (msg.includes("email not confirmed")) {
-            u26Alert("這個帳號還沒完成 Email 驗證，請改用 Google 帳號登入。");
-          } else {
-            u26Alert("登入失敗：" + error.message);
-          }
-          return;
-        }
-        if (data && data.session) finishCloudLogin(data.session);
-      } catch (e) {
-        u26Alert("登入時發生錯誤：" + (e && e.message ? e.message : e));
-      } finally {
-        setPasswordButtonsBusy(false);
-      }
-    }
-
-    async function cloudSignUpWithPassword() {
-      const cred = readCloudCredentials();
-      if (!cred) return;
-      setPasswordButtonsBusy(true);
-      try {
-        const { data, error } = await sbClient.auth.signUp(cred);
-        if (error) {
-          const msg = (error.message || "").toLowerCase();
-          if (msg.includes("already registered")) {
-            u26Alert("這個 Email 已經註冊過了，請直接按「登入」。");
-          } else if (msg.includes("password")) {
-            u26Alert("密碼不符合規則：" + error.message);
-          } else {
-            u26Alert("註冊失敗：" + error.message);
-          }
-          return;
-        }
-        if (data && data.session) {
-          finishCloudLogin(data.session);
-          return;
-        }
-        // 沒有 session：Email 已被註冊（Supabase 會隱藏此資訊），或後台仍開啟 Confirm email
-        if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-          u26Alert("這個 Email 已經註冊過了，請直接按「登入」。");
-        } else {
-          u26Alert("註冊已送出，但後台仍開啟「Confirm email」，需要先收信確認才能登入。\n請到 Supabase 的 Authentication → Sign In / Providers → Email 關閉 Confirm email。");
-        }
-      } catch (e) {
-        u26Alert("註冊時發生錯誤：" + (e && e.message ? e.message : e));
-      } finally {
-        setPasswordButtonsBusy(false);
-      }
     }
 
     async function signOutCloud() {
@@ -19945,12 +19842,41 @@ function initSupabaseClient() {
       if (!silent) u26Toast("你的私人備註、心情印章、拍立得與額外消費已安全備份至雲端");
     }
 
+    // 用邀請碼加入的小視窗（v160）：入口頁「我有旅程邀請碼」直接開這裡
+    function openJoinCodeSheet(code) {
+      const inp = document.getElementById("joinCodeInput");
+      inp.value = code || pendingJoinCode() || "";
+      renderJoinCodeSheet();
+      openModalBackdrop("joinCodeModal");
+      setTimeout(() => inp.focus(), 300);
+    }
+    function closeJoinCodeSheet() { closeModalBackdrop("joinCodeModal"); }
+    // 沒登入：說明＋登入按鈕；已登入：加入按鈕
+    function renderJoinCodeSheet() {
+      const out = !currentCloudUser;
+      ["joinCodeLoginHint", "joinCodeLoginBtn", "joinCodeTerms"].forEach(id => { document.getElementById(id).style.display = out ? "" : "none"; });
+      document.getElementById("joinCodeGoBtn").style.display = out ? "none" : "";
+    }
+    async function submitJoinCode() {
+      const code = parseInviteCode(document.getElementById("joinCodeInput").value);
+      if (code.length < 4) return void u26Toast("請輸入邀請碼（6 或 8 碼），或貼上邀請連結");
+      const btn = document.getElementById(currentCloudUser ? "joinCodeGoBtn" : "joinCodeLoginBtn");
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        if (!currentCloudUser) { setPendingJoin(code); await cloudSignInWithGoogle(); return; }   // 登入完由 handlePendingInvite 接著加入
+        setPendingJoin("");
+        closeJoinCodeSheet();
+        if (await joinByShareCode(code) === false) openJoinCodeSheet(code);   // 找不到這個碼：留著讓使用者改
+      } finally { btn.disabled = false; }
+    }
+
     // Companion joins a shared trip using 6-char invite code
     async function joinTripByShareCode() {
       const code = parseInviteCode(document.getElementById("joinShareCodeInput").value);
       if (!currentCloudUser) {
         if (code) setPendingJoin(code);   // 登入完自動接著加入
-        u26Toast("請先登入，才能用邀請碼加入旅伴的行程。"); closeTripManager(); openCloudModal(); return;
+        closeTripManager(); openJoinCodeSheet(code); return;
       }
       if (code.length < 4) return void u26Toast("請輸入邀請碼（6 或 8 碼），或貼上邀請連結");
       return joinByShareCode(code);
@@ -19962,7 +19888,8 @@ function initSupabaseClient() {
       const { data: tripRow, error } = await fetchTripByShareCode(code);
 
       if (error || !tripRow) {
-        return void u26Alert((error && error.message) || "找不到此邀請碼的行程，請確認拼寫是否正確。");
+        await u26Alert((error && error.message) || "找不到此邀請碼的行程，請確認拼寫是否正確。");
+        return false;
       }
 
       const { data: journalRow } = await sbClient
@@ -20045,6 +19972,8 @@ function initSupabaseClient() {
       history.replaceState({}, document.title, u.pathname + u.search + u.hash);
     }
     let inviteFlowBusy = false, inviteAsked = false, inviteAskEntry = null;
+    // 正要用邀請碼加入：不再跳「第一次使用」視窗叫人輸入一次（v160）
+    function inviteWaiting() { return inviteFlowBusy || !!pendingJoinCode() || !!parseInviteCode(location.search); }
     // 開 App、登入完成時都會呼叫：有待處理的邀請就接著走
     async function handlePendingInvite() {
       const fromUrl = parseInviteCode(location.search);
@@ -20065,10 +19994,13 @@ function initSupabaseClient() {
         openCloudModal();
         return;
       }
+      closeJoinCodeSheet();
       if (inviteAskEntry) { const e = inviteAskEntry; inviteAskEntry = null; e.close(false); }
       inviteFlowBusy = true;
       setPendingJoin(""); clearJoinParam();
-      try { await joinByShareCode(code); } finally { inviteFlowBusy = false; }
+      let joined;
+      try { joined = await joinByShareCode(code); } finally { inviteFlowBusy = false; }
+      if (joined === false && !fromUrl) openJoinCodeSheet(code);   // 打錯了：留著讓使用者改
     }
     function tripDateRangeText(t) {
       const md = d => (d || "").slice(5).replace("-", "/").replace(/^0/, "").replace("/0", "/");
@@ -20206,20 +20138,24 @@ function initSupabaseClient() {
       pullReflections();   // 即時心得（另一張表，失敗不影響行程同步）
       try {
         const basesBefore = new Map(syncBaseMem);   // 抓的途中如果剛好傳完一份，抓到的可能是傳之前的舊手札
-        const { data: myJournals } = await sbClient
+        let readOk = true;
+        const { data: myJournals, error: journalsErr } = await sbClient
           .from("user_journals")
           .select("*")
           .eq("user_id", currentCloudUser.id);
+        if (journalsErr) { readOk = false; noteCloudPullError("journals", journalsErr); }
 
-        const { data: ownedTrips } = await sbClient
+        const { data: ownedTrips, error: ownedErr } = await sbClient
           .from("trips")
           .select("*")
           .eq("owner_id", currentCloudUser.id);
+        if (ownedErr) { readOk = false; noteCloudPullError("trips", ownedErr); }
 
         const journalTripIds = (myJournals || []).map(j => j.trip_id);
         let sharedTrips = [], sharedOk = true;
         if (journalTripIds.length > 0) {
-          const { data } = await sbClient.from("trips").select("*").in("id", journalTripIds);
+          const { data, error: sharedErr } = await sbClient.from("trips").select("*").in("id", journalTripIds);
+          if (sharedErr) { readOk = false; noteCloudPullError("shared", sharedErr); }
           sharedOk = !!data;
           sharedTrips = data || [];
         }
@@ -20320,7 +20256,7 @@ function initSupabaseClient() {
           }
         });
 
-        if (allCloudMap.size === 0 && !tripsHaveContent(appState.trips) && !localStorage.getItem("TABIGRAM_ONBOARDED_" + currentCloudUser.id)) {
+        if (allCloudMap.size === 0 && !tripsHaveContent(appState.trips) && !localStorage.getItem("TABIGRAM_ONBOARDED_" + currentCloudUser.id) && !inviteWaiting()) {
           localStorage.setItem("TABIGRAM_ONBOARDED_" + currentCloudUser.id, "1");
           const obDate = document.getElementById("onboardTripDateInput");
           if (obDate) obDate.value = cdLocalDateStr();
@@ -20343,7 +20279,8 @@ function initSupabaseClient() {
         await uploadLocalOnlyTrips();
         pullFlightStamps().catch(() => {});   // 轉機章（另一張表，失敗不影響行程同步；雲端還沒執行 V19 時安靜略過）
         lastCloudPullAt = Date.now();
-      } catch (e) {}
+        if (readOk && appState.cloudSync && appState.cloudSync.pullErr) { delete appState.cloudSync.pullErr; saveAppState(); updateCloudSyncLine(); }
+      } catch (e) { if (currentCloudUser) noteCloudPullError("merge", e); }   // 中途登出不算失敗
     }
     // 這台裝置上有內容、但還沒存到雲端的旅程：登入後自動補上傳
     async function uploadLocalOnlyTrips() {
@@ -20363,8 +20300,6 @@ function initSupabaseClient() {
       pullAllCloudTripsAndMerge();
     });
     // 控制右上角選單的展開與收合
-    const LOCK_ICON_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.4"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"/></svg>';
-    const LOCK_ICON_CLOSED = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.4"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
     function toggleHeaderDropdown() {
       const menu = document.getElementById("headerDropdownMenu");
       if (!menu) return;
@@ -20445,6 +20380,7 @@ function initSupabaseClient() {
 
     // 動態更新下拉選單的登入/帳號狀態、個人設定與頭像
     function updateCloudButtonBadge() {
+      renderJoinCodeSheet();
       if (currentCloudUser && appState.lastCloudUserId !== currentCloudUser.id) {
         // 個人資料上雲之前（舊版）本機的名字屬於上一次登入的帳號：先記下來，換帳號時不帶過去
         if (!appState.profileSyncUid && appState.profileOwnerHint === undefined) appState.profileOwnerHint = appState.lastCloudUserId || "";
@@ -20912,9 +20848,6 @@ function initSupabaseClient() {
       renderTripAdminMembersList();
     }
 
-    function closeTripAdminModal() {
-      closeTripManager();
-    }
     function u26CopyAdminShareCode() {
       const code = String((document.getElementById("adminShareCodeText") || {}).textContent || "").trim();
       if (!code || !navigator.clipboard) return;
@@ -20980,7 +20913,7 @@ function initSupabaseClient() {
     async function removeTripMember(targetUserId) {
       const memberRow = tripAdminMemberRows.find(r => r.user_id === targetUserId);
       const label = (memberRow && memberRow.journal_data && memberRow.journal_data.userDisplayName) || "這位成員";
-      if (!(await u26Confirm({ title: `確定要將「${label}」從此旅程移除嗎？`, body: "對方的筆記、照片與消費紀錄會保留在他自己那邊，但不能再看到這趟旅程。\n移除後分享碼會自動更換，舊分享碼立即失效。", okText: "移除成員", danger: true }))) return;
+      if (!(await u26Confirm({ title: `確定要將「${label}」從此旅程移除嗎？`, body: "對方的筆記、照片與消費紀錄會保留在他自己那邊，但不能再看到這趟旅程。\n移除後邀請碼會自動更換，舊邀請碼立即失效。", okText: "移除成員", danger: true }))) return;
       const trip = getActiveTrip();
       const { data, error } = await sbClient.rpc("remove_trip_member", { p_trip_id: trip.id, p_user_id: targetUserId });
       if (error) return void u26Alert("移除失敗：" + error.message);
@@ -20989,7 +20922,7 @@ function initSupabaseClient() {
       saveAppState();
       const codeText = document.getElementById("adminShareCodeText");
       if (codeText) codeText.textContent = trip.shareCode;
-      u26Alert(`已移除「${label}」。\n新的分享碼：${trip.shareCode}\n舊分享碼已失效，請把新分享碼傳給還要加入的人。`);
+      u26Alert(`已移除「${label}」。\n新的邀請碼：${trip.shareCode}\n舊邀請碼已失效，請把新邀請碼傳給還要加入的人。`);
       renderTripAdminMembersList();
       renderAll();
     }
@@ -21004,6 +20937,7 @@ function initSupabaseClient() {
       if (code.length < 4) return void u26Toast("請輸入有效的邀請碼");
       
       closeOnboardingModal();
+      if (!currentCloudUser) return openJoinCodeSheet(code);
       openTripManager();
       const modalInp = document.getElementById("joinShareCodeInput");
       if (modalInp) {
@@ -21020,7 +20954,8 @@ function initSupabaseClient() {
       trip.startDate = startDate;
       // 個人資料（名字）不在第一次開始時跳出（2026-12 試用調查：打斷第一個「開始」），改在發佈共享旅程、加入旅程時再問
       const endDate = document.getElementById("onboardTripEndInput").value;
-      if (endDate) {
+      if (endDate) {   // 動過日期，回程才會有值
+        noteDatePicked(trip.id);
         const want = Math.min(120, cdCalendarDaysBetween(startDate, endDate) + 1);
         const last = trip.days[trip.days.length - 1];
         while (want > trip.days.length) trip.days.push(makeEmptyDay(last));
@@ -21072,6 +21007,7 @@ function initSupabaseClient() {
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
           updateSolarTrackDots();
+          if (forgetGuessedDates()) { saveAppState(); renderAll(); }   // 一直沒關、隔天才切回來
           refreshRealtimeWeather(false);
           safeAutoRefreshTimeline();
           tickTripCountdown(true);
@@ -22845,7 +22781,6 @@ function initSupabaseClient() {
       return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
     }
 
-    const CD_TYPE_ICON = { spot: "📍", transit: "🚃", flight: "✈️", roadtrip: "🚗" };
 
     let countdownState = { tripId: null, schedule: [], signature: "" };
 
@@ -22984,7 +22919,7 @@ function initSupabaseClient() {
               <div class="cd-line1">${view.live ? '<span class="cd-now-dot"></span>' : ""}<span data-cd="l1"></span></div>
               <div class="cd-line2 ${view.target ? "cd-link" : ""}" data-cd="l2" ${view.target ? 'role="button" tabindex="0" onclick="jumpToCountdownTarget()"' : ""}></div>
             </div>
-            ${view.share ? '<button type="button" class="pill-btn cd-share" onclick="openCountdownShare()" title="分享倒數卡片">分享</button>' : ""}
+            ${view.share ? '<button type="button" class="pill-btn cd-share" onclick="openCountdownShare()" title="倒數分享卡">分享卡</button>' : ""}
           </div>
           <div class="cd-bar"><i data-cd="bar"></i></div>`;
         countdownState.target = view.target || null;
@@ -23046,7 +22981,7 @@ function initSupabaseClient() {
           const ds = getDayFormattedDateString(trip.startDate, di).replace(/ \((.)\)$/, "（$1）");
           const n = Math.max(1, (trip.days || []).length);
           const grp = (k, len, label) => `<div class="u26-fg"><div class="u26-fd">${Array.from({ length: len }, (_, i) => `<span class="u26-flap" data-k="${k}${i}"></span>`).join("")}</div><small>${label}</small></div>`;
-          box.innerHTML = `<div class="u26-cd-head"><b data-notr>${escapeHtml(trip.title || "")}</b>${view.share ? `<button type="button" class="u26-share u26-sh-next" onclick="openCountdownShare()" aria-label="分享倒數" title="分享倒數">${u26Ar(-45)}</button>` : ""}</div>
+          box.innerHTML = `<div class="u26-cd-head"><b data-notr>${escapeHtml(trip.title || "")}</b>${view.share ? `<button type="button" class="u26-share u26-sh-next" onclick="openCountdownShare()" aria-label="倒數分享卡" title="倒數分享卡">${u26Ar(-45)}</button>` : ""}</div>
             <div class="u26-flaps" role="img" aria-label="">${grp("d", dStr.length, en ? "days" : "天")}${grp("h", 2, en ? "hrs" : "時")}${grp("m", 2, en ? "min" : "分")}</div>
             <div class="u26-cd-line">${en ? `Departs ${escapeHtml(ds)} · ${n} day${n === 1 ? "" : "s"}` : `${escapeHtml(ds)}出發 · 共 ${n} 天`}</div>`;
         }
@@ -23077,7 +23012,7 @@ function initSupabaseClient() {
         const left = view.mode === "post"
           ? `<button type="button" class="tg-ring cd-stamp-mini u26-pg-stamp" onclick="openTripStamp()" aria-label="查看旅程完成章" title="查看旅程完成章"></button>`
           : `<b class="u26-num u26-pg-day" data-cd="big"></b>`;
-        prog.innerHTML = `<div class="u26-pg-row">${left}<span class="u26-pg-txt" data-cd="l"></span>${view.share ? `<button type="button" class="u26-share u26-sh-next" onclick="openCountdownShare()" aria-label="分享旅途進度" title="分享旅途進度">${u26Ar(-45)}</button>` : ""}</div><div class="u26-pg-bar"><i data-cd="bar"></i></div>`;
+        prog.innerHTML = `<div class="u26-pg-row">${left}<span class="u26-pg-txt" data-cd="l"></span>${view.share ? `<button type="button" class="u26-share u26-sh-next" onclick="openCountdownShare()" aria-label="旅途進度分享卡" title="旅途進度分享卡">${u26Ar(-45)}</button>` : ""}</div><div class="u26-pg-bar"><i data-cd="bar"></i></div>`;
       }
       const set = (k, v) => { const el = prog.querySelector(`[data-cd="${k}"]`); if (el && el.textContent !== v) el.textContent = v; };
       if (view.mode === "during") {
@@ -23281,7 +23216,7 @@ function initSupabaseClient() {
     async function openCountdownShare() {
       shareCardMode = "countdown";
       const t = document.getElementById("countdownShareTitle");
-      if (t) t.textContent = "分享倒數";
+      if (t) t.textContent = "倒數分享卡";
       if (!(await refreshCountdownSharePreview())) return;
       openModalBackdrop("countdownShareModal");
     }
@@ -23594,18 +23529,12 @@ function initSupabaseClient() {
     });
     function landingAction(kind) {
       track("landing_cta", kind);
-      if (shouldGuideInApp()) { openInAppGuide(kind); return; }   // 在 LINE、IG 裡：先提醒換到瀏覽器
+      if (kind !== "join" && shouldGuideInApp()) { openInAppGuide(kind); return; }   // 在 LINE、IG 裡：先提醒換到瀏覽器（邀請碼先讓人輸入，登入時再換，碼會一起帶過去）
       hideLanding();
       if (kind === "login") {
         openCloudModal();
       } else if (kind === "join") {
-        // 加入旅伴的行程在「我的旅程」裡；還沒登入就先登入
-        if (!currentCloudUser) { openCloudModal(); return; }
-        openTripManager();
-        setTimeout(() => {
-          const inp = document.getElementById("joinShareCodeInput");
-          if (inp) { inp.scrollIntoView({ block: "center" }); inp.focus(); }
-        }, 300);
+        openJoinCodeSheet();
       } else {
         const trip = getActiveTrip();
         const hasItems = (trip.days || []).some(d => (d.items || []).length > 0);
@@ -23821,8 +23750,28 @@ function openDayTarget(today) {
       return a.slice(0, 4) === b.slice(0, 4) ? `${a} – ${b.slice(5)}` : `${a} – ${b}`;
     }
 
+    // 自動開的空旅程，日期只是「建立那天」，不是使用者選的：過了那天就清掉（v160；App 的 forgetGuessedDates）。
+    // 不清的話，隔幾天才加第一個行程，整趟會馬上被當成結束、收進回憶。
+    // countdownFrom 是第一次有日期那天：和出發日同一天才算猜的；使用者自己選過日期的旅程記在 datePickedTripIds，不清
+    function forgetGuessedDates() {
+      const today = cdLocalDateStr(), picked = Array.isArray(appState.datePickedTripIds) ? appState.datePickedTripIds : [];
+      let changed = false;
+      (appState.trips || []).forEach(t => {
+        if (!t || !t.startDate || t.startDate !== t.countdownFrom || picked.includes(t.id) || t.shareCode || (t.days || []).length > 1) return;
+        if (!DEFAULT_TRIP_TITLES.test(String(t.title || "").trim()) || tripsHaveContent([t]) || tripLinks(t).length) return;
+        const end = tripEndDateStr(t);
+        if (!end || end >= today) return;
+        t.startDate = ""; delete t.countdownFrom; changed = true;
+      });
+      return changed;
+    }
+    function noteDatePicked(tripId) {
+      appState.datePickedTripIds = [...(Array.isArray(appState.datePickedTripIds) ? appState.datePickedTripIds : []).filter(id => id !== tripId), tripId].slice(-200);
+    }
+
     // 已結束的旅程離開上方分頁；剛結束的那一趟蓋一枚完成章
     function archiveFinishedTrips() {
+      if (forgetGuessedDates()) saveAppState();
       const trips = appState.trips || [];
       const active = trips.find(t => t.id === appState.activeTripId);
       if (active && isTripArchived(active) && viewingMemoryTripId !== active.id) {
@@ -23830,7 +23779,7 @@ function openDayTarget(today) {
         if (next) {
           appState.activeTripId = next.id;
         } else {
-          const fresh = normalizeTrip({ id: "trip_" + Date.now(), title: "我的下一趟旅程", startDate: cdLocalDateStr() });
+          const fresh = normalizeTrip({ id: "trip_" + Date.now(), title: "我的下一趟旅程", startDate: "" });   // 還不知道哪天去：日期留空，之後自己選
           trips.push(fresh);
           appState.activeTripId = fresh.id;
         }
@@ -24727,7 +24676,7 @@ function tripShelf(today) {
       memoryShareTripId = memoryDetailTripId;
       shareCardMode = "memory";
       const t = document.getElementById("countdownShareTitle");
-      if (t) t.textContent = "分享完成卡";
+      if (t) t.textContent = "完成分享卡";
       closeModalBackdrop("memoryDetailModal");
       if (!(await refreshCountdownSharePreview())) return;
       openModalBackdrop("countdownShareModal");
@@ -28157,7 +28106,7 @@ function tripShelf(today) {
     // opts：{ cat, context（會附在訊息後面一起送出）, placeholder }
     function openFeedback(opts = {}) {
       feedbackCat = opts.cat || "";
-      feedbackCtx = opts.context || "";
+      feedbackCtx = opts.context || cloudPullLogText();
       document.querySelectorAll(".fb-cat").forEach(b => b.classList.toggle("on", b.dataset.cat === feedbackCat));
       document.getElementById("feedbackMessageInput").value = "";
       document.getElementById("feedbackMessageInput").placeholder = opts.placeholder || "想說什麼都可以，一句話也很好";
@@ -28225,7 +28174,7 @@ function tripShelf(today) {
       if (document.body.classList.contains("ui26")) {
         // 2026-12 介面改版（第 5 批）：每個貼紙包是一張貼紙底紙；貼紙微微歪斜、白色刀模邊，點一下會掀起來；最後一張的角翹著
         const more = rest.length ? `<button type="button" class="jam-more" onclick="jamShowAll=!jamShowAll;renderJamShowcase()">${jamShowAll ? "收起" : `看全部（還有 ${rest.length} 組）`}</button>` : "";
-        box.innerHTML = `<div class="u26-jam-intro">插畫家、設計師做的旅行貼紙，收藏後在分享卡的「貼圖」裡用。</div>` + shown.map((pk, pi) => `<div class="u26-jpack">
+        box.innerHTML = `<div class="u26-jam-intro">插畫家、設計師做的旅行貼紙，收藏後在分享卡的「貼紙」裡用。</div>` + shown.map((pk, pi) => `<div class="u26-jpack">
           <div class="u26-jsheet">
             <div class="u26-jhd"><span>${pk.featured ? "本季精選・免費" : "已上架・免費"}</span><span data-notr>${en ? `${pk.items.length} stickers` : `${pk.items.length} 張`} · No.${String(pi + 1).padStart(2, "0")}</span></div>
             <div class="u26-jgrid">${pk.items.map(([f, zh, enName], i) => `<button type="button" class="u26-jst${i === pk.items.length - 1 ? " peel" : ""}" style="--r:${((u26Hash(pk.id + f) % 13) - 6)}deg" aria-pressed="false" aria-label="${escapeHtml(en ? enName : zh)}" onclick="this.classList.toggle('up');this.setAttribute('aria-pressed',this.classList.contains('up'))"><img crossorigin="anonymous" src="${artStickerSrc(pk, f)}" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>
@@ -28234,8 +28183,8 @@ function tripShelf(today) {
             <div class="u26-jby" data-notr>${en ? "Illustrations: " : "插畫："}${escapeHtml(en ? pk.artistEn : pk.artist)}${pk.url ? ` · <a href="${pk.url}" target="_blank" rel="noopener">${en ? "See more work" : "看更多作品"} →</a>` : ""}</div>
           </div>
           ${owned.includes(pk.id)
-            ? `<div class="jam-own"><span class="jam-how" style="margin:0;">已收藏・做分享卡時按「貼圖」就找得到</span>${owned.length > 1 ? `<button type="button" class="pill-btn" onclick="toggleCollectPack('${pk.id}')">移除</button>` : ""}</div>`
-            : `<button type="button" class="pill-btn primary jam-collect" onclick="toggleCollectPack('${pk.id}')">收藏到貼圖</button>`}
+            ? `<div class="jam-own"><span class="jam-how" style="margin:0;">已收藏・做分享卡時按「貼紙」就找得到</span>${owned.length > 1 ? `<button type="button" class="pill-btn" onclick="toggleCollectPack('${pk.id}')">移除</button>` : ""}</div>`
+            : `<button type="button" class="pill-btn primary jam-collect" onclick="toggleCollectPack('${pk.id}')">收藏到貼紙</button>`}
         </div>`).join("") + more;
         return;
       }
@@ -28250,8 +28199,8 @@ function tripShelf(today) {
           </div>
           <div class="jam-grid">${pk.items.map(([f, zh, enName]) => `<span title="${escapeHtml(en ? enName : zh)}"><img crossorigin="anonymous" src="${artStickerSrc(pk, f)}" alt="${escapeHtml(en ? enName : zh)}" loading="lazy" decoding="async"></span>`).join("")}</div>
           ${owned.includes(pk.id)
-            ? `<div class="jam-own"><span class="jam-how" style="margin:0;">已收藏・做分享卡時按「貼圖」就找得到</span>${owned.length > 1 ? `<button type="button" class="pill-btn" onclick="toggleCollectPack('${pk.id}')">移除</button>` : ""}</div>`
-            : `<button type="button" class="pill-btn primary jam-collect" onclick="toggleCollectPack('${pk.id}')">收藏到貼圖</button>`}
+            ? `<div class="jam-own"><span class="jam-how" style="margin:0;">已收藏・做分享卡時按「貼紙」就找得到</span>${owned.length > 1 ? `<button type="button" class="pill-btn" onclick="toggleCollectPack('${pk.id}')">移除</button>` : ""}</div>`
+            : `<button type="button" class="pill-btn primary jam-collect" onclick="toggleCollectPack('${pk.id}')">收藏到貼紙</button>`}
         </div>`).join("") + (rest.length ? `<button type="button" class="jam-more" onclick="jamShowAll=!jamShowAll;renderJamShowcase()">${jamShowAll ? "收起" : `看全部（還有 ${rest.length} 組）`}</button>` : "");
     }
     let jamShowAll = false;
@@ -28264,49 +28213,55 @@ function tripShelf(today) {
     }
 
     // ---------- 刪除帳號 ----------
+    // 把雲端某個資料夾刪到空（沒有 id 的是資料夾，往裡面找）。一次最多列 1000 個，刪完再列一次，直到真的列不出東西。
+    // 列不到、刪不掉、刪了還在，都會丟出錯誤（和 App 的 AccountDeletion.empty 同樣規則）
+    async function emptyCloudFolder(bucketName, path) {
+      const bucket = sbClient.storage.from(bucketName), tried = new Set();
+      for (;;) {
+        const { data, error } = await bucket.list(path, { limit: 1000 });
+        if (error || !Array.isArray(data)) throw error || new Error("list failed");
+        if (!data.length) return;
+        if (data.some(x => tried.has(x.name))) throw new Error("still there");   // 沒有權限時，刪除不會回報錯誤，但檔案還在
+        data.forEach(x => tried.add(x.name));
+        for (const d of data) if (d.id == null) await emptyCloudFolder(bucketName, `${path}/${d.name}`);
+        const files = data.filter(x => x.id != null).map(x => `${path}/${x.name}`);
+        if (files.length) {
+          const { error: rmErr } = await bucket.remove(files);
+          if (rmErr) throw rmErr;
+        }
+      }
+    }
     async function deleteMyAccount() {
       if (!sbClient || !currentCloudUser) return void u26Toast("請先登入要刪除的帳號。");
       const email = currentCloudUser.email || "";
-      if (!(await u26Confirm({ title: `確定要刪除帳號 ${email} 嗎？`, body: "會一起刪除：\n・你建立的旅程（旅伴也會看不到）\n・你的私人手札和上傳的照片\n\n這台裝置上的資料不受影響。刪除後無法復原。", okText: "繼續刪除帳號", danger: true }))) return;
+      if (!(await u26Confirm({ title: `確定要刪除帳號 ${email} 嗎？`, body: "會一起刪除：\n・你建立的旅程（旅伴也會看不到）\n・你的私人手札和上傳的照片\n\n這台裝置上，這個帳號的旅程也會清掉。刪除後無法復原。", okText: "繼續刪除帳號", danger: true }))) return;
       const typed = await u26Prompt({ title: "請輸入「刪除」兩個字確認：", value: "", okText: "刪除帳號" });
       if (!["刪除", "delete"].includes((typed || "").trim().toLowerCase())) return void u26Toast("沒有刪除帳號。");
       if (!currentCloudUser) return;
       const uid = currentCloudUser.id;
       showLogoLoader("正在刪除帳號…");
+      let stage = "check";   // 走到哪一步：check 還沒動、files 正在刪檔案、account 檔案刪完了、done 帳號已經刪了
       try {
-        // 0. 先確認可以刪除：自己擁有、仍有其他旅伴的旅程會擋下來（不刪任何照片）
+        // 0. 先確認可以刪除：自己擁有、仍有其他旅伴的旅程會擋下來（不刪任何照片）。查不到也停：不然照片刪了，帳號卻被擋住
         const blk = await sbClient.rpc("account_deletion_blockers");
-        if (!blk.error && Array.isArray(blk.data) && blk.data.length) {
+        if (blk.error || !Array.isArray(blk.data)) throw blk.error || new Error("blockers unavailable");
+        if (blk.data.length) {
           hideLogoLoader();
           return void u26Alert("還不能刪除帳號：你擁有的這些旅程還有其他旅伴。\n"
             + blk.data.map(b => "・" + (b.title || "未命名旅程")).join("\n")
             + "\n\n請先刪除這些旅程（旅伴的筆記與照片會保留在他們那邊），或等之後版本提供「移交給共同管理員」。帳號與照片都沒有被刪除。");
         }
-        // 1. 先刪自己上傳的照片（路徑：使用者ID/旅程ID/照片ID.jpg）
-        const bucket = sbClient.storage.from(PHOTO_BUCKET);
-        const { data: folders } = await bucket.list(uid, { limit: 1000 });
-        for (const f of folders || []) {
-          const { data: files } = await bucket.list(`${uid}/${f.name}`, { limit: 1000 });
-          const paths = (files || []).map(x => `${uid}/${f.name}/${x.name}`);
-          if (paths.length) await bucket.remove(paths);
-        }
-        // 1.5 旅行卡帶的錄音和封面（路徑：使用者ID/檔名）
-        try {
-          const tb = sbClient.storage.from("tape-media");
-          const { data: tf } = await tb.list(uid, { limit: 1000 });
-          const tp = (tf || []).map(x => `${uid}/${x.name}`);
-          if (tp.length) await tb.remove(tp);
-        } catch (e) {}
-        // 1.6 大頭照（路徑：使用者ID/avatar-亂數.jpg）
-        try {
-          const ab = sbClient.storage.from(AVATAR_BUCKET);
-          const { data: af } = await ab.list(uid, { limit: 100 });
-          const ap = (af || []).map(x => `${uid}/${x.name}`);
-          if (ap.length) await ab.remove(ap);
-        } catch (e) {}
+        // 1. 先把雲端的檔案刪乾淨：照片、旅行卡帶的錄音和封面、大頭照。有一個刪不掉就停（v160），帳號刪了就沒有人能再刪這些檔案
+        stage = "files";
+        photoUploadPausedUntil = Date.now() + 10 * 60 * 1000;   // 刪的時候不要又傳新的上去；已經在傳的先等它傳完
+        await Promise.allSettled([...photoUploadsInFlight.values()]);
+        for (const b of [PHOTO_BUCKET, "tape-media", AVATAR_BUCKET]) await emptyCloudFolder(b, uid);
+        if (!currentCloudUser || currentCloudUser.id !== uid) throw new Error("signed out");
+        stage = "account";
         // 2. 再刪資料表與登入帳號
         const { error } = await sbClient.rpc("delete_my_account");
         if (error) throw error;
+        stage = "done";
         try { await sbClient.auth.signOut(); } catch (e) {}
         currentCloudUser = null;
         [...syncBaseMem.keys()].forEach(k => { if (k.startsWith(`J:${uid}:`)) dropSyncBase(k); });   // 手札的同步基準有筆記、花費、位置，不留在裝置上
@@ -28328,14 +28283,21 @@ function tripShelf(today) {
         renderAll();
       } catch (e) {
         hideLogoLoader();
-        u26Alert("刪除時發生問題，帳號沒有刪除。\n請稍後再試，或來信 support@tabigram.info 協助處理。");
+        if (stage !== "check") photoUploadPausedUntil = 0;
+        console.warn("[Tabigram] 刪除帳號停在", stage, e && (e.code || e.name));
+        u26Alert({
+          check: "帳號還沒刪除\n目前連不上，所以什麼都沒有刪。連上網路後再按一次「刪除帳號」，或來信 support@tabigram.info。",
+          files: "帳號還沒刪除\n雲端的照片或錄音沒有全部刪掉，所以先停下來，有些可能已經刪了。連上網路後再按一次「刪除帳號」，會接著刪完，或來信 support@tabigram.info。",
+          account: "帳號還沒刪完\n雲端的照片和錄音已經刪掉，最後一步沒有成功。再按一次「刪除帳號」就會繼續，或來信 support@tabigram.info。",
+          done: "帳號已經刪除。謝謝你用過 Tabigram。"
+        }[stage]);
       }
     }
 
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v159";
+    const APP_VERSION = "v160";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -28661,7 +28623,7 @@ function tripShelf(today) {
           ${moods ? `<div class="dr-moods" aria-label="今天的心情">${moods}</div>` : ""}
           ${photos.length ? `<div class="dr-photos">${photos.map(p => p.shared ? `<img src="${safeImgSrc(p.src)}" alt="" loading="lazy">` : `<img src="${safeImgSrc(p.src)}" alt="" loading="lazy" onclick="openShareModal('${p.id}', ${p.pIdx})">`).join("")}</div>` : ""}
           ${!R.checkins && !moods && !photos.length ? `<p class="dr-tip">明天到每個地方時按「我到了」、蓋個心情章，回顧會更豐富。</p>` : ""}
-          <button type="button" class="pill-btn dr-share" onclick="openDayRecapShare(${idx}, 'summary')">${ic("upload")} 分享今天</button>
+          <button type="button" class="pill-btn dr-share" onclick="openDayRecapShare(${idx}, 'summary')">${ic("upload")} 今天的分享卡</button>
         </section>`;
     }
     // 當日回顧的小地圖：當天已到達的景點依序連線（示意圖，不載入地圖元件）；點一下打開當日分享卡的地圖版型
@@ -29253,12 +29215,7 @@ function tripShelf(today) {
       track("inapp_guide", "stay");
       inAppGuideSkipped = true;
       closeModalBackdrop("inAppModal");
-      if (action === "google") {
-        openCloudModal();
-        setTimeout(() => { const inp = document.getElementById("cloudEmailInput"); if (inp) inp.focus(); }, 300);
-      } else {
-        landingAction(action);
-      }
+      landingAction(action);
     }
     // action：start / join / login（入口頁的按鈕）或 google（Google 登入）
     function openInAppGuide(action) {
@@ -29270,7 +29227,7 @@ function tripShelf(today) {
       const canJump = app === "LINE" || pf.android || (pf.ios && iosMajorVersion() >= 17);
       document.getElementById("inAppGuideTitle").textContent = google ? "這裡沒辦法用 Google 登入" : "換到瀏覽器打開";
       const intro = google
-        ? `Google 不允許在 ${app || "App"} 裡面登入。換到 ${browser} 就能用 Google 登入，或在這裡改用 Email 登入。`
+        ? `Google 不允許在 ${app || "App"} 裡面登入。換到 ${browser} 就能用 Google 登入。`
         : `你現在是在 ${app || "App"} 裡面打開 Tabigram。換到 ${browser} 用會更完整：`;
       const why = google ? "" : `<ul class="inapp-why">
           <li>可以用 Google 帳號登入</li>
@@ -29285,7 +29242,7 @@ function tripShelf(today) {
         + a2hsStep(2, `選「用預設瀏覽器開啟」或「${pf.android ? "在 Chrome 中開啟" : "在 Safari 中開啟"}」`, "");
       const copyBtn = `<button type="button" class="pill-btn inapp-btn" onclick="copyInAppUrl('${action === "google" ? "login" : action}')">複製網址</button>`;
       const stay = google
-        ? `<button type="button" class="pill-btn inapp-btn" onclick="skipInAppGuide('google')">改用 Email 登入</button>`
+        ? ""
         : `<button type="button" class="inapp-stay" onclick="skipInAppGuide('${action}')">先在這裡看看</button>
            <div class="inapp-stay-note">在這裡排的行程，之後換到瀏覽器會看不到；登入帳號後才會同步。</div>`;
       document.getElementById("inAppGuideBody").innerHTML =
@@ -31350,7 +31307,7 @@ function tripShelf(today) {
       version: "2026.11.19-naobao",
       date: "2026.11.19",
       items: [
-        ["新貼紙：跟著蛋白一起去旅行", "插畫家蛋白人畫的 8 張旅行貼紙，免費使用。做分享卡時按「貼圖」就找得到，出發囉、塊陶、是免稅不是免費……幫你的旅行多一點表情。"],
+        ["新貼紙：跟著蛋白一起去旅行", "插畫家蛋白人畫的 8 張旅行貼紙，免費使用。做分享卡時按「貼紙」就找得到，出發囉、塊陶、是免稅不是免費……幫你的旅行多一點表情。"],
         ["謝謝你來玩 Tabigram", "這是一個想把旅行好好收起來的小工具。從排行程、搭車、等航班，到旅程結束蓋上一枚章，希望你走過的每一段路，都被溫柔地記住。"],
         ["這陣子悄悄變好了", "修了好多小地方，也多了全世界的機場和英文版。細節就不一一細數了，用起來順手、開心就好。"],
         ["有話想說，我都在", "Tabigram 還在封測，難免有迷路的時候。卡卡的地方、想要的功能，或只是想分享你的旅行，都歡迎從選單的「意見回饋」告訴我，每一則我都會認真看。"]

@@ -29,7 +29,7 @@
       var lang = q || saved || (/^zh/i.test(nav) ? "zh" : "en");
       window.TG_LANG = lang;
       document.documentElement.lang = lang === "en" ? "en" : "zh-TW";
-      if (lang === "en") document.write('<script src="i18n/en.js?v=adae8176"><\/script>');
+      if (lang === "en") document.write('<script src="i18n/en.js?v=e0d0b752"><\/script>');
     })();
   </script>
   <script>
@@ -1329,6 +1329,17 @@
     .join-code-sheet .form-input::placeholder { letter-spacing: normal; }
     .join-code-sheet .form-input { font-family: var(--mono); letter-spacing: 2px; }
     .join-code-sheet .google-signin-btn, .join-code-sheet .pill-btn.primary { width: 100%; justify-content: center; min-height: 46px; margin-top: 12px; }
+    .plan-link { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 8px; border: 0; background: none; color: var(--sub); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .ld-plan { display: block; width: 100%; min-height: 40px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .plan-err { margin: 10px 2px 0; font-size: 13px; line-height: 1.6; font-weight: 700; color: var(--red, #B3261E); }
+    .plan-head h3 { margin: 4px 0 6px; font-size: 21px; line-height: 1.35; font-weight: 900; }
+    .plan-head p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--sub); }
+    .plan-days { list-style: none; margin: 14px 0; padding: 4px 14px; border-radius: 7px; background: var(--card); max-height: 34vh; overflow: auto; }
+    .plan-days li { display: flex; gap: 12px; align-items: baseline; padding: 9px 0; font-size: 14px; }
+    .plan-days li > b { flex: none; min-width: 52px; font-size: 12px; color: var(--sub); }
+    .plan-days li > span { flex: 1; min-width: 0; font-weight: 700; }
+    .plan-days li small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--sub); }
+    .join-code-sheet #planStart { font-family: inherit; letter-spacing: normal; }
     .join-code-hint { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.6; color: var(--sub); }
     .join-code-hint a { color: var(--ink); font-weight: 800; }
     .mood-sheet { max-width: 440px; }
@@ -1804,6 +1815,15 @@
     .pol-ed-panel { flex: none; background: var(--card); color: var(--ink); border-radius: 20px 20px 0 0; padding: 14px 16px 16px; display: grid; gap: 10px; }
     .pol-ed-panel .ed-row { align-items: center; }
     #polEdTapes .ed-sw { width: 50px; }
+    .pol-ed-panel .ed-row[hidden] { display: none; }
+    .pol-fr { flex: none; border: 0; background: none; padding: 4px; cursor: pointer; display: grid; gap: 5px; justify-items: center; width: 64px; font-family: var(--sans); color: var(--sub); }
+    .pol-fr > span { width: 50px; height: 60px; display: block; background: var(--card2, #ECE9E3); border-radius: 4px; overflow: hidden; }
+    .pol-fr.on > span { box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px var(--accent); }
+    .pol-fr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .pol-fr .plain { background: #FFFFFF; padding: 4px 4px 0; box-shadow: 0 0 0 1px var(--card2, #ECE9E3); box-sizing: border-box; }
+    .pol-fr .plain i { display: block; height: 44px; background: #DDD9D2; border-radius: 2px; }
+    .pol-fr small { font-size: 11px; font-weight: 800; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pol-fr.on small { color: var(--ink); }
     .pol-ed-cap { display: flex; gap: 8px; align-items: center; }
     .pol-ed-cap input { flex: 1; min-width: 0; }
     .pol-ed-credit { font-size: 11px; color: var(--sub); text-align: right; }
@@ -2997,9 +3017,9 @@
 
     /* =====================================================================
        ui26（2026-12 介面改版・第 1 批）：Paper 主題的共用外觀
-       - <body class="ui26"> 只在 Paper 主題時加上（淺色、深色都會），由 setUiMaterialTheme 切換
+       - <body class="ui26"> 每個主題都有（淺色、深色都會），由 setUiMaterialTheme 切換
        - 只用色塊分層：不加邊框、外框、內外陰影；卡片圓角 7px，小標籤 5–6px
-       - Silver（theme-metallic）、Lilac（theme-lilac）也有 ui26，只換色票（見本表最後）；創作者主題沒有 ui26，維持舊外觀
+       - Silver（theme-metallic）、Lilac（theme-lilac）也有 ui26，只換色票（見本表最後）；創作者主題（theme-creator）的色票由 applyCreatorUiTheme 依六個顏色推算
        - 其他批次的樣式放在本表後面的 <style id="ui26-…">，請用下面的變數（附預設值）
        ===================================================================== */
     body.ui26 {
@@ -3219,9 +3239,9 @@
     }
     /* Lilac：降飽和、輕透（2026-12-10 創辦人：深咖啡太重，飽和度要低、克制跳色）
        有白字的大色塊不用咖啡：主要按鈕改淡奶茶底＋深咖啡字；日期、＋、「我到了」（現在卡片本身是淡奶茶底）、現在的步驟編號改灰紫；咖啡只剩小記號（箭頭、圓點、進度） */
-    html body.ui26.theme-lilac :is(.pill-btn.primary, .sheet-main, .ts-btn, .ld-btn.dark, .u26-dlg-ok, #stampViewerModal .tape-invite .pill-btn.primary, #tapeShelfModal .pill-btn.primary, #tapePlayModal .tape-export-msg .pill-btn.primary, #countdownShareModal .pill-btn.primary, #dayListShareModal .pill-btn.primary, #dayRecapShareModal .pill-btn.primary, #itemModal .pill-btn.primary, #newTripModal .pill-btn.primary, #onboardingModal .pill-btn.primary) { background: var(--ui-peach) !important; color: var(--ui-peach-ink) !important; }
-    html body.ui26.theme-lilac :is(.floating-add-circle, .day-pill.active, :is(#timelineView, .ld-tl) .card-chip.checkin-chip.now, :is(#timelineView, .ld-tl) .timeline-card.u26-now .step-circle, :is(#timelineView, .ld-tl) .timetable-compact.u26-now .step-circle, #tapeWriteModal .rec-btn) { background: var(--ui-charcoal) !important; color: #fff !important; }
-    html body.ui26.theme-lilac .day-pill.active .today-tag { color: var(--ui-charcoal) !important; }
+    html body.ui26:is(.theme-lilac, .theme-soft) :is(.pill-btn.primary, .sheet-main, .ts-btn, .ld-btn.dark, .u26-dlg-ok, #stampViewerModal .tape-invite .pill-btn.primary, #tapeShelfModal .pill-btn.primary, #tapePlayModal .tape-export-msg .pill-btn.primary, #countdownShareModal .pill-btn.primary, #dayListShareModal .pill-btn.primary, #dayRecapShareModal .pill-btn.primary, #itemModal .pill-btn.primary, #newTripModal .pill-btn.primary, #onboardingModal .pill-btn.primary) { background: var(--ui-peach) !important; color: var(--ui-peach-ink) !important; }
+    html body.ui26:is(.theme-lilac, .theme-soft) :is(.floating-add-circle, .day-pill.active, :is(#timelineView, .ld-tl) .card-chip.checkin-chip.now, :is(#timelineView, .ld-tl) .timeline-card.u26-now .step-circle, :is(#timelineView, .ld-tl) .timetable-compact.u26-now .step-circle, #tapeWriteModal .rec-btn) { background: var(--ui-charcoal) !important; color: #fff !important; }
+    html body.ui26:is(.theme-lilac, .theme-soft) .day-pill.active .today-tag { color: var(--ui-charcoal) !important; }
     /* 舊 Silver／Lilac 的玻璃、漸層、外框、陰影在新外觀下關掉 */
     body.ui26:is(.theme-metallic, .theme-lilac) { background: var(--ui-bg) !important; background-image: none !important; }
     body.ui26:is(.theme-metallic, .theme-lilac) :is(.app-header, .bottom-dock, .timeline-card, .day-weather-card, .form-card, .bottom-sheet, .modal-content, .trip-tab, .day-pill, .pill-btn, .mini-btn, .icon-btn) {
@@ -5436,8 +5456,8 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
 </style>
 </head>
 <body>
-  <!-- ui26：Paper 主題先加上 class，避免畫面先閃一下舊樣式（之後由 setUiMaterialTheme 維護） -->
-  <script>try { var u26t = localStorage.getItem("TABIGRAM_UI_THEME") || "clean"; if (u26t === "clean" || u26t === "paper" || u26t === "metallic" || u26t === "lilac") document.body.classList.add("ui26"); } catch (e) { document.body.classList.add("ui26"); }</script>
+  <!-- ui26：先加上 class，避免畫面先閃一下舊樣式（之後由 setUiMaterialTheme 維護） -->
+  <script>try { var u26t = localStorage.getItem("TABIGRAM_UI_THEME") || "clean"; if (u26t === "clean" || u26t === "paper" || u26t === "metallic" || u26t === "lilac" || u26t.indexOf("c:") === 0) document.body.classList.add("ui26"); } catch (e) { document.body.classList.add("ui26"); }</script>
   <!-- 介面線條圖示（取代 emoji） -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.33 2q2 0 3.67-1v11q-1.67 1-3.67 1C13 15 11 13 8 13a6 6 0 0 0-4 1.5"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol><symbol id="i-pass" viewBox="0 0 24 24"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/></symbol><symbol id="i-tape" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><circle cx="15.5" cy="11" r="2"/><path d="M10.5 11h3M6 19l1.5-3h9L18 19"/></symbol><symbol id="i-stamp" viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"/></symbol><symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></symbol><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16M12 3v8M8 19l-2 3M18 22l-2-3M8 15h.01M16 15h.01"/></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4"/></symbol><symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol><symbol id="i-luggage" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4h6v3M9 11v5M15 11v5M8 20v2M16 20v2"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol><symbol id="i-ship" viewBox="0 0 24 24"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6M12 10v4M12 2v3"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.95 12.65a4 4 0 0 0-5.93-4.13"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></symbol><symbol id="i-fog" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24M16 17H7M17 21H9"/></symbol><symbol id="i-rain" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24M16 14v6M8 14v6M12 16v6"/></symbol><symbol id="i-drizzle" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24M8 19v1M8 14v1M16 19v1M16 14v1M12 21v1M12 16v1"/></symbol><symbol id="i-snow" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></symbol><symbol id="i-storm" viewBox="0 0 24 24"><path d="M6 16.33A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.97M13 11l-4 6h6l-4 6"/></symbol></svg>
   <!-- 入口頁：新訪客看到品牌與功能介紹；熟客自動跳過 -->
@@ -5528,6 +5548,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           <div class="ld-btns">
             <button type="button" class="ld-btn dark" data-cms="landing.cta_start" data-cms-label="入口頁・主要按鈕" onclick="landingAction('start')">開始規劃旅程</button>
             <button type="button" class="ld-btn ghost" data-cms="landing.cta_join" data-cms-label="入口頁・次要按鈕" onclick="landingAction('join')">我有旅程邀請碼</button>
+            <button type="button" class="ld-plan" onclick="landingAction('plan')">我有旅行提案的代碼</button>
           </div>
           <div class="ld-foot"><a href="highlights/" class="ld-all">看全部功能</a><br><span>不放廣告・不賣資料</span><br><a href="terms.html">服務條款</a>　·　<a href="privacy.html">隱私權政策</a></div>
         </section>
@@ -5550,6 +5571,8 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         if (/[?&]start\b/.test(q)) { window.__tgAutoStart = true; return; }
         // 邀請連結（2026-12-17 W2）：不顯示入口頁，直接請他登入並加入
         if (/[?&]join=[A-Za-z0-9]{4,12}\b/.test(q)) return;
+        // 旅行提案的連結（v163）：不顯示入口頁，直接打開那份提案
+        if (/[?&]plan=[A-Za-z0-9]{6}\b/.test(q)) return;
         var authReturn = /[?&]code=/.test(q) || location.hash.indexOf("access_token") !== -1;
         var seen = localStorage.getItem("TABIGRAM_LANDING_DONE") === "1";
         var signedIn = !!localStorage.getItem("sb-pjgjxvahhauqluassiuo-auth-token");
@@ -6081,6 +6104,18 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       <button type="button" class="google-signin-btn" id="joinCodeLoginBtn" onclick="submitJoinCode()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>使用 Google 帳號登入</span></button>
       <p class="join-code-hint" id="joinCodeTerms">登入即表示你同意 <a href="terms.html" target="_blank" rel="noopener">服務條款</a> 與 <a href="privacy.html" target="_blank" rel="noopener">隱私權政策</a></p>
       <button type="button" class="pill-btn primary" id="joinCodeGoBtn" onclick="submitJoinCode()">加入行程</button>
+      <button type="button" class="plan-link" onclick="closeJoinCodeSheet(); openPlanSheet()">拿到的是旅行提案的代碼？從這裡輸入</button>
+    </div>
+  </div>
+
+  <!-- 旅行提案（v163）：輸入代碼 → 看內容、選出發日 → 變成自己的旅程。不用登入 -->
+  <div class="modal-backdrop" id="planModal" onclick="if (event.target === this) closePlanSheet()">
+    <div class="modal-sheet join-code-sheet">
+      <div class="modal-header">
+        <div class="modal-title">旅行提案</div>
+        <button class="pill-btn" onclick="closePlanSheet()" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="planBody"></div>
     </div>
   </div>
 
@@ -6536,6 +6571,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           <input type="number" class="form-input" id="ntBudgetInput" placeholder="例：60000" inputmode="numeric" min="0" />
         </div>
         <button class="pill-btn primary" style="width:100%; justify-content:center; padding:12px; margin-top:14px;" onclick="confirmNewTrip()">建立行程</button>
+        <button type="button" class="plan-link" onclick="closeModalBackdrop('newTripModal'); openPlanSheet()">有旅行提案的代碼？用代碼建立</button>
       </div>
     </div>
   </div>
@@ -8787,11 +8823,11 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         if (creator) track("theme_use", creator.id);
       }
       appState.uiTheme = themeId;
-      document.body.classList.remove("theme-metallic", "theme-lilac", "theme-creator");
+      document.body.classList.remove("theme-metallic", "theme-lilac", "theme-creator", "theme-soft");
       if (appState.uiTheme === "metallic") document.body.classList.add("theme-metallic");
       if (appState.uiTheme === "lilac") document.body.classList.add("theme-lilac");
-      // ui26（2026-12 改版）：Paper、Silver、Lilac 都套用新外觀（Silver、Lilac 只換色票）；創作者主題維持舊外觀
-      document.body.classList.toggle("ui26", ["clean", "metallic", "lilac"].includes(appState.uiTheme));
+      // ui26（2026-12 改版）：每個主題都套用新外觀；Silver、Lilac、創作者主題只換色票（v161 起）
+      document.body.classList.add("ui26");
       applyCreatorUiTheme(creator);
       if (typeof applyColorMode === "function") applyColorMode();
       if (typeof fitDockTabs === "function") fitDockTabs();
@@ -8869,20 +8905,34 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       creatorThemes.app.forEach(t => { const o = document.createElement("option"); o.value = "c:" + t.id; o.textContent = `${en ? t.nameEn : t.name}${t.artist ? `・${en ? t.artistEn : t.artist}` : ""}`; o.setAttribute("data-notr", ""); g.appendChild(o); });
       sel.appendChild(g);
     }
+    // 創作者給的六個顏色 → 整套新外觀的色票（和 App 的 Palette.creator 同一套算法）。
+    // 沒給的照比例調；字在底色上太淡就往文字色調，確保讀得到
+    function creatorPalette(c) {
+      const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+      const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+      const lum = a => { const [r, g, b] = a.map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const hex = a => "#" + a.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+      const ink = rgb(c.ink), card = rgb(c.card), accent = rgb(c.accent), sub = rgb(c.sub), white = [1, 1, 1];
+      const readable = (a, on) => { for (let i = 0; i <= 10; i++) { const m = mix(a, ink, i / 10); if (con(m, on) >= 4.5) return m; } return ink; };
+      const peach = mix(accent, card, 0.86), sub2 = hex(readable(sub, card));
+      return { bg: c.bg, card: c.card, ink: c.ink, sub: sub2, mute: sub2, line: c.border, soft: hex(mix(ink, card, 0.95)), grey: c.border,
+        charcoal: hex(readable(sub, white)), accent: c.accent, peach: hex(peach), "peach-ink": hex(readable(accent, peach)), danger: "#B42318",
+        softPrimary: con(accent, white) < 3 };
+    }
     // 套用 App 外觀主題：只在淺色模式生效（深色模式用內建的深色）
     function applyCreatorUiTheme(t) {
       let st = document.getElementById("creatorThemeStyle");
       if (!t) { if (st) st.textContent = ""; return; }
+      const p = creatorPalette(t.colors);
       document.body.classList.add("theme-creator");
+      document.body.classList.toggle("theme-soft", p.softPrimary);   // 強調色太淺，白字會看不清楚：主要按鈕改淡色底
       if (!st) { st = document.createElement("style"); st.id = "creatorThemeStyle"; document.head.appendChild(st); }
-      const c = t.colors;
-      st.textContent = `html:not([data-mode="dark"]) body.theme-creator {
-        --bg: ${c.bg}; --card: ${c.card}; --ink: ${c.ink}; --sub: ${c.sub}; --accent: ${c.accent}; --border: ${c.border};
-        --accent-soft: color-mix(in srgb, ${c.accent} 14%, ${c.card});
-        background: ${cssUrlSafe(t.bgUrl)} 0 0 / 256px 256px repeat, ${c.bg};
-        background-attachment: fixed; color: ${c.ink};
-      }
-      ${t.paperUrl ? `html:not([data-mode="dark"]) body.theme-creator :is(.timeline-card, .day-weather-card, .modal-sheet, .hd-menu) { background-image: ${cssUrlSafe(t.paperUrl)}; background-size: 256px 256px; }` : ""}`;
+      const vars = Object.keys(p).filter(k => k !== "softPrimary").map(k => `--ui-${k}: ${p[k]};`).join(" ");
+      const on = `html:not([data-mode="dark"]) body.ui26.theme-creator`, tile = u => `${cssUrlSafe(u)} 0 0 / 256px 256px repeat`;
+      st.textContent = `${on} { ${vars} background: ${tile(t.bgUrl)}, var(--ui-bg) !important; }
+      ${on} :is(.app-header, .bottom-dock) { background: ${tile(t.bgUrl)}, var(--ui-bg) !important; }
+      ${t.paperUrl ? `${on} :is(.timeline-card:not(.shared-card), .timetable-compact, .day-weather-card, .trip-countdown-card, .modal-sheet, .hd-menu) { background-image: ${cssUrlSafe(t.paperUrl)}; background-size: 256px 256px; }` : ""}`;
     }
 
 
@@ -12180,6 +12230,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
      *************************************************************************/
     var tlDrag = null;   // var：renderTimelineCards 可能比這行更早被呼叫
     const TL_HOLD_MS = 350, TL_SLOP = 8;
+    const TL_OUTER = "#timelineView > [id^='card_'], #timelineView > .tl-pair";   // 時間軸最外層：卡片，和並排的一組
     function isDraggableItem(item) { return !!item && item.type !== "flight" && canMoveItem(item); }
     function maybeShowDragHint(day) {
       try {
@@ -12200,12 +12251,14 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
     }
     // 依新順序（id 陣列）重新分配時間格；回傳有沒有變動
-    function applyDayOrder(day, orderIds) {
+    // fixedIds：和旅伴的共享卡並排的卡片，和航班一樣當成固定點：時間不動、也不讓出時間格（創辦人 2026-12-27）
+    function applyDayOrder(day, orderIds, fixedIds) {
+      const fixed = new Set(fixedIds || []), canDrag = i => isDraggableItem(i) && !fixed.has(i.id);
       const byId = new Map(day.items.map(i => [i.id, i]));
       const beforeIds = day.items.map(i => i.id).join("|");   // 只換了「不排時間」的位置也要存
-      const movable = day.items.filter(isDraggableItem);
+      const movable = day.items.filter(canDrag);
       const slots = movable.filter(i => !isUntimedItem(i)).map(i => hhmmToMinutes(i.startTime || "09:00")).sort((a, b) => a - b);
-      const newOrder = orderIds.map(id => byId.get(id)).filter(i => i && isDraggableItem(i));
+      const newOrder = orderIds.map(id => byId.get(id)).filter(i => i && canDrag(i));
       applyDayOrder.timesChanged = false;
       if (newOrder.length !== movable.length) return false;
       let changed = false, k = 0;
@@ -12227,7 +12280,9 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       day.items.sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
       { const trip = getActiveTrip(), di = trip && trip.days ? trip.days.indexOf(day) : 0;
         sortItemsByTime(trip, di >= 0 ? di : 0, day.items, (a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)); }
-      return changed || day.items.map(i => i.id).join("|") !== beforeIds || day.items.some((it, k) => it.id !== orderIds[k]);
+      const moved = changed || day.items.map(i => i.id).join("|") !== beforeIds;
+      if (fixed.size) return moved;   // 有並排的那天：真的有變才算，沒變要告訴使用者原因（tlDragEnd）
+      return moved || day.items.some((it, k) => it.id !== orderIds[k]);
     }
     function showUndoToast(text, onUndo, ms = 6000) {
       document.querySelectorAll(".app-toast").forEach(el => el.remove());
@@ -12254,6 +12309,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const d = tlDrag; if (!d) return;
       const card = d.card, r = card.getBoundingClientRect();
       d.active = true;
+      d.from = [...document.querySelectorAll(TL_OUTER)].map(el => (el.classList.contains("tl-pair") ? el.querySelector(":scope > [id^='card_']") : el).id.slice(5)).join("|");
       d.offsetY = d.y - r.top;
       d.ph = document.createElement("div");
       d.ph.className = "drag-ph";
@@ -12270,7 +12326,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       d.y = y;
       d.card.style.top = (y - d.offsetY) + "px";
       const cont = document.getElementById("timelineView");
-      const sibs = [...cont.querySelectorAll("#timelineView > [id^='card_']")].filter(el => el !== d.card);
+      const sibs = [...cont.querySelectorAll(TL_OUTER)].filter(el => el !== d.card);
       let before = null;
       for (const el of sibs) { const r = el.getBoundingClientRect(); if (y < r.top + r.height / 2) { before = el; break; } }
       if (before) { if (d.ph.nextSibling !== before) cont.insertBefore(d.ph, before); }
@@ -12302,9 +12358,12 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       window.addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 400);
       const day = getActiveDay();
-      const order = [...cont.querySelectorAll("#timelineView > [id^='card_']")].map(el => el.id.slice(5));
+      // 並排的一組用自己那張（左邊）代表它的位置
+      const outer = [...cont.querySelectorAll(TL_OUTER)].map(el => el.classList.contains("tl-pair") ? el.querySelector(":scope > [id^='card_']") : el).filter(Boolean);
+      const order = outer.map(el => el.id.slice(5));
+      const fixed = outer.filter(el => el.parentNode !== cont).map(el => el.id.slice(5));
       const before = JSON.stringify(day.items);
-      const changed = !cancelled && applyDayOrder(day, order);
+      const changed = !cancelled && applyDayOrder(day, order, fixed);
       if (changed) {
         saveAppState(); debouncedSyncToCloud();
         renderAll();
@@ -12314,6 +12373,8 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         });
       } else {
         renderTimelineCards();
+        // 拖過了並排的卡片、但沒有別張可以換：說明原因，不要默默彈回去
+        if (!cancelled && fixed.length && order.join("|") !== d.from) showToast(window.TG_LANG === "en" ? "Overlapping plans stay in place, so nothing moved." : "時間重疊的卡片固定不動，這次沒有換位置", 4200);
       }
     }
     function initTimelineDrag() {
@@ -14103,6 +14164,67 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const h = /^#[0-9A-F]{6}$/i.test(hex || "") ? hex : TAPE_COLORS[0][0];
       return `rgba(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)}, 0.74)`;
     }
+    /*************************************************************************
+     * 創作者的拍立得相框（後台「拍立得相框」上架的，2026-12-26）
+     * - 1200×1440 透明 PNG，照片的位置挖空；先畫照片，再疊相框。沒有白卡、紙膠帶
+     * - 清單留在手機，沒網路時用上次的；圖在用到時才下載。下架了或載不到就畫原本的白邊
+     *************************************************************************/
+    const POL_FRAMES_CACHE = "TABIGRAM_POL_FRAMES_V1", POL_FRAME_KEY = "TABIGRAM_POL_FRAME";
+    const POL_WINDOW = { x: 0.08, y: 0.07, w: 0.84, h: 0.70 };
+    let polFrames = [];
+    function polWindow(v) {
+      const q = ["x", "y", "w", "h"].map(k => v && typeof v[k] === "number" ? v[k] : NaN), [x, y, w, h] = q;
+      return q.every(n => n >= 0 && n <= 1) && w >= 0.1 && h >= 0.1 && x + w <= 1.0001 && y + h <= 1.0001 ? { x, y, w, h } : POL_WINDOW;
+    }
+    function normalizePolFrames(rows, base) {
+      return (Array.isArray(rows) ? rows : []).map(r => {
+        const url = r && contentPublicUrl(base, r.frame);
+        if (!url || !/^[A-Za-z0-9_-]{1,60}$/.test(String(r.id || ""))) return null;
+        return { id: r.id, name: String(r.name || ""), nameEn: String(r.name_en || r.name || ""), artist: String(r.artist || ""), artistEn: String(r.artist_en || r.artist || ""), url, win: polWindow(r.photo_window), color: safeHex(r.caption_color, "#191919") };
+      }).filter(Boolean);
+    }
+    try { const c = JSON.parse(localStorage.getItem(POL_FRAMES_CACHE) || "[]"); if (Array.isArray(c)) polFrames = c; } catch (e) {}
+    async function loadPolaroidFrames() {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/polaroid_frames?select=id,name,name_en,artist,artist_en,frame,photo_window,caption_color&status=eq.published&order=sort.asc,published_at.desc`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+        if (!res.ok) return;
+        polFrames = normalizePolFrames(await res.json(), SUPABASE_URL);
+        try { localStorage.setItem(POL_FRAMES_CACHE, JSON.stringify(polFrames)); } catch (e) {}
+        if (polEd) { polEdRenderFrames(); polEdApplyFrame(); }
+      } catch (e) {}
+    }
+    window.addEventListener("load", () => setTimeout(loadPolaroidFrames, 1700));
+    function mainPolFrameId() { try { return localStorage.getItem(POL_FRAME_KEY) || ""; } catch (e) { return ""; } }
+    // 相框＋載好的圖；沒選、下架、載不到都是 null
+    async function polFrameArt(id) {
+      const f = id && polFrames.find(x => x.id === id);
+      const img = f && await loadThemeImg(f.url);
+      return img ? { ...f, img } : null;
+    }
+    // 相框放進 w×h 的位置：照片框、短註的位置和大小
+    function polFrameSpec(f, w, h, capSize) {
+      const px = f.win.x * w, py = f.win.y * h, pw = f.win.w * w, ph = f.win.h * h, left = Math.max(0, h - py - ph);
+      return { w, h, photo: [px, py, pw, ph, 0], capY: py + ph + left * 0.62, capSize: Math.min(capSize, left * 0.55), capW: w * 0.84 };
+    }
+    // 照片＋相框＋短註，左上角在 (x, y)。先畫在另一張畫布，陰影才會跟著相框的形狀
+    function drawPolFrame(ctx, f, photo, adj, caption, x, y, w, h, capSize, shadow) {
+      const q = polFrameSpec(f, w, h, capSize), [px, py, pw, ph] = q.photo;
+      const m = ctx.getTransform(), k = Math.min(3, Math.max(1, Math.hypot(m.a, m.b)));
+      const cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      const g = cv.getContext("2d"); g.scale(cv.width / w, cv.height / h);
+      g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip();
+      g.fillStyle = "#E5E0D5"; g.fillRect(px, py, pw, ph);
+      if (photo) drawPhotoInFrame(g, photo, px, py, pw, ph, adj);
+      g.restore();
+      g.drawImage(f.img, 0, 0, w, h);
+      if (!photo) { g.fillStyle = "#78716C"; g.font = "700 28px 'Noto Sans TC', sans-serif"; g.textAlign = "center"; g.fillText("點這裡放一張照片", px + pw / 2, py + ph / 2); }
+      if (caption && q.capSize >= 6) { g.fillStyle = f.color; drawPolCaption(g, caption, w / 2, q.capY, q.capW, q.capSize); }
+      ctx.save();
+      if (shadow) { ctx.shadowColor = `rgba(0, 0, 0, ${shadow[0]})`; ctx.shadowBlur = shadow[1]; ctx.shadowOffsetY = shadow[2]; }
+      ctx.drawImage(cv, x, y, w, h);
+      ctx.restore();
+    }
+
     // 照片放進框（cover 裁切）：adj = { z: 放大倍數, ax / ay: 0～1 對齊位置 }
     // 直式照片預設偏上：人像的臉通常在上半部，置中裁切容易把臉切掉（2026-12）
     function photoFrameDefaultAy(img, w, h) { return img.height / img.width > (h / w) * 1.02 ? 0.3 : 0.5; }
@@ -14896,7 +15018,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
     function getStickerHandleGeom(stk) {
       const sc = stk.scale || 1;
       if (stk.type === "polaroid") {
-        const hw = 155, hh = 184;
+        const hw = 155, hh = stk.frameArt ? 186 : 184;
         return { sc, corners: [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]], top: [0, -hh], rot: [0, -hh - 78 / sc] };
       }
       if (stk.type === "art") {
@@ -14944,7 +15066,9 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         ctx.scale(stk.scale || 1, stk.scale || 1);
 
         if (stk.type === "polaroid" && stk.img) {
-          const pW = 310, pH = 368;
+          const fr = stk.frameArt, pW = 310, pH = fr ? 372 : 368;
+          if (fr) drawPolFrame(ctx, fr, stk.img, stk.adj, (stk.caption || "").slice(0, 14), -pW / 2, -pH / 2, pW, pH, 44, [0.28, 24, 10]);
+          else {
           ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
           ctx.shadowBlur = 24;
           ctx.shadowOffsetY = 10;
@@ -14967,6 +15091,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           if (stk.caption) {
             ctx.fillStyle = "#191919";
             drawPolCaption(ctx, stk.caption.slice(0, 14), 0, pH / 2 - 19, pW - 36, 44);
+          }
           }
 
           if (stk.id === activeStickerId) {
@@ -16826,6 +16951,18 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       if (!bg || !paper) return null;
       return { t, bg, paper, overlay };
     }
+    // 卡片外的小字（上面的標題、下面的日期）直接壓在主題背景上：主題的文字色在那一條背景上看不清楚時，改用淺色或深色
+    function themeBandInk(img, y0, y1, prefer) {
+      try {
+        const c = document.createElement("canvas"); c.width = 27; c.height = 48;
+        const g = c.getContext("2d", { willReadFrequently: true }); drawImageCover(g, img, 0, 0, 27, 48);
+        const a = Math.floor(y0 * 48), d = g.getImageData(3, a, 21, Math.max(1, Math.ceil(y1 * 48) - a)).data, m = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) m[k] += d[i + k] / (d.length / 4);
+        const h = String(prefer || ""), p = /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : null;
+        if (p && contrastRatio(p, m) >= 4.5) return h;
+        return contrastRatio([255, 253, 248], m) >= contrastRatio([42, 39, 36], m) ? "#FFFDF8" : "#2A2724";
+      } catch (e) { return prefer; }
+    }
     var storyThemePaint = null;   // drawCardPaperTexture 用：紙卡改鋪主題的紙材質
     function drawImageCover(ctx, img, x, y, w, h) {
       const r = Math.max(w / img.width, h / img.height), iw = img.width * r, ih = img.height * r;
@@ -16863,8 +17000,10 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       let innerSwatch = INNER_SWATCHES.find(s => s.id === appState.innerSwatchId) || INNER_SWATCHES[0];
       // 創作者的分享卡主題：顏色換成主題的，紙卡改鋪主題的紙材質
       const theme = await activeStoryTheme();
+      const mainFrame = tpl === "polaroid" ? await polFrameArt(mainPolFrameId()) : null;   // 創作者的拍立得相框
+      for (const l of storyStickerLayers) if (l.type === "polaroid") l.frameArt = l.frame ? await polFrameArt(l.frame) : null;
       if (theme) {
-        outerSwatch = { id: "theme", bg: "#2A2A2A", text: theme.t.colors.text };
+        outerSwatch = { id: "theme", bg: "#2A2A2A", text: themeBandInk(theme.bg, .11, .16, theme.t.colors.text), foot: themeBandInk(theme.bg, .83, .87, theme.t.colors.text) };
         innerSwatch = { id: "theme", bg: "#F6F3EC", text: theme.t.colors.text };
         storyThemePaint = { bg: innerSwatch.bg, pattern: ctx.createPattern(theme.paper, "repeat") };
       } else storyThemePaint = null;
@@ -16947,6 +17086,12 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
           ctx.stroke();
           ctx.restore();
         }
+      } else if (mainFrame) {
+        // 相框是 5:6：完整放進主卡的位置、置中
+        const fw = Math.min(mainW, mainH * 5 / 6), fh = fw * 6 / 5;
+        mainPolaroidGeom = { w: mainW, h: mainH, photo: [44, 44, mainW - 88, mainH - 210, 12], capY: mainH - 62, capSize: 66, r: 24 };
+        const src = item.photos && item.photos[selectedSharePhotoIndex] && item.photos[selectedSharePhotoIndex].dataUrl;
+        drawPolFrame(ctx, mainFrame, await loadImageSafe(src), mainPolaroidAdj, capText, mainX + (mainW - fw) / 2, mainY + (mainH - fh) / 2, fw, fh, 66, null);
       } else {
         drawRoundedRect(ctx, mainX, mainY, mainW, mainH, 24, "#FFFFFF");
         const photoX = mainX + 44, photoY = mainY + 44, photoW = mainW - 88, photoH = mainH - 210;
@@ -17035,8 +17180,8 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       ctx.save();
       ctx.translate(storyLay.tx, storyLay.ty);
       ctx.scale(storyLay.s, storyLay.s);
-      ctx.fillStyle = outerSwatch.text;
-      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = outerSwatch.foot || outerSwatch.text;
+      ctx.globalAlpha = outerSwatch.foot ? 0.7 : 0.42;
       ctx.font = "700 24px 'JetBrains Mono', monospace";
       // 2026-12：印這個行程「那一天」的日期（以前一律印出發第一天）
       { let di = (trip.days || []).findIndex(d => (d.items || []).some(x => x === item || (item && x.id === item.id)));
@@ -17373,14 +17518,14 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       if (kind === "sticker") {
         const stk = storyStickerLayers.find(s => s.id === activeStickerId && s.type === "polaroid");
         if (!stk || !stk.img) return;
-        spec = { kind, stk, img: stk.img, w: 310, h: 368, photo: [18, 18, 274, 282, 8], capY: 349, capSize: 44, capMax: 14, r: 14,
+        spec = { kind, stk, img: stk.img, w: 310, h: 368, photo: [18, 18, 274, 282, 8], capY: 349, capSize: 44, capMax: 14, r: 14, frame: stk.frame || "",
           adj: { ...(stk.adj || {}) }, caption: stk.caption || "", tape: stk.tape || lastTapeColor() };
       } else {
         const p = currentShareItem && (currentShareItem.photos || [])[selectedSharePhotoIndex];
         const img = p && await loadImageSafe(p.dataUrl);
         if (!img) { if (currentShareItem) triggerQuickPhotoUpload(currentShareItem.id, true); else showToast("先加一張照片"); return; }   // 還沒有照片：點照片框直接選照片
         const g = mainPolaroidGeom || { w: 840, h: 1000, photo: [44, 44, 752, 790, 12], capY: 938, capSize: 66, r: 24 };
-        spec = { kind, img, w: g.w, h: g.h, photo: g.photo, capY: g.capY, capSize: g.capSize, capMax: 30, r: g.r,
+        spec = { kind, img, w: g.w, h: g.h, photo: g.photo, capY: g.capY, capSize: g.capSize, capMax: 30, r: g.r, frame: mainPolFrameId(),
           adj: { ...mainPolaroidAdj }, caption: document.getElementById("sharePolaroidCaption").value || "", tape: null };
       }
       document.getElementById("polEd")?.remove();
@@ -17391,13 +17536,17 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         <div class="pol-ed-hint">單指拖曳移動照片・兩指縮放</div>
         <div class="pol-ed-panel">
           <div class="pol-ed-cap"><input class="form-input" id="polEdCaption" maxlength="${spec.capMax}" placeholder="白邊短註（可不填）" value="${escapeHtml(spec.caption)}"><button type="button" class="ed-chip" onclick="resetPolEdPhoto()">重設照片</button></div>
+          <div class="ed-row" id="polEdFrames" hidden></div>
           ${spec.tape ? `<div class="ed-row" id="polEdTapes"></div>` : ""}
           <div class="pol-ed-credit">短註字體：Buchi字3分糖5（林辰 Buchi）</div>
         </div>`;
       document.body.appendChild(el);
       polEd = spec;
+      polEd.plain = { w: spec.w, h: spec.h, photo: spec.photo, capY: spec.capY, capSize: spec.capSize };   // 白邊的大小（換回白邊時用）
       el.querySelector("#polEdCaption").addEventListener("input", e => { polEd.caption = e.target.value; polEdDraw(); });
       polEdRenderTapes();
+      polEdRenderFrames();
+      polEdApplyFrame();
       polEdBindPointer(el.querySelector("#polEdCanvas"));
       polEdLayout();
       window.addEventListener("resize", polEdLayout);
@@ -17407,6 +17556,31 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const row = document.getElementById("polEdTapes");
       if (!row || !polEd) return;
       row.innerHTML = `<span class="ed-stklbl">紙膠帶</span>` + TAPE_COLORS.map(([c, n]) => `<button type="button" class="ed-sw${polEd.tape === c ? " on" : ""}" onclick="polEdSetTape('${c}')" aria-label="紙膠帶 ${n}" title="${n}"><span style="background:${tapeRgba(c)}"></span></button>`).join("");
+    }
+    // 相框：第一個是原本的白邊；沒有上架中的相框時整列不出現
+    function polEdRenderFrames() {
+      const row = document.getElementById("polEdFrames");
+      if (!row || !polEd) return;
+      row.hidden = !polFrames.length;
+      if (!polFrames.length) return;
+      const en = window.TG_LANG === "en", cur = polFrames.some(f => f.id === polEd.frame) ? polEd.frame : "";
+      row.innerHTML = `<span class="ed-stklbl">相框</span><button type="button" class="pol-fr${cur ? "" : " on"}" onclick="polEdSetFrame('')" aria-pressed="${!cur}"><span class="plain"><i></i></span><small>白邊</small></button>`
+        + polFrames.map(f => `<button type="button" class="pol-fr${cur === f.id ? " on" : ""}" onclick="polEdSetFrame('${f.id}')" aria-pressed="${cur === f.id}" title="${escapeHtml(en ? f.artistEn : f.artist)}" data-notr><span><img crossorigin="anonymous" src="${escapeHtml(f.url)}" alt="" decoding="async"></span><small>${escapeHtml(en ? f.nameEn : f.name)}</small></button>`).join("");
+    }
+    async function polEdApplyFrame() {
+      const s = polEd;
+      if (!s) return;
+      const want = s.frame, art = await polFrameArt(want);
+      if (polEd !== s || s.frame !== want) return;   // 等圖的時候又換了一個、或關掉了
+      s.art = art;
+      const size = s.kind === "sticker" ? [310, 372] : [Math.min(s.plain.w, s.plain.h * 5 / 6), Math.min(s.plain.w, s.plain.h * 5 / 6) * 6 / 5];
+      Object.assign(s, art ? polFrameSpec(art, size[0], size[1], s.plain.capSize) : s.plain);
+      const tapes = document.getElementById("polEdTapes"); if (tapes) tapes.hidden = !!art;
+      polEdLayout();
+    }
+    function polEdSetFrame(id) {
+      if (!polEd) return;
+      polEd.frame = id; polEdRenderFrames(); polEdApplyFrame();
     }
     function polEdSetTape(c) { if (!polEd || !TAPE_COLORS.some(t => t[0] === c)) return; polEd.tape = c; polEdRenderTapes(); polEdDraw(); }
     function resetPolEdPhoto() { if (!polEd) return; polEd.adj = {}; polEdDraw(); }
@@ -17430,6 +17604,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const s = polEd, g = cv.getContext("2d"), [px, py, pw, ph, pr] = s.photo;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
       g.setTransform(s.k * s.dpr, 0, 0, s.k * s.dpr, POL_ED_PAD * s.k * s.dpr, POL_ED_PAD * s.k * s.dpr);
+      if (s.art) { drawPolFrame(g, s.art, s.img, s.adj, (s.caption || "").trim().slice(0, s.capMax), 0, 0, s.w, s.h, s.plain.capSize, [0.35, 24, 8]); return; }
       g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 24; g.shadowOffsetY = 8;
       drawRoundedRect(g, 0, 0, s.w, s.h, s.r, "#FFFFFF"); g.restore();
       if (s.tape) {
@@ -17492,12 +17667,16 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       window.removeEventListener("resize", polEdLayout);
       document.getElementById("polEd")?.remove();
       if (!apply || !s) return;
+      const frame = polFrames.some(f => f.id === s.frame) ? s.frame : "";
+      if (frame && frame !== (s.kind === "sticker" ? s.stk.frame || "" : mainPolFrameId())) track("frame_use", frame);
       if (s.kind === "sticker") {
+        s.stk.frame = frame;
         s.stk.adj = s.adj; s.stk.caption = s.caption.trim().slice(0, s.capMax);
         if (s.tape) { s.stk.tape = s.tape; try { localStorage.setItem("TABIGRAM_TAPE_COLOR", s.tape); } catch (e) {} }
         renderStoryCanvas();
       } else {
         mainPolaroidAdj = s.adj;
+        try { localStorage.setItem(POL_FRAME_KEY, frame); } catch (e) {}
         const capEl = document.getElementById("sharePolaroidCaption");
         if (capEl.value !== s.caption) { capEl.value = s.caption; onPolaroidCaptionInput(s.caption); }
         else renderStoryCanvas();
@@ -19973,7 +20152,7 @@ function initSupabaseClient() {
     }
     let inviteFlowBusy = false, inviteAsked = false, inviteAskEntry = null;
     // 正要用邀請碼加入：不再跳「第一次使用」視窗叫人輸入一次（v160）
-    function inviteWaiting() { return inviteFlowBusy || !!pendingJoinCode() || !!parseInviteCode(location.search); }
+    function inviteWaiting() { return !!parsePlanCode(location.search) || !!document.querySelector("#planModal.open") || inviteFlowBusy || !!pendingJoinCode() || !!parseInviteCode(location.search); }
     // 開 App、登入完成時都會呼叫：有待處理的邀請就接著走
     async function handlePendingInvite() {
       const fromUrl = parseInviteCode(location.search);
@@ -22605,6 +22784,151 @@ function initSupabaseClient() {
     }
 
     /*************************************************************************
+     * 旅行提案（v163，2026-12-27）：後台建立的提案，輸入 6 碼代碼變成自己的旅程
+     * - 提案的內容先轉成「匯入行程」的表格，再走同一套匯入規則（App 也照這樣做，兩邊結果一樣）
+     * - 建好就是使用者自己的旅程，和提案不再有關係；提案之後改了不會動到他的
+     *************************************************************************/
+    const PLAN_HEAD = ["天數", "類型", "標題", "開始時間", "結束時間", "時區", "幣別", "費用", "出發地", "目的地", "路線/航班/公路", "途經點", "地點/副標題", "備註", "網址", "地圖連結"];
+    const PLAN_KIND = { flight: "航班", transit: "交通", transfer: "轉乘", road: "自駕" };
+    function planText(v, n) { return (typeof v === "string" ? v : typeof v === "number" && isFinite(v) ? String(v) : "").trim().slice(0, n); }
+    // 提案 → { rows（匯入用的表格）, days: [{ theme, city }] }
+    function planToRows(plan) {
+      const rows = [PLAN_HEAD.slice()], days = [];
+      let cur = null, flew = false, last = null, tips = [];
+      const cities = Array.isArray(plan.cities) ? plan.cities : [];
+      const blocks = (Array.isArray(plan.blocks) ? plan.blocks : []).filter(b => b && typeof b === "object" && !Array.isArray(b)).slice(0, 600);
+      // 有航班的那天不指定時區：航班照機場算，前後的行程照匯入規則跟著走
+      const flyDay = []; { let n = -1; for (const b of blocks) { if (b.type === "day") n++; else if (b.type === "stop" || b.type === "tip") { n = Math.max(0, n); if (b.kind === "flight") flyDay[n] = true; } } }
+      const newDay = b => { cur = { theme: planText(b.title, 60), city: planText(b.city, 40) || planText(cities[0], 40), tz: planText(b.tz, 40) }; days.push(cur); last = null; tips = []; };
+      for (const b of blocks) {
+        if (b.type === "day") { if (days.length >= 60) break; newDay(b); continue; }
+        if (b.type !== "stop" && b.type !== "tip") continue;
+        if (!cur) newDay({});
+        if (b.type === "tip") {
+          const t = [planText(b.title, 80), planText(b.text, 600)].filter(Boolean).join("：");
+          if (!t) continue;
+          if (last) last[13] = last[13] ? last[13] + "\n\n" + t : t; else tips.push(t);   // 小提醒跟著前一個行程；那天最前面的跟著第一個
+          continue;
+        }
+        const kind = PLAN_KIND[b.kind] ? b.kind : "", title = planText(b.title, 80), from = planText(b.from, 60), to = planText(b.to, 60);
+        if (!title && !from && !to) continue;
+        const note = tips.concat(planText(b.text, 1000) || []).join("\n\n"); tips = [];
+        last = [String(days.length), PLAN_KIND[kind] || "景點", title, planText(b.time, 10), planText(b.end, 10), flyDay[days.length - 1] ? "" : cur.tz || cur.city,
+          planText(b.cur, 8), planText(b.cost, 12), from, to, planText(b.route, 60), planText(b.via, 120), planText(b.sub, 80), note, safeHttpsUrl(b.url), safeHttpsUrl(b.link)];
+        rows.push(last);
+      }
+      return { rows, days: days.map(d => ({ theme: d.theme, city: d.city })) };
+    }
+    function safeHttpsUrl(v) { const u = planText(v, 500); return /^https:\/\/[^\s<>"']+$/i.test(u) ? u : ""; }
+    // 代碼：6 個英文或數字；貼整條連結（?plan= 或提案頁的 ?c=）也可以
+    function parsePlanCode(text) {
+      const str = String(text || "").trim(), m = str.match(/[?&#](?:plan|c)=([A-Za-z0-9]{6})(?![A-Za-z0-9])/);
+      if (m) return m[1].toUpperCase();
+      const bare = str.replace(/[\s-]/g, "");
+      return /^[A-Za-z0-9]{6}$/.test(bare) ? bare.toUpperCase() : "";
+    }
+    const planState = { code: "", plan: null, busy: false, err: "" };
+    let planRun = 0;
+    function openPlanSheet(code) {
+      planRun++; Object.assign(planState, { code: code || "", plan: null, busy: false, err: "" });
+      renderPlanSheet(); openModalBackdrop("planModal");
+      if (code) loadPlanByCode(); else setTimeout(() => { const i = document.getElementById("planCodeInput"); if (i) i.focus(); }, 300);
+    }
+    function closePlanSheet() { planRun++; closeModalBackdrop("planModal"); }
+    function renderPlanSheet() {
+      const box = document.getElementById("planBody"), p = planState.plan;
+      if (!p) {
+        box.innerHTML = `<label class="form-label" for="planCodeInput">提案代碼</label>
+          <input type="text" class="form-input" id="planCodeInput" value="${escapeHtml(planState.code)}" placeholder="6 個英文或數字" maxlength="300" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); submitPlanCode(); }" />
+          ${planState.err ? `<p class="plan-err" role="alert">${escapeHtml(tr(planState.err))}</p>` : `<p class="join-code-hint">輸入代碼就看得到整份行程，再放進你自己的旅程。不用登入。</p>`}
+          <button type="button" class="pill-btn primary" onclick="submitPlanCode()" ${planState.busy ? "disabled" : ""}>${planState.busy ? "讀取中…" : "看看這份提案"}</button>`;
+        return;
+      }
+      const t = planToRows(p), n = Math.max(1, t.days.length);
+      const names = t.days.map((_, i) => t.rows.slice(1).filter(r => +r[0] === i + 1 && r[1] !== "轉乘").map(r => r[2] || [r[8], r[9]].filter(Boolean).join(" → ")));
+      const by = planText(p.author_name, 60), city = (Array.isArray(p.cities) ? p.cities : []).map(c => planText(c, 30)).filter(Boolean).join("、");
+      box.innerHTML = `<div class="plan-head"><p>${[city ? `<span data-notr>${escapeHtml(city)}</span>` : "", `<span>${n} 天</span>`, by ? `<span data-notr>${escapeHtml(by)}</span>` : ""].filter(Boolean).join(" ・ ")}</p>
+          <h3 data-notr>${escapeHtml(planText(p.title, 80))}</h3>${p.subtitle ? `<p data-notr>${escapeHtml(planText(p.subtitle, 300))}</p>` : ""}</div>
+        <ul class="plan-days">${t.days.map((d, i) => `<li><b>第 ${i + 1} 天</b><span data-notr>${escapeHtml(d.theme || names[i].join("、") || d.city || tr("還沒排行程"))}${d.theme && names[i].length ? `<small>${escapeHtml(names[i].join("、"))}</small>` : ""}</span></li>`).join("")}</ul>
+        <label class="form-label" for="planStart">哪一天出發</label>
+        <input type="date" class="form-input" id="planStart" max="9999-12-31" value="${cdLocalDateStr()}" onchange="planDateNote()" />
+        <p class="join-code-hint" id="planDates"></p>
+        <button type="button" class="pill-btn primary" onclick="createTripFromPlan()">變成我的旅程</button>
+        <p class="join-code-hint">會多一趟你自己的旅程，之後怎麼改都可以。營業時間、票價可能會變，出發前再確認一次。</p>`;
+      planDateNote();
+    }
+    function planDateNote() {
+      const st = document.getElementById("planStart").value, n = Math.max(1, planToRows(planState.plan).days.length), md = d => +d.slice(5, 7) + "/" + +d.slice(8);
+      document.getElementById("planDates").textContent = st ? `${md(st)}–${md(shiftDateStr(st, n - 1))}，共 ${n} 天` : "請選出發日期";
+    }
+    function submitPlanCode() {
+      const raw = document.getElementById("planCodeInput").value, code = parsePlanCode(raw);
+      planState.code = code || raw.trim().slice(0, 40);
+      if (!code) { planState.err = "代碼是 6 個英文或數字，再看一次有沒有少打。"; return renderPlanSheet(); }
+      loadPlanByCode();
+    }
+    async function loadPlanByCode() {
+      if (planState.busy) return;
+      const run = ++planRun, code = planState.code;
+      planState.busy = true; planState.err = ""; renderPlanSheet();
+      let plan = null, err = "";
+      try {
+        initSupabaseClient();
+        const res = await Promise.race([sbClient.rpc("plan_by_code", { p_code: code }), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15000))]);
+        if (res.error) throw res.error;
+        plan = res.data && typeof res.data === "object" && !Array.isArray(res.data) ? res.data : null;
+        if (!plan) err = "找不到這組代碼，可能打錯了，或是提案已經下架。";
+      } catch (e) { err = "現在讀不到，檢查一下網路再試一次。"; }
+      if (run !== planRun) return;
+      planState.busy = false; planState.err = err; planState.plan = plan;
+      renderPlanSheet();
+      if (plan) track("plan_view", plan.id);
+    }
+    // 提案 → 旅程（純資料，不動畫面）
+    function buildTripFromPlan(plan, startDate, homeTz, userId) {
+      const t = planToRows(plan), res = analyzeCsvImport(t.rows, { mode: "new", targetTrip: null, baseDate: startDate, homeTz, companion: false, userId, dupMode: "update", ai: false, codeMap: null });
+      const entries = res.entries || [], n = Math.max(1, t.days.length);
+      const trip = normalizeTrip({ id: "trip_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title: planText(plan.title, 60) || "新的旅程", startDate, homeTz, checklist: [],
+        days: Array.from({ length: n }, (_, i) => { const d = { weatherText: "☀️ 晴朗 22°C", sunrise: "06:15", sunset: "17:45", items: [] }, m = t.days[i] || {}; if (m.theme) d.theme = m.theme; if (m.city) d.location = m.city; return d; }) });
+      entries.forEach(({ day, item }) => trip.days[day - 1].items.push(item));
+      trip.days.forEach((d, di) => { d.items.forEach(it => { const o = plausibleFlightOffset(trip, di, it); if (o !== null) setFlightEndDay(it, o); }); sortItemsByTime(trip, di, d.items); });
+      return sanitizeTripData(trip);
+    }
+    function createTripFromPlan() {
+      const st = document.getElementById("planStart").value, plan = planState.plan;
+      if (!plan) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(st)) return void u26Toast("請選出發日期");
+      const trip = buildTripFromPlan(plan, st, appState.defaultHomeTz || "Asia/Taipei", (currentCloudUser && currentCloudUser.id) || appState.lastCloudUserId || undefined);
+      appState.trips.push(trip);
+      noteDatePicked(trip.id);
+      track("trip_new", "plan"); track("plan_use", plan.id);
+      viewingMemoryTripId = "";
+      openTodayTouched();
+      appState.activeTripId = trip.id; appState.activeDayIndex = 0;
+      saveAppState(); debouncedSyncToCloud();
+      closePlanSheet(); renderAll(); refreshRealtimeWeather(false);
+      const items = trip.days.flatMap(d => d.items);
+      geocodeImportedPlaces(items);
+      (async () => {
+        let any = false;
+        for (const it of items) if (it.type === "transit") { connEnrichTried.add(it.id); try { if (await enrichTransitLegs(it)) any = true; } catch (e) {} }
+        if (any) { saveAppState(); debouncedSyncToCloud(); renderAll(); }
+      })();
+      u26Toast(`「${trip.title}」放進你的旅程了`);
+    }
+    // 打開提案連結（tabigram.info/?plan=A3B8K2）：直接看內容。在 LINE、IG 裡先提醒換到瀏覽器，代碼一起帶過去
+    window.addEventListener("load", () => {
+      const m = location.search.match(/[?&]plan=([A-Za-z0-9]{6})(?![A-Za-z0-9])/);
+      if (!m) return;
+      const code = m[1].toUpperCase(), u = new URL(location.href); u.searchParams.delete("plan");
+      setTimeout(() => {
+        planState.code = code;
+        if (shouldGuideInApp()) openInAppGuide("plan"); else openPlanSheet(code);
+        history.replaceState({}, document.title, u.pathname + u.search + u.hash);
+      }, 400);
+    });
+
+    /*************************************************************************
      * 倒數計時
      * - 出發前：D-23 → 明天出發 → 最後 24 小時精準倒數到第一個行程
      * - 旅途中：DAY 2 / 3、進行中的行程還剩多久、下一個行程還有多久
@@ -23529,12 +23853,14 @@ function initSupabaseClient() {
     });
     function landingAction(kind) {
       track("landing_cta", kind);
-      if (kind !== "join" && shouldGuideInApp()) { openInAppGuide(kind); return; }   // 在 LINE、IG 裡：先提醒換到瀏覽器（邀請碼先讓人輸入，登入時再換，碼會一起帶過去）
+      if (kind !== "join" && !(kind === "plan" && !planState.code) && shouldGuideInApp()) { openInAppGuide(kind); return; }   // 在 LINE、IG 裡：先提醒換到瀏覽器（邀請碼先讓人輸入，登入時再換，碼會一起帶過去）
       hideLanding();
       if (kind === "login") {
         openCloudModal();
       } else if (kind === "join") {
         openJoinCodeSheet();
+      } else if (kind === "plan") {
+        openPlanSheet(planState.code);
       } else {
         const trip = getActiveTrip();
         const hasItems = (trip.days || []).some(d => (d.items || []).length > 0);
@@ -28297,7 +28623,7 @@ function tripShelf(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v160";
+    const APP_VERSION = "v165";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;
@@ -29183,7 +29509,7 @@ function tripShelf(today) {
     // 換到瀏覽器後要打開的網址：按「開始」來的，到了瀏覽器直接接著開始
     function inAppTargetUrl(action) {
       const jc = pendingJoinCode();
-      return location.origin + location.pathname + (action === "start" ? "?start" : jc ? "?join=" + jc : "");
+      return location.origin + location.pathname + (action === "start" ? "?start" : action === "plan" && planState.code ? "?plan=" + planState.code : jc ? "?join=" + jc : "");
     }
     // 能跳就跳；回傳 false 代表這個環境沒有可靠的自動跳法
     function openInExternalBrowser(action) {
@@ -29330,7 +29656,54 @@ function tripShelf(today) {
     async function fetchRailRaw(id) {
       const res = await fetch(`rail/${id}.json?v=${RAIL_DATA_VER}`, { cache: "default" });
       if (!res.ok) throw new Error("no data");
-      return res.json();
+      const raw = await res.json();
+      return applyRailFixes(raw, await railFixesNow(), id);
+    }
+    /* 後台「車站修正」：官方資料寫錯、或站名改了，不用等改版就能先修（2026-12-26；App 的 RailFix 同一套規則）。
+       名稱一律和原始資料的完整名稱比對；寫錯、找不到的略過。沒有修正時原樣傳回 */
+    const RAIL_FIX_CACHE = "TABIGRAM_RAIL_FIXES_V1";
+    let railFixLoad = null;
+    function railFixesNow() {
+      let saved = [];
+      try { const c = JSON.parse(localStorage.getItem(RAIL_FIX_CACHE) || "[]"); if (Array.isArray(c)) saved = c; } catch (e) {}
+      if (!railFixLoad) railFixLoad = (async () => {
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/rail_fixes?select=id,region,kind,data&active=eq.true&order=id.asc`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+          if (!res.ok) return null;
+          const rows = await res.json();
+          if (!Array.isArray(rows)) return null;
+          try { localStorage.setItem(RAIL_FIX_CACHE, JSON.stringify(rows)); } catch (e) {}
+          return rows;
+        } catch (e) { return null; }
+      })();
+      // 最多等 1.2 秒：網路慢就先用上次存在手機的
+      return Promise.race([railFixLoad, new Promise(r => setTimeout(r, 1200, null))]).then(rows => rows || saved);
+    }
+    function applyRailFixes(raw, all, region) {
+      const str = v => typeof v === "string" ? v : "";
+      const fixes = (Array.isArray(all) ? all : []).filter(f => f && f.region === region && f.data && typeof f.data === "object").map(f => {
+        const ren = f.kind === "rename_station" || f.kind === "rename_line";
+        return { kind: f.kind, a: str(f.data[ren ? "from" : "a"]), b: str(f.data[ren ? "to" : "b"]), line: str(f.data.line) };
+      }).filter(f => f.a && f.b && (f.a !== f.b || (f.kind === "not_same_station" && f.line)));   // 同名的兩站要拆開，一定要說是哪條線
+      if (!fixes.length) return raw;
+      const orig = raw.lines.map(L => ({ n: L.n, st: L.st.map(a => a[0]) }));
+      const find = (name, line) => { const out = []; orig.forEach((L, l) => { if (!line || L.n === line) L.st.forEach((n, i) => { if (n === name) out.push(raw.lines[l].st[i]); }); }); return out; };
+      fixes.forEach(f => {
+        if (f.kind === "rename_station") find(f.a, f.line).forEach(s => { s[0] = f.b; if (!s[5]) s[5] = f.a; s[6] = [...new Set([...(s[6] || []), f.a])]; });
+        else if (f.kind === "rename_line") orig.forEach((L, l) => { if (L.n === f.a) { const R = raw.lines[l]; R.n = f.b; R.old = [...new Set([...(R.old || []), f.a])]; } });   // 存過的旅程用舊線名也找得到
+        else if (f.kind === "same_station") {
+          const A = find(f.a)[0], B = find(f.b)[0];
+          if (!A || !B) return;
+          const m = railMeters({ lat: A[2], lng: A[3] }, { lat: B[2], lng: B[3] }), was = B[4];
+          if (m != null && m > 1500) return;   // 太遠：多半是同名的別站，不合併
+          find(f.b).forEach(s => { if (s[4] === was) s[4] = A[4]; });
+        } else if (f.kind === "not_same_station") {
+          const out = find(f.b, f.line), stay = new Set(find(f.a).filter(s => !out.includes(s)).map(s => s[4])), fresh = new Map();
+          let top = 0; raw.lines.forEach(L => L.st.forEach(s => { if (s[4] > top) top = s[4]; }));
+          out.forEach(s => { if (!stay.has(s[4])) return; if (!fresh.has(s[4])) fresh.set(s[4], ++top); s[4] = fresh.get(s[4]); });
+        }
+      });
+      return raw;
     }
     // 「東京↔關西」：把東京、大阪京都兩份資料併在一起，用東海道新幹線接起來
     // （東京資料裡的東海道新幹線一路開到京都、新大阪，這兩站接到關西資料裡同名、800m 內的車站）
@@ -29365,7 +29738,7 @@ function tripShelf(today) {
       const d = id === "japan" ? await fetchRailJapanRaw() : await fetchRailRaw(id);
       d.lines.forEach(L => {
         const ste = L.ste || [];
-        L.st = L.st.map((a, i) => ({ n: a[0], no: a[1], lat: a[2], lng: a[3], cl: a[4], alt: a[5] || "", en: ste[i] || "" }));
+        L.st = L.st.map((a, i) => ({ n: a[0], no: a[1], lat: a[2], lng: a[3], cl: a[4], alt: a[5] || "", en: ste[i] || "", ...(a[6] ? { was: a[6] } : {}) }));
         // 少數車站資料沒有座標（例如台鐵三坑、百福）：用前後車站的位置補上，路線圖才畫得出來
         L.st.forEach((st, i) => {
           if (st.lat != null) return;
@@ -29387,7 +29760,7 @@ function tripShelf(today) {
       const seen = new Map();
       d.lines.forEach(L => L.st.forEach(s => {
         // 「台北101/世貿」也拆成「台北101」「世貿」
-        [s.n, s.alt, s.en, ...String(s.n).split(/[\/・]/)].filter(Boolean).forEach(nm => {
+        [s.n, s.alt, s.en, ...(s.was || []), ...String(s.n).split(/[\/・]/)].filter(Boolean).forEach(nm => {
           const k = railNorm(nm);
           if (k.length >= 2 && !seen.has(k)) seen.set(k, s);
           // 「明治神宮前」也對得到「明治神宮」
@@ -29472,8 +29845,9 @@ function tripShelf(today) {
       return list.find(([ga, na, gb, nb, st]) => {
         const k = nm(st);
         if (!(a.startsWith(k) && b.startsWith(k))) return false;
-        const m1 = La.g === ga && La.n === na && Lb.g === gb && Lb.n === nb;
-        const m2 = La.g === gb && La.n === nb && Lb.g === ga && Lb.n === na;
+        const is = (L, n) => L.n === n || (L.old || []).includes(n);
+        const m1 = La.g === ga && is(La, na) && Lb.g === gb && is(Lb, nb);
+        const m2 = La.g === gb && is(La, nb) && Lb.g === ga && is(Lb, na);
         return m1 || m2;
       });
     }

@@ -12230,7 +12230,6 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
      *************************************************************************/
     var tlDrag = null;   // var：renderTimelineCards 可能比這行更早被呼叫
     const TL_HOLD_MS = 350, TL_SLOP = 8;
-    const TL_OUTER = "#timelineView > [id^='card_'], #timelineView > .tl-pair";   // 時間軸最外層：卡片，和並排的一組
     function isDraggableItem(item) { return !!item && item.type !== "flight" && canMoveItem(item); }
     function maybeShowDragHint(day) {
       try {
@@ -12251,14 +12250,12 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
     }
     // 依新順序（id 陣列）重新分配時間格；回傳有沒有變動
-    // fixedIds：和旅伴的共享卡並排的卡片，和航班一樣當成固定點：時間不動、也不讓出時間格（創辦人 2026-12-27）
-    function applyDayOrder(day, orderIds, fixedIds) {
-      const fixed = new Set(fixedIds || []), canDrag = i => isDraggableItem(i) && !fixed.has(i.id);
+    function applyDayOrder(day, orderIds) {
       const byId = new Map(day.items.map(i => [i.id, i]));
       const beforeIds = day.items.map(i => i.id).join("|");   // 只換了「不排時間」的位置也要存
-      const movable = day.items.filter(canDrag);
+      const movable = day.items.filter(isDraggableItem);
       const slots = movable.filter(i => !isUntimedItem(i)).map(i => hhmmToMinutes(i.startTime || "09:00")).sort((a, b) => a - b);
-      const newOrder = orderIds.map(id => byId.get(id)).filter(i => i && canDrag(i));
+      const newOrder = orderIds.map(id => byId.get(id)).filter(i => i && isDraggableItem(i));
       applyDayOrder.timesChanged = false;
       if (newOrder.length !== movable.length) return false;
       let changed = false, k = 0;
@@ -12280,9 +12277,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       day.items.sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
       { const trip = getActiveTrip(), di = trip && trip.days ? trip.days.indexOf(day) : 0;
         sortItemsByTime(trip, di >= 0 ? di : 0, day.items, (a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)); }
-      const moved = changed || day.items.map(i => i.id).join("|") !== beforeIds;
-      if (fixed.size) return moved;   // 有並排的那天：真的有變才算，沒變要告訴使用者原因（tlDragEnd）
-      return moved || day.items.some((it, k) => it.id !== orderIds[k]);
+      return changed || day.items.map(i => i.id).join("|") !== beforeIds || day.items.some((it, k) => it.id !== orderIds[k]);
     }
     function showUndoToast(text, onUndo, ms = 6000) {
       document.querySelectorAll(".app-toast").forEach(el => el.remove());
@@ -12309,7 +12304,6 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       const d = tlDrag; if (!d) return;
       const card = d.card, r = card.getBoundingClientRect();
       d.active = true;
-      d.from = [...document.querySelectorAll(TL_OUTER)].map(el => (el.classList.contains("tl-pair") ? el.querySelector(":scope > [id^='card_']") : el).id.slice(5)).join("|");
       d.offsetY = d.y - r.top;
       d.ph = document.createElement("div");
       d.ph.className = "drag-ph";
@@ -12326,7 +12320,7 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       d.y = y;
       d.card.style.top = (y - d.offsetY) + "px";
       const cont = document.getElementById("timelineView");
-      const sibs = [...cont.querySelectorAll(TL_OUTER)].filter(el => el !== d.card);
+      const sibs = [...cont.querySelectorAll("#timelineView > [id^='card_']")].filter(el => el !== d.card);
       let before = null;
       for (const el of sibs) { const r = el.getBoundingClientRect(); if (y < r.top + r.height / 2) { before = el; break; } }
       if (before) { if (d.ph.nextSibling !== before) cont.insertBefore(d.ph, before); }
@@ -12358,12 +12352,9 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
       window.addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 400);
       const day = getActiveDay();
-      // 並排的一組用自己那張（左邊）代表它的位置
-      const outer = [...cont.querySelectorAll(TL_OUTER)].map(el => el.classList.contains("tl-pair") ? el.querySelector(":scope > [id^='card_']") : el).filter(Boolean);
-      const order = outer.map(el => el.id.slice(5));
-      const fixed = outer.filter(el => el.parentNode !== cont).map(el => el.id.slice(5));
+      const order = [...cont.querySelectorAll("#timelineView > [id^='card_']")].map(el => el.id.slice(5));
       const before = JSON.stringify(day.items);
-      const changed = !cancelled && applyDayOrder(day, order, fixed);
+      const changed = !cancelled && applyDayOrder(day, order);
       if (changed) {
         saveAppState(); debouncedSyncToCloud();
         renderAll();
@@ -12373,8 +12364,6 @@ html[data-mode="dark"] .bk-open.pic::after, html[data-mode="dark"] .bs-style .bk
         });
       } else {
         renderTimelineCards();
-        // 拖過了並排的卡片、但沒有別張可以換：說明原因，不要默默彈回去
-        if (!cancelled && fixed.length && order.join("|") !== d.from) showToast(window.TG_LANG === "en" ? "Overlapping plans stay in place, so nothing moved." : "時間重疊的卡片固定不動，這次沒有換位置", 4200);
       }
     }
     function initTimelineDrag() {
@@ -28623,7 +28612,7 @@ function tripShelf(today) {
     // ---------- 離線使用：註冊 Service Worker，並顯示離線提示 ----------
     // ---------- 新版提示（2026-12-11）：切回 App 時看網站上的版本，不一樣就提示「有新版本」 ----------
     // APP_VERSION 要和 sw.js 的 CACHE（tabigram-vNNN）一起改
-    const APP_VERSION = "v165";
+    const APP_VERSION = "v163";
     let appUpdChecking = false, appUpdLastAt = 0;
     async function checkAppUpdate(force) {
       if (appUpdChecking || (navigator.onLine === false)) return;

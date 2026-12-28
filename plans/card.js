@@ -1,4 +1,4 @@
-// TabigrAm 旅行提案：分享小卡（1080×1920 限動格式，含 QR Code 與分享碼）
+// Tabigram 旅行提案：分享小卡（1080×1920 限動格式，含 QR Code 與分享碼）
 // 後台和提案頁共用。需要先載入 qrcode-generator（window.qrcode）。
 // 用法：const blob = await TGPlanCard.render({ title, subtitle, days, cities, author, code, url, cover });
 (function () {
@@ -45,7 +45,7 @@
     paper(g);
     // 刊頭
     g.fillStyle = C.ink; g.font = `800 30px ${MONO}`; g.textAlign = "left"; g.textBaseline = "alphabetic";
-    g.fillText("TabigrAm", 90, 150);
+    g.fillText("Tabigram", 90, 150);
     g.fillStyle = C.sub; g.font = `700 26px ${SANS}`; g.textAlign = "right"; g.fillText("旅行提案 · TRIP PLAN", W - 90, 150);
     g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 178); g.lineTo(W - 90, 178); g.stroke();
     // 封面：膠帶貼上的照片
@@ -56,7 +56,7 @@
     const im = withCover ? await loadImg(p.cover) : null;
     rr(g, -cw / 2 + 18, -ch / 2 + 18, cw - 36, ch - 36, 4); g.save(); g.clip();
     if (im) { const s = Math.max((cw - 36) / im.width, (ch - 36) / im.height); g.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); }
-    else { g.fillStyle = "#E4DED2"; g.fillRect(-cw / 2, -ch / 2, cw, ch); g.fillStyle = C.sub; g.font = `700 44px ${SERIF}`; g.textAlign = "center"; g.fillText((p.cities || []).join(" · ") || "TabigrAm", 0, 14); }
+    else { g.fillStyle = "#E4DED2"; g.fillRect(-cw / 2, -ch / 2, cw, ch); g.fillStyle = C.sub; g.font = `700 44px ${SERIF}`; g.textAlign = "center"; g.fillText((p.cities || []).join(" · ") || "Tabigram", 0, 14); }
     g.restore();
     g.fillStyle = "rgba(242,226,178,.85)"; g.save(); g.translate(0, -ch / 2); g.rotate(-0.05); g.fillRect(-110, -26, 220, 52); g.restore();
     g.restore();
@@ -80,7 +80,7 @@
     g.fillStyle = C.paper; g.beginPath(); g.arc(70 + th, ty, 20, 0, Math.PI); g.fill(); g.beginPath(); g.arc(70 + th, ty + th, 20, Math.PI, 0); g.fill();
     drawQR(g, p.url, 100, ty + 30, th - 60);
     const tx = 70 + th + 50;
-    g.fillStyle = C.sub; g.font = `800 26px ${SANS}`; g.fillText("掃描，或輸入分享碼", tx, ty + 82);
+    g.fillStyle = C.sub; g.font = `800 26px ${SANS}`; g.fillText("掃描，或輸入提案代碼", tx, ty + 82);
     g.fillStyle = C.ink; g.font = `800 92px ${MONO}`; g.fillText(String(p.code || "").replace(/(.{3})(.{3})/, "$1 $2"), tx - 4, ty + 192);
     g.fillStyle = C.sub; g.font = `600 26px ${SANS}`; g.fillText(String(p.url || "").replace(/^https?:\/\//, "").replace(/\?.*$/, ""), tx, ty + 252);
     return c;

@@ -5,8 +5,8 @@
 <!-- 瀏覽器安全規則（CSP）：只允許從這些網站載入程式、圖片、連線。新增外部服務時要加進來，否則會被擋。說明見 docs/security/2026-12-hardening.md -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co; connect-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co wss://pjgjxvahhauqluassiuo.supabase.co; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TabigrAm.mise</title>
-<meta name="description" content="TabigrAm.mise：旅行生活選物。">
+<title>Tabigram.mise</title>
+<meta name="description" content="Tabigram.mise：旅行生活選物。">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2ECE0">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -34,14 +34,14 @@ button { font: inherit; color: inherit; }
 /* 招牌 */
 .sign { text-align: center; padding: 46px 0 18px; position: relative; }
 .sign .top { font: 700 12px/1 var(--mono); letter-spacing: .32em; color: var(--sub); }
-/* 招牌字：和 TabigrAm.zine 同一套網版印刷做法（三個色版各偏一點、邊緣粗糙），色版換成選物的綠、紅土、牛皮黃 */
+/* 招牌字：和 Tabigram.zine 同一套網版印刷做法（三個色版各偏一點、邊緣粗糙），色版換成選物的綠、紅土、牛皮黃 */
 .sign { isolation: isolate; }
 .sign h1 { position: relative; display: inline-block; font-family: 'Dela Gothic One', 'TabigrAm Fill', var(--sans); font-weight: 400; font-size: clamp(38px, 10vw, 96px); line-height: 1.08; margin: 14px 0 0; letter-spacing: 0; }
 .sign h1 span { display: block; }
 .sign h1 .l1 { color: var(--green); mix-blend-mode: multiply; filter: url(#inkA); }
 .sign h1 .l2 { position: absolute; inset: 0; color: var(--accent); mix-blend-mode: multiply; filter: url(#inkB); transform: translate(var(--p2x, 3px), var(--p2y, -2px)) rotate(var(--p2r, -.5deg)); opacity: .85; }
 .sign h1 .l3 { position: absolute; inset: 0; color: #E8B64A; mix-blend-mode: multiply; filter: url(#inkC); transform: translate(var(--p3x, -3px), var(--p3y, 3px)) rotate(var(--p3r, .4deg)); z-index: -1; }
-/* 招牌後面：TabigrAm 圓形 LOGO 印成綠色網點 */
+/* 招牌後面：Tabigram 圓形 LOGO 印成綠色網點 */
 .sign::before { content: ""; position: absolute; z-index: -1; width: clamp(130px, 26vw, 250px); aspect-ratio: 1; left: 50%; top: 18px; margin-left: clamp(-10px, 6vw, 80px);
   background: radial-gradient(circle, rgba(47,74,58,.55) 0 38%, transparent 40%) 0 0 / 6px 6px; -webkit-mask: url(../logo-ring.svg) center / contain no-repeat; mask: url(../logo-ring.svg) center / contain no-repeat; transform: rotate(-10deg); opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .sign h1 .l2, .sign h1 .l3 { transform: none; } }
@@ -145,13 +145,13 @@ body { padding-top: calc(env(safe-area-inset-top, 0px) + 44px); }
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="inkA" x="-4%" y="-12%" width="108%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="11" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 3.25" result="m"/><feComposite in="d" in2="m" operator="in"/></filter><filter id="inkB" x="-4%" y="-12%" width="108%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.6" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="23" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 3.25" result="m"/><feComposite in="d" in2="m" operator="in"/></filter><filter id="inkC" x="-4%" y="-12%" width="108%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="13" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="5" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 3.25" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
-<a class="appbar" id="appbar" href="../" aria-label="回到 TabigrAm 我的旅程"><span class="ring" aria-hidden="true"></span><b>TabigrAm</b><span class="go">回到我的旅程 →</span></a>
+<a class="appbar" id="appbar" href="../" aria-label="回到 Tabigram 我的旅程"><span class="ring" aria-hidden="true"></span><b>Tabigram</b><span class="go">回到我的旅程 →</span></a>
 <div class="wrap" id="app"><div class="empty">整理貨架中…</div></div>
 <div class="leave" id="leave" hidden role="dialog" aria-modal="true" aria-labelledby="leaveH">
   <div class="box">
     <h2 id="leaveH">即將前往賣家的頁面</h2>
     <p id="leaveShop"></p>
-    <p>TabigrAm 只介紹、不販售：付款、出貨、發票、退換貨都由賣家負責。價格與庫存以賣家頁面為準。</p>
+    <p>Tabigram 只介紹、不販售：付款、出貨、發票、退換貨都由賣家負責。價格與庫存以賣家頁面為準。</p>
     <div class="row"><button type="button" class="no" id="leaveNo">先不要</button><a class="go" id="leaveGo" href="#" target="_blank" rel="noopener noreferrer">前往 ↗</a></div>
   </div>
 </div>
@@ -197,7 +197,7 @@ async function loadPreview(id) {
 
 const signHtml = () => `<header class="sign">
     <div class="top">旅行生活選物</div>
-    <h1 aria-label="TabigrAm.mise"><span class="l1">TabigrAm.mise</span><span class="l2" aria-hidden="true">TabigrAm.mise</span><span class="l3" aria-hidden="true">TabigrAm.mise</span></h1>
+    <h1 aria-label="Tabigram.mise"><span class="l1">Tabigram.mise</span><span class="l2" aria-hidden="true">Tabigram.mise</span><span class="l3" aria-hidden="true">Tabigram.mise</span></h1>
     <svg class="ul" viewBox="0 0 400 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6 Q100 1 200 5 T398 4" stroke="#22201C" stroke-width="2" fill="none"/></svg>
     <p>帶著走的小東西、路上讀的書。看到喜歡的，就去作者的店裡帶走它。</p>
     <div class="open" aria-hidden="true">${ITEMS.length ? "<b>OPEN</b>營業中" : "<b>SOON</b>準備中"}</div>
@@ -205,14 +205,14 @@ const signHtml = () => `<header class="sign">
 const rulesHtml = () => `<section class="rules">
     <h3>關於這間店</h3>
     <ul>
-      <li><b>TabigrAm 只介紹、不販售。</b>商品由品牌、創作者或出版社在自己的通路販售；付款、出貨、發票、退換貨與七天鑑賞期，都由賣家負責。</li>
+      <li><b>Tabigram 只介紹、不販售。</b>商品由品牌、創作者或出版社在自己的通路販售；付款、出貨、發票、退換貨與七天鑑賞期，都由賣家負責。</li>
       <li>價格、規格、庫存以賣家頁面為準，可能有變動。</li>
-      <li>標示「<span class="collab">合作</span>」的商品，透過連結購買時 TabigrAm 可能獲得分潤，不會增加你的花費。</li>
-      <li>點「前往購買」會離開 TabigrAm，賣家網站的隱私權與交易條款，請以該網站為準。</li>
+      <li>標示「<span class="collab">合作</span>」的商品，透過連結購買時 Tabigram 可能獲得分潤，不會增加你的花費。</li>
+      <li>點「前往購買」會離開 Tabigram，賣家網站的隱私權與交易條款，請以該網站為準。</li>
       <li>對商品有疑問請直接聯絡賣家；商品資訊有誤，或你認為商品侵害權利，請寫信到 <a href="mailto:support@tabigram.info">support@tabigram.info</a>，我們會盡快確認、必要時下架。</li>
     </ul>
   </section>
-  <div class="foot">由 <a href="../">TabigrAm</a> 經營 · <a href="../">回到我的旅程</a></div>`;
+  <div class="foot">由 <a href="../">Tabigram</a> 經營 · <a href="../">回到我的旅程</a></div>`;
 function shelfHtml(on, tag) {
   const n = k => ITEMS.filter(x => !k || (k === "books" ? isBook(x.kind) : x.kind === k)).length;
   const tags = {}; ITEMS.forEach(x => (x.tags || []).forEach(t => tags[t] = (tags[t] || 0) + 1));
@@ -231,8 +231,8 @@ function itemHtml(x) {
 function renderList() {
   const p = params(), sh = p.get("shelf") || "", tag = p.get("tag") || "";
   const list = ITEMS.filter(x => (!sh || (sh === "books" ? isBook(x.kind) : x.kind === sh)) && (!tag || (x.tags || []).includes(tag)));
-  document.title = "TabigrAm.mise";
-  if (!ITEMS.length) { $app.innerHTML = signHtml() + `<section class="soon"><b>貨架還在整理中</b><p>第一批旅行生活選物很快就會上架。先回到 TabigrAm 排你的下一趟旅行吧。</p><p style="margin-top:12px;"><a href="../">回到我的旅程 →</a></p></section>` + rulesHtml(); wire(); return; }
+  document.title = "Tabigram.mise";
+  if (!ITEMS.length) { $app.innerHTML = signHtml() + `<section class="soon"><b>貨架還在整理中</b><p>第一批旅行生活選物很快就會上架。先回到 Tabigram 排你的下一趟旅行吧。</p><p style="margin-top:12px;"><a href="../">回到我的旅程 →</a></p></section>` + rulesHtml(); wire(); return; }
   $app.innerHTML = signHtml() + shelfHtml(sh, tag) + `<section class="board">${list.map(itemHtml).join("") || `<div class="empty">這一格還空著</div>`}</section>` + rulesHtml();
   wire();
 }
@@ -240,8 +240,8 @@ function rich(t) { return String(t || "").split(/\n{2,}/).map(p => `<p>${esc(p).
 function renderItem(x, preview) {
   const pics = [x.cover, x.photo2, x.photo3, x.photo4].filter(Boolean);
   const shop = safeHttps(x.shop_url);
-  document.title = `${x.title}｜TabigrAm.mise`;
-  $app.innerHTML = `<button type="button" class="back" data-go="">← TabigrAm.mise</button>
+  document.title = `${x.title}｜Tabigram.mise`;
+  $app.innerHTML = `<button type="button" class="back" data-go="">← Tabigram.mise</button>
     <section class="detail">
       <div class="gal"><div class="main" id="galMain" role="img" aria-label="${esc(x.title)}" style="background-image:${cssUrl(img(pics[0]))}"></div>
         ${pics.length > 1 ? `<div class="th">${pics.map((p, i) => `<button type="button" class="${i ? "" : "on"}" data-pic="${esc(img(p))}" aria-label="第 ${i + 1} 張" style="background-image:${cssUrl(img(p))}"></button>`).join("")}</div>` : ""}</div>
@@ -251,7 +251,7 @@ function renderItem(x, preview) {
         <div class="mk">${esc(x.maker || "")}</div>
         ${x.price_text ? `<div class="price">${esc(x.price_text)}</div><div class="price-note">以賣家頁面標示的價格為準</div>` : ""}
         ${shop ? `<a class="buy" href="${esc(shop)}" target="_blank" rel="noopener noreferrer" id="buyBtn">前往${esc(x.shop_name || "賣家頁面")}購買 ↗</a>
-          <div class="buy-note">TabigrAm 只介紹、不經手交易；付款、出貨、退換貨由賣家負責。${x.is_affiliate ? "這是合作連結，透過它購買 TabigrAm 可能獲得分潤，不會增加你的花費。" : ""}</div>` : ""}
+          <div class="buy-note">Tabigram 只介紹、不經手交易；付款、出貨、退換貨由賣家負責。${x.is_affiliate ? "這是合作連結，透過它購買 Tabigram 可能獲得分潤，不會增加你的花費。" : ""}</div>` : ""}
         <div class="desc">${rich(x.description)}</div>
         ${x.spec ? `<div class="spec">${esc(x.spec)}</div>` : ""}
         ${isBook(x.kind) && (x.book_author || x.publisher || x.pub_year || x.condition) ? `<div class="libcard"><div class="h">BOOK CARD · 借書卡</div>
@@ -268,7 +268,7 @@ function renderItem(x, preview) {
   }));
   const bb = $("buyBtn");
   if (bb) bb.addEventListener("click", e => {
-    // 每次瀏覽只提醒一次「要離開 TabigrAm 了」
+    // 每次瀏覽只提醒一次「要離開 Tabigram 了」
     let seen = false; try { seen = sessionStorage.getItem("TG_MISE_LEAVE") === "1"; } catch (er) {}
     track("mise_out", x.id);           // 點了「前往購買」
     if (seen) { track("mise_go", x.id); return; }   // 真的離開去商店（已經看過提醒，直接走）

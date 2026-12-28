@@ -6,15 +6,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co; connect-src 'self' data: blob: https://pjgjxvahhauqluassiuo.supabase.co wss://pjgjxvahhauqluassiuo.supabase.co; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>TabigrAm.zine</title>
-<meta name="description" content="TabigrAm.zine：一分鐘讀完的旅行小誌。">
+<title>Tabigram.zine</title>
+<meta name="description" content="Tabigram.zine：一分鐘讀完的旅行小誌。">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700;800&display=swap">
 <style>
 @font-face { font-family: 'TabigrAm Fill'; src: url("../fonts/tg-fill.woff2") format("woff2"); font-display: swap; }
-/* TabigrAm.zine：紙張質感的旅行小誌 */
+/* Tabigram.zine：紙張質感的旅行小誌 */
 :root {
   --paper: #EFEBE2; --ink: #1F1D1A; --sub: #6B655B; --line: rgba(31,29,26,.16);
   --accent: #FF4F00; --accent2: #2F6FDB;
@@ -57,7 +57,7 @@ body { padding-top: calc(env(safe-area-inset-top, 0px) + 44px); }
 .mast { text-align: center; padding: 18px 0 8px; position: relative; isolation: isolate; }
 .mast .kicker { font: 800 11px var(--mono); letter-spacing: .3em; color: var(--sub); }
 /* 刊頭後面一顆網點太陽 */
-/* 刊頭後面的網點圓：用 TabigrAm 的圓形 LOGO 當版型，像孔版印上去的黃色網點 */
+/* 刊頭後面的網點圓：用 Tabigram 的圓形 LOGO 當版型，像孔版印上去的黃色網點 */
 .mast::before { content: ""; position: absolute; z-index: -1; width: clamp(150px, 30vw, 300px); aspect-ratio: 1; left: 58%; top: 2px;
   background: radial-gradient(circle, var(--riso-yellow) 0 38%, transparent 39%) 0 0 / 7px 7px; mix-blend-mode: multiply; opacity: .9; filter: url(#inkC); transform: rotate(8deg);
   -webkit-mask: url(../logo-ring.svg) center / contain no-repeat; mask: url(../logo-ring.svg) center / contain no-repeat; }
@@ -233,11 +233,11 @@ body.look-news::after { opacity: .28; }
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="inkA" x="-4%" y="-12%" width="108%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="11" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 3.25" result="m"/><feComposite in="d" in2="m" operator="in"/></filter><filter id="inkB" x="-4%" y="-12%" width="108%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.6" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="23" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 3.25" result="m"/><feComposite in="d" in2="m" operator="in"/></filter><filter id="inkC" x="-4%" y="-12%" width="108%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="13" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="5" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 3.25" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
-<a class="appbar" id="appbar" href="../" aria-label="回到 TabigrAm 我的旅程"><span class="ring" aria-hidden="true"></span><b>TabigrAm</b><span class="go">回到我的旅程 →</span></a>
+<a class="appbar" id="appbar" href="../" aria-label="回到 Tabigram 我的旅程"><span class="ring" aria-hidden="true"></span><b>Tabigram</b><span class="go">回到我的旅程 →</span></a>
 <div class="wrap" id="app"></div>
 <script src="samples.js"></script>
 <script>
-// ===== 設定：和 TabigrAm 同一個 Supabase（公開金鑰，權限由資料庫規則控管）=====
+// ===== 設定：和 Tabigram 同一個 Supabase（公開金鑰，權限由資料庫規則控管）=====
 const SUPABASE_URL = "https://pjgjxvahhauqluassiuo.supabase.co";
 const SUPABASE_KEY = "sb_publishable_6FOfxpsIuTDrJq0BFCAW6w_uzp-IhVX";
 const H = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` };
@@ -263,7 +263,7 @@ const SAMPLE_PAPER = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns
 const SAMPLE_ISSUES = window.TG_ZINE_SAMPLE_ISSUES || [];
 const SAMPLE = window.TG_ZINE_SAMPLE || [];
 
-let CONFIG = { name: "TabigrAm.zine", paper: "", paper_scale: 512, accent: "#FF4F00" };
+let CONFIG = { name: "Tabigram.zine", paper: "", paper_scale: 512, accent: "#FF4F00" };
 let ARTICLES = [], ISSUES = [], usingSample = false;
 
 // ===== 匿名統計（和 App 同一套：只有次數）=====
@@ -274,7 +274,7 @@ function track(e, d) {
   } catch (e) {}
 }
 
-// ===== 儲存（先存在這台裝置；之後和 TabigrAm 帳號同步）=====
+// ===== 儲存（先存在這台裝置；之後和 Tabigram 帳號同步）=====
 const SAVE_KEY = "TG_ZINE_SAVED";
 function savedIds() { try { const v = JSON.parse(localStorage.getItem(SAVE_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 function isSaved(id) { return savedIds().includes(id); }
@@ -287,7 +287,7 @@ function toggleSave(id) {
   document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach(b => { b.classList.toggle("on", i < 0); b.setAttribute("aria-pressed", String(i < 0)); if (b.classList.contains("save-btn")) b.lastChild.textContent = i < 0 ? " 已儲存" : " 儲存"; });
   const n = document.getElementById("navSavedN"); if (n) n.textContent = savedIds().length || "";
 }
-// ===== 已儲存和 TabigrAm 帳號同步（同一個網站，登入狀態共用）=====
+// ===== 已儲存和 Tabigram 帳號同步（同一個網站，登入狀態共用）=====
 // 有登入：手機上的先補上傳，再把帳號裡的拿回來合併；沒登入就照舊只存在手機
 let saveSb = null, saveUser = null;
 function hasSupabaseSession() { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } }
@@ -332,12 +332,13 @@ async function loadAll() {
     getJSON(`${SUPABASE_URL}/rest/v1/zine_issues?select=*&published=eq.true&starts_on=lte.${today}&order=starts_on.desc`),
   ]);
   if (cfg.status === "fulfilled" && cfg.value[0] && cfg.value[0].value) CONFIG = { ...CONFIG, ...cfg.value[0].value };
+  CONFIG.name = String(CONFIG.name || "").replace(/TabigrAm/g, "Tabigram");   // 後台存的可能還是舊字標
   ARTICLES = arts.status === "fulfilled" ? arts.value : [];
   ISSUES = iss.status === "fulfilled" ? iss.value : [];
   // 還沒有上架的文章：後台「顯示範例內容」打開才放範例，關掉就顯示「即將出刊」
   if (!ARTICLES.length && CONFIG.show_samples !== false) { ARTICLES = SAMPLE; ISSUES = SAMPLE_ISSUES; usingSample = true; }
 }
-// 作者、管理員預覽草稿：用登入狀態讀（和 TabigrAm 同一個網站，登入會共用）
+// 作者、管理員預覽草稿：用登入狀態讀（和 Tabigram 同一個網站，登入會共用）
 async function loadPreview(id) {
   await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"; s.integrity = "sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"; s.crossOrigin = "anonymous"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -401,7 +402,7 @@ function blockHtml(b, i) {
   st.setProperty("--p3x", (sgn() * r(2, 5)).toFixed(1) + "px"); st.setProperty("--p3y", (sgn() * r(2, 5)).toFixed(1) + "px"); st.setProperty("--p3r", (sgn() * r(.2, .7)).toFixed(2) + "deg");
 })();
 function mastHtml() {
-  const name = CONFIG.name || "TabigrAm.zine";
+  const name = CONFIG.name || "Tabigram.zine";
   return `<header class="mast">
       <div class="kicker" data-date="${esc(today.replace(/-/g, "."))}">A TINY TRAVEL ZINE</div>
       <div class="riso" aria-label="${esc(name)}"><span class="l1">${esc(name)}</span><span class="l2" aria-hidden="true">${esc(name)}</span><span class="l3" aria-hidden="true">${esc(name)}</span></div>
@@ -427,7 +428,7 @@ function cardHtml(a, i) {
   return `<div style="position:relative;"><button type="button" class="cut ${reduced ? "" : "pre"}" style="--rot:${(((i * 53) % 7) - 3) * .5}deg;${fontVars(a)}" data-id="${esc(a.id)}">
       ${a.featured ? `<span class="feat">PICK</span>` : ""}
       <div class="img" style="background-image:${cssUrl(img(a.cover))}"></div>
-      <div class="meta">${iss ? `${issueNo(iss)}` : ""}${iss && a.issue ? " · " : ""}${esc(a.issue || (iss ? "" : "TabigrAm.zine"))}</div>
+      <div class="meta">${iss ? `${issueNo(iss)}` : ""}${iss && a.issue ? " · " : ""}${esc(a.issue || (iss ? "" : "Tabigram.zine"))}</div>
       <h2>${esc(a.title)}</h2>
       <p>${esc(a.subtitle || "")}</p>
       <div class="by"><span>文・${esc(a.author_name || "")}</span><span>${Number(a.read_minutes) || 1} min</span></div>
@@ -457,7 +458,7 @@ function wire() {
 function renderHome() {
   const cur = currentIssue();
   applyLook(cur);
-  document.title = CONFIG.name || "TabigrAm.zine";
+  document.title = CONFIG.name || "Tabigram.zine";
   let body = "";
   if (cur) {
     const mine = ARTICLES.filter(a => a.issue_id === cur.id);
@@ -473,7 +474,7 @@ function renderHome() {
       ${lastYearArts.length ? `<div class="sec-h">去年${esc(SEASON[cur.season] || "")}天</div>${gridHtml(lastYearArts)}` : ""}
       ${past.length ? `<div class="sec-h" id="shelf">往期書架</div><div class="shelf">${past.map(bookHtml).join("")}</div>` : ""}`;
   } else if (!ARTICLES.length) {
-    body = `<section class="soon"><div class="ring-big" aria-hidden="true"></div><h2>第一期，正在印刷中</h2><p>一分鐘讀完的旅行小誌，很快就會出刊。先回到 TabigrAm 排你的下一趟旅行吧。</p><p style="margin-top:14px;"><a href="../">回到我的旅程 →</a></p></section>`;
+    body = `<section class="soon"><div class="ring-big" aria-hidden="true"></div><h2>第一期，正在印刷中</h2><p>一分鐘讀完的旅行小誌，很快就會出刊。先回到 Tabigram 排你的下一趟旅行吧。</p><p style="margin-top:14px;"><a href="../">回到我的旅程 →</a></p></section>`;
   } else body = gridHtml(ARTICLES);
   $app.innerHTML = mastHtml() + navHtml("home") + tagBarHtml("") + body + footHtml();
   wire();
@@ -483,7 +484,7 @@ function renderIssue(id) {
   const x = issueById(id);
   if (!x) return renderHome();
   applyLook(x);
-  document.title = `${x.title || issueNo(x)}｜${CONFIG.name || "TabigrAm.zine"}`;
+  document.title = `${x.title || issueNo(x)}｜${CONFIG.name || "Tabigram.zine"}`;
   $app.innerHTML = mastHtml() + navHtml("shelf") + `<section class="issue-head">
       <div class="cv" role="img" aria-label="${esc(x.title || "")}" style="background-image:${cssUrl(img(x.cover))}"></div>
       <div><div class="no">${issueNo(x)}${x.id === (currentIssue() || {}).id ? " · 當季號" : " · 往期"}</div><h2>${esc(x.title || "")}</h2>${x.intro ? `<p>${esc(x.intro)}</p>` : ""}</div>
@@ -492,21 +493,21 @@ function renderIssue(id) {
 }
 function renderTag(tag) {
   applyLook(currentIssue());
-  document.title = `#${tag}｜${CONFIG.name || "TabigrAm.zine"}`;
+  document.title = `#${tag}｜${CONFIG.name || "Tabigram.zine"}`;
   const list = ARTICLES.filter(a => (a.tags || []).includes(tag));
   $app.innerHTML = mastHtml() + navHtml("") + tagBarHtml(tag) + `<div class="page-h"><div class="kicker">TAG</div><h2>#${esc(tag)}</h2><p>${list.length} 篇</p></div>` + gridHtml(list) + footHtml();
   wire();
 }
 function renderSaved() {
   applyLook(currentIssue());
-  document.title = `已儲存｜${CONFIG.name || "TabigrAm.zine"}`;
+  document.title = `已儲存｜${CONFIG.name || "Tabigram.zine"}`;
   const ids = savedIds(), list = ids.map(id => ARTICLES.find(a => a.id === id)).filter(Boolean);
-  $app.innerHTML = mastHtml() + navHtml("saved") + `<div class="page-h"><div class="kicker">SAVED</div><h2>已儲存</h2><p>${list.length ? `${list.length} 篇・${saveUser ? "已和你的 TabigrAm 帳號同步" : "存在這台裝置上（登入 TabigrAm 就能跨裝置同步）"}` : "還沒有儲存的文章。看到喜歡的，按右上角的書籤。"}</p></div>` + (list.length ? gridHtml(list) : "") + footHtml();
+  $app.innerHTML = mastHtml() + navHtml("saved") + `<div class="page-h"><div class="kicker">SAVED</div><h2>已儲存</h2><p>${list.length ? `${list.length} 篇・${saveUser ? "已和你的 Tabigram 帳號同步" : "存在這台裝置上（登入 Tabigram 就能跨裝置同步）"}` : "還沒有儲存的文章。看到喜歡的，按右上角的書籤。"}</p></div>` + (list.length ? gridHtml(list) : "") + footHtml();
   wire();
 }
 // 印刷方式切換：放在頁尾、小小的，像紙張樣本的選項
 const lookSwitchHtml = () => `<div class="look-switch" role="group" aria-label="印刷方式"><span>印刷</span><button type="button" class="${currentLook() === "news" ? "on" : ""}" aria-pressed="${currentLook() === "news"}" onclick="setLook('news')">油墨</button><i aria-hidden="true">／</i><button type="button" class="${currentLook() !== "news" ? "on" : ""}" aria-pressed="${currentLook() !== "news"}" onclick="setLook('riso')">網版</button></div>`;
-const footHtml = () => lookSwitchHtml() + `<div class="foot"><span class="stamp" aria-hidden="true"></span>由 <a href="../">TabigrAm</a> 出版 · <a href="../">回到我的旅程</a></div>`;
+const footHtml = () => lookSwitchHtml() + `<div class="foot"><span class="stamp" aria-hidden="true"></span>由 <a href="../">Tabigram</a> 出版 · <a href="../">回到我的旅程</a></div>`;
 
 // ===== 文章 =====
 function articleHtml(a, preview) {
@@ -514,10 +515,10 @@ function articleHtml(a, preview) {
   const au = safeHttps(a.author_url);
   return `<div class="stage"><article class="sheet ${reduced ? "" : "turn-in"}" style="${fontVars(a)}">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-      <button type="button" class="back" id="backBtn">← ${esc(CONFIG.name || "TabigrAm.zine")}</button>
+      <button type="button" class="back" id="backBtn">← ${esc(CONFIG.name || "Tabigram.zine")}</button>
       ${preview ? "" : `<button type="button" class="save-btn ${isSaved(a.id) ? "on" : ""}" data-save="${esc(a.id)}" aria-pressed="${isSaved(a.id)}">${BOOKMARK}<span> ${isSaved(a.id) ? "已儲存" : "儲存"}</span></button>`}
     </div>
-    <div class="issue">${iss ? `<a href="?issue=${encodeURIComponent(iss.id)}" data-go="?issue=${encodeURIComponent(iss.id)}" style="text-decoration:none;">${issueNo(iss)}</a>` : ""}${iss && a.issue ? " · " : ""}${esc(a.issue || (iss ? "" : "TabigrAm.zine"))}</div>
+    <div class="issue">${iss ? `<a href="?issue=${encodeURIComponent(iss.id)}" data-go="?issue=${encodeURIComponent(iss.id)}" style="text-decoration:none;">${issueNo(iss)}</a>` : ""}${iss && a.issue ? " · " : ""}${esc(a.issue || (iss ? "" : "Tabigram.zine"))}</div>
     <h1>${esc(a.title)}</h1>
     ${a.subtitle ? `<p class="lede">${esc(a.subtitle)}</p>` : ""}
     <div class="byline"><span>文・${au ? `<a href="${esc(au)}" target="_blank" rel="noopener">${esc(a.author_name)}</a>` : esc(a.author_name || "")}</span><span>${Number(a.read_minutes) || 1} 分鐘讀完</span>${a.published_at ? `<span>${esc(String(a.published_at).slice(0, 10).replace(/-/g, "."))}</span>` : ""}</div>
@@ -537,7 +538,7 @@ async function openArticle(id, fromEl, pushed) {
   const show = () => {
     applyLook(issueById(a.issue_id) || currentIssue());
     $app.innerHTML = articleHtml(a, preview || (a.status && a.status !== "published"));
-    document.title = `${a.title}｜${CONFIG.name || "TabigrAm.zine"}`;
+    document.title = `${a.title}｜${CONFIG.name || "Tabigram.zine"}`;
     window.scrollTo(0, 0);
     document.getElementById("backBtn").addEventListener("click", closeArticle);
     wire();
